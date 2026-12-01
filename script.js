@@ -3463,7 +3463,7 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
 
 // Online Google Sheets Web App Endpoint
 // Can be set here or dynamically configured via localStorage
-const GOOGLE_SHEET_WEBAPP_URL = localStorage.getItem('crazycoding_google_sheet_url') || '';
+const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwth1hNMrJs12-t9cqvTcgnV9WtiJie2TGSdebFOcwHsuQFpZ5gKba3KnEcTQ-523I/exec';
 
 function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) {
   const sheetUrl = localStorage.getItem('crazycoding_google_sheet_url') || GOOGLE_SHEET_WEBAPP_URL;
