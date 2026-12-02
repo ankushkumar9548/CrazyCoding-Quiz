@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark" data-vibe="midnight">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d3b66" />
+  <meta name="theme-color" content="#050814" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>CrazyCoding Quiz Practice — B.Tech CSE Subject &amp; Unit Wise MCQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
 </head>
@@ -54,38 +57,97 @@
     <section id="screen-details" class="screen active">
       <div class="registration-layout">
 
-        <!-- Left Branding Panel -->
-        <aside class="branding-hero-card">
-          <div class="brand-hero-header">
+        <!-- Left Branding Panel (Gen-Z Interactive Developer Hero) -->
+        <aside class="branding-hero-card genz-hero-card spotlight-card">
+          <div class="hero-ambient-orbs" aria-hidden="true">
+            <span class="orb orb-1"></span>
+            <span class="orb orb-2"></span>
+            <span class="hero-float-sym sym-1">&lt;/&gt;</span>
+            <span class="hero-float-sym sym-2">{ }</span>
+            <span class="hero-float-sym sym-3">⚡</span>
+          </div>
+
+          <div class="brand-hero-header genz-hero-top">
+            <div class="hero-status-row">
+              <span class="hero-live-chip">
+                <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                Sem 1–8 Live
+              </span>
+              <div class="vibe-mode-strip" id="vibeModeStrip" role="group" aria-label="Theme vibe switcher">
+                <button type="button" class="vibe-chip active" data-vibe="midnight" title="Midnight Cyber">⚡ Midnight</button>
+                <button type="button" class="vibe-chip" data-vibe="pastel" title="Soft Zillennial Pastel">🌸 Pastel</button>
+                <button type="button" class="vibe-chip" data-vibe="matrix" title="Hacker Matrix">🧪 Matrix</button>
+              </div>
+            </div>
             <div class="brand-big-logo">
               <span class="code-bracket">&lt;/&gt;</span>
               <span class="hero-crazy">Crazy</span><span class="hero-coding">Coding</span>
             </div>
-            <div class="hero-tagline">Learn • Build • Grow</div>
-          </div>
-
-          <!-- Profile Photo -->
-          <div class="profile-showcase-box full-portrait-card">
-            <div class="profile-full-portrait-wrapper">
-              <img src="suit_profile.jpg" alt="Mr. Ankush — Assistant Professor (Formal Blazer)" class="profile-full-img" />
-              <div class="profile-online-badge">Online</div>
-              <div class="profile-floating-overlay">
-                <h2 class="profile-name">MR. ANKUSH</h2>
-                <div class="profile-designation-badge">
-                  🎓 ASSISTANT PROFESSOR
-                </div>
-                <p class="profile-dept">Department of <strong>Computer Science &amp; Engineering</strong></p>
-              </div>
+            <div class="hero-zillennial-hook">Lock In. Code. Flex Your Score.</div>
+            <div class="hero-ticker-pill">
+              <span class="ticker-prefix">&gt;_</span>
+              <span id="heroLiveTicker" class="ticker-text">C++ • Python • DSA • Web • AI/ML</span>
             </div>
           </div>
 
-          <!-- Social / Contact Badges -->
-          <div class="social-badges-list">
+          <!-- Compact Sleek Verified Mentor Card -->
+          <div class="genz-mentor-bar">
+            <div class="mentor-avatar-wrap">
+              <img src="profile.jpg" alt="Mr. Ankush — Assistant Professor, CSE" class="mentor-avatar-img" />
+              <span class="mentor-live-dot" title="Online"></span>
+            </div>
+            <div class="mentor-bar-info">
+              <div class="mentor-bar-name">Mr. Ankush <span class="verified-tick" title="Faculty Verified">✓</span></div>
+              <div class="mentor-bar-role">Asst. Professor • Dept. of CSE</div>
+              <div class="mentor-bar-sub">Quantum University • Batch 2026–30</div>
+            </div>
+          </div>
+
+          <!-- Interactive Live Quiz Session Terminal (Updates live as you fill the form!) -->
+          <div class="hero-code-terminal">
+            <div class="terminal-topbar">
+              <div class="code-snippet-dots"><span></span><span></span><span></span></div>
+              <span class="terminal-filename">quiz.session.ts</span>
+              <span class="terminal-live-tag">● SYNC</span>
+            </div>
+            <pre class="terminal-body"><code id="liveSessionCode">const session = {
+  track:   "B.Tech CSE (All)",
+  subject: "Select a Subject...",
+  unit:    "Pick Unit / All",
+  status:  "WAITING_FOR_YOU ⚡"
+};</code></pre>
+          </div>
+
+          <!-- Gen-Z Bento Stats Strip -->
+          <div class="genz-bento-stats">
+            <div class="bento-stat-tile">
+              <span class="bento-stat-num">156</span>
+              <span class="bento-stat-lbl">Courses</span>
+            </div>
+            <div class="bento-stat-tile">
+              <span class="bento-stat-num">10.2K+</span>
+              <span class="bento-stat-lbl">MCQs</span>
+            </div>
+            <div class="bento-stat-tile">
+              <span class="bento-stat-num">50 Qs</span>
+              <span class="bento-stat-lbl">Per Drill</span>
+            </div>
+          </div>
+
+          <!-- Playful Gen-Z Sticker Chips -->
+          <div class="sticker-row" aria-hidden="true">
+            <span class="sticker-pill s-tilt-l">⚡ No Cap Drills</span>
+            <span class="sticker-pill s-tilt-r">💻 Output &amp; Bug Hunts</span>
+            <span class="sticker-pill s-tilt-l">🔥 Zero Fluff</span>
+          </div>
+
+          <!-- Compact Horizontal Social Dock -->
+          <div class="social-badges-list genz-social-dock">
             <a href="https://instagram.com/Crazy_coding01" target="_blank" class="social-pill pill-instagram" title="Instagram: Crazy_coding01">
               <span class="pill-icon">📸</span>
               <div class="pill-info">
-                <span class="pill-title">Instagram</span>
-                <span class="pill-handle">Crazy_coding01</span>
+                <span class="pill-title">Insta</span>
+                <span class="pill-handle">@Crazy_coding01</span>
               </div>
             </a>
 
@@ -98,70 +160,79 @@
             </a>
 
             <a href="https://wa.me/919568326772" target="_blank" class="social-pill pill-contact" title="WhatsApp: 9568326772">
-              <span class="pill-icon">📞</span>
+              <span class="pill-icon">💬</span>
               <div class="pill-info">
-                <span class="pill-title">Contact</span>
+                <span class="pill-title">WhatsApp</span>
                 <span class="pill-handle">9568326772</span>
               </div>
             </a>
           </div>
-
-          <!-- Bottom Banner -->
-          <div class="hero-navy-banner">
-            <span>🚀 Better Developers Build a Brighter Future 😊</span>
-          </div>
         </aside>
 
         <!-- Right Form Card -->
-        <div class="card form-card registration-form-card">
-          <div class="card-header">
-            <div class="form-header-badge">Subject &amp; Unit-Wise MCQ — 50 Random Questions</div>
-            <h2>📝 Student Registration</h2>
-            <p>Select your Semester, Track, Subject &amp; Unit, then click <strong>Start Quiz Now</strong>.</p>
+        <div class="card form-card registration-form-card spotlight-card">
+          <div class="card-header compact-card-header">
+            <div class="form-header-badge">⚡ 50-MCQ Timed Run • Instant Breakdown</div>
+            <h2>✨ Drop Your Deets &amp; Lock In</h2>
+            <p>Pick your <strong>Semester, Subject &amp; Unit</strong> — we’ll serve 50 hand-crafted MCQs.</p>
           </div>
           <form id="detailsForm" novalidate>
-            <!-- Full Name -->
-            <div class="form-group">
-              <label for="studentName">👤 Full Name <span class="required">*</span></label>
-              <input type="text" id="studentName" placeholder="Enter your full name" autocomplete="name" />
-              <span class="field-error" id="nameError"></span>
-            </div>
-            <!-- WhatsApp (India Only) -->
-            <div class="form-group">
-              <label for="studentPhone">📱 WhatsApp Number <span class="required">*</span></label>
-              <div class="india-phone-wrap">
-                <span class="phone-prefix-badge">🇮🇳 +91</span>
-                <input type="tel" id="studentPhone" placeholder="9876543210" maxlength="10" autocomplete="tel" />
+            <!-- Row 1: Full Name + WhatsApp -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="studentName">👤 Full Name <span class="required">*</span></label>
+                <input type="text" id="studentName" placeholder="Your full name" autocomplete="name" />
+                <span class="field-error" id="nameError"></span>
               </div>
-              <span class="field-hint">Enter 10-digit Indian mobile number (without 0 or +91)</span>
-              <span class="field-error" id="phoneError"></span>
+              <div class="form-group">
+                <label for="studentPhone">📱 WhatsApp Number <span class="required">*</span></label>
+                <div class="india-phone-wrap">
+                  <span class="phone-prefix-badge">🇮🇳 +91</span>
+                  <input type="tel" id="studentPhone" placeholder="9876543210" maxlength="10" autocomplete="tel" />
+                </div>
+                <span class="field-error" id="phoneError"></span>
+              </div>
             </div>
-            <!-- Quiz ID (QUID) -->
-            <div class="form-group">
-              <label for="studentQuid">🆔 Quiz ID (QUID) <span class="required">*</span></label>
-              <input type="text" id="studentQuid" placeholder="e.g. QUIZ-2024-001" />
-              <span class="field-hint">Enter the Quiz ID given by your professor</span>
-              <span class="field-error" id="quidError"></span>
+
+            <!-- Row 2: Quiz ID + Section -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="studentQuid">🆔 Quiz ID (QUID) <span class="required">*</span></label>
+                <input type="text" id="studentQuid" placeholder="e.g. QUIZ-2026-01" />
+                <span class="field-error" id="quidError"></span>
+              </div>
+              <div class="form-group">
+                <label for="studentSection">🏷️ Section <span class="required">*</span></label>
+                <select id="studentSection">
+                  <option value="">— Select Section —</option>
+                  <option value="A">Section A</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                  <option value="D">Section D</option>
+                  <option value="E">Section E</option>
+                  <option value="F">Section F</option>
+                  <option value="G">Section G</option>
+                  <option value="H">Section H</option>
+                  <option value="I">Section I</option>
+                  <option value="J">Section J</option>
+                  <option value="K">Section K</option>
+                  <option value="L">Section L</option>
+                </select>
+                <span class="field-error" id="sectionError"></span>
+              </div>
             </div>
-            <!-- Section -->
-            <div class="form-group">
-              <label for="studentSection">🏷️ Section <span class="required">*</span></label>
-              <select id="studentSection">
-                <option value="">— Select Section —</option>
-                <option value="A">Section A</option>
-                <option value="B">Section B</option>
-                <option value="C">Section C</option>
-                <option value="D">Section D</option>
-                <option value="E">Section E</option>
-                <option value="F">Section F</option>
-                <option value="G">Section G</option>
-                <option value="H">Section H</option>
-                <option value="I">Section I</option>
-                <option value="J">Section J</option>
-                <option value="K">Section K</option>
-                <option value="L">Section L</option>
-              </select>
-              <span class="field-error" id="sectionError"></span>
+
+            <!-- Quick Semester Pill Strip (Synced with Semester Dropdown) -->
+            <div class="sem-quick-strip" id="semQuickStrip" role="group" aria-label="Quick Semester Filter">
+              <button type="button" class="sem-chip active" data-sem="ALL">All</button>
+              <button type="button" class="sem-chip" data-sem="1">S1</button>
+              <button type="button" class="sem-chip" data-sem="2">S2</button>
+              <button type="button" class="sem-chip" data-sem="3">S3</button>
+              <button type="button" class="sem-chip" data-sem="4">S4</button>
+              <button type="button" class="sem-chip" data-sem="5">S5</button>
+              <button type="button" class="sem-chip" data-sem="6">S6</button>
+              <button type="button" class="sem-chip" data-sem="7">S7</button>
+              <button type="button" class="sem-chip" data-sem="8">S8</button>
             </div>
 
             <!-- Resume Quiz Alert (shows only if incomplete quiz exists) -->
@@ -235,7 +306,7 @@
               📋 <strong>Quiz Format:</strong> Up to 50 random questions per attempt (1 min/question). Passing marks: <strong>40%</strong>.
             </div>
 
-            <button type="button" id="btnStartQuizDirect" class="btn btn-primary btn-full register-btn">🚀 Start Quiz Now</button>
+            <button type="button" id="btnStartQuizDirect" class="btn btn-primary btn-full register-btn">⚡ Let’s Cook — Start Quiz →</button>
           </form>
         </div>
 
@@ -246,6 +317,11 @@
          SCREEN 2 · QUIZ
     ─────────────────────────────────────── -->
     <section id="screen-quiz" class="screen">
+      <!-- Non-blocking Arcade Round-Start Banner -->
+      <div id="gameRoundBanner" class="game-round-banner hidden" aria-hidden="true">
+        <div class="round-banner-core">⚔️ ARENA UNLOCKED • 50 MCQs • GOOD LUCK!</div>
+      </div>
+
       <!-- Anti-Cheating Toast Warning -->
       <div id="cheatingWarningToast" class="cheating-toast" style="display:none;" role="alert">
         <span>⚠️</span>
@@ -263,6 +339,7 @@
           <span id="quizMetaTopic" class="meta-chip">📖 Front-End Web Dev — 50 Questions</span>
         </div>
         <div class="quiz-timer-wrap" style="display:flex; align-items:center; gap:0.6rem;">
+          <button id="btnToggleSound" class="btn btn-sm btn-secondary sound-toggle-btn" style="padding:0.35rem 0.65rem; font-size:0.8rem;" title="Toggle Interactive Sound Effects">🔊 SFX</button>
           <button id="btnToggleFullscreen" class="btn btn-sm btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.8rem;" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
           <div id="timerDisplay" class="timer">⏱ 00:00</div>
         </div>
@@ -276,16 +353,23 @@
         <span id="statAnswered">Answered: 0</span>
         <span id="statUnanswered">Unanswered: 0</span>
         <span id="statMarked">Marked: 0</span>
+        <span id="gameXpCounter" class="game-hud-pill xp-pill">⚡ 0 XP</span>
+        <span id="gameComboMeter" class="game-hud-pill combo-pill">🔥 x0 COMBO</span>
       </div>
 
       <div class="quiz-body">
         <!-- Question panel -->
         <div class="question-panel">
+          <div id="gameMilestoneBanner" class="game-milestone-banner hidden" aria-live="polite"></div>
+          <div id="quizFxLayer" class="quiz-fx-layer" aria-hidden="true"></div>
           <div class="question-header">
             <span id="questionCount" class="question-count">Question 1 of 50</span>
-            <span id="markBadge" class="mark-badge hidden">🔖 Marked</span>
+            <div class="question-header-badges">
+              <span id="quizVibePill" class="vibe-pill">⚡ Flow Mode</span>
+              <span id="markBadge" class="mark-badge hidden">🔖 Marked</span>
+            </div>
           </div>
-          <p id="questionText" class="question-text"></p>
+          <div id="questionText" class="question-text"></div>
           <ul id="optionsList" class="options-list" role="radiogroup" aria-label="Answer options"></ul>
 
           <!-- Action buttons -->
@@ -330,8 +414,12 @@
               <strong>Mr. Ankush</strong> <small>(Asst. Prof, CSE)</small>
             </div>
           </div>
-          <div id="resultPassFail" class="passfail-badge"></div>
+          <div class="result-badges-wrap" style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <div id="gameRankStamp" class="game-rank-stamp">S RANK</div>
+            <div id="resultPassFail" class="passfail-badge"></div>
+          </div>
         </div>
+        <div id="resultVibeBanner" class="result-vibe-banner" aria-live="polite"></div>
 
         <div class="result-top">
           <!-- Donut chart -->
@@ -369,16 +457,10 @@
         <!-- Action buttons -->
         <div class="result-actions">
           <button id="btnDownloadCert" class="btn btn-primary" style="display:none; background:linear-gradient(135deg, #d97706, #b45309); border:none; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);">🎓 Official Certificate of Merit</button>
-          <button id="btnWhatsApp" class="btn btn-whatsapp">💬 Send Result to Professor (+91 9568326772)</button>
           <button id="btnPrint" class="btn btn-secondary">🖨️ Print / Save Result (PDF)</button>
           <button id="btnDownloadJSON" class="btn btn-secondary">💾 Download Result (JSON)</button>
           <button id="btnDownload" class="btn btn-secondary">⬇️ Download Result (TXT)</button>
           <button id="btnRetry" class="btn btn-primary">🔄 Try Again</button>
-        </div>
-
-        <!-- WhatsApp note -->
-        <div class="alert alert-info whatsapp-note">
-          ℹ️ <strong>Note:</strong> Submit ke baad result automatically Professor ke WhatsApp (<strong>+91 9568326772</strong>) par bheja jayega. WhatsApp open hone par <strong>Send</strong> click karein.
         </div>
       </div>
 
@@ -781,6 +863,7 @@
   <script src="subjects_catalog.js"></script>
   <script src="bank_sem1_2.js"></script>
   <script src="bank_sem1_full.js"></script>
+  <script src="bank_sem2_50.js"></script>
   <script src="bank_sem3_4.js"></script>
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>

@@ -2022,6 +2022,10 @@ const state = {
 
   isQuizActive:   false,
   tabSwitchCount: 0,
+  navDirection:   'pop',
+  celebratedMilestones: {},
+  xp:             0,
+  combo:          0,
 };
 
 /* ════════════════════════════════════════════════════════════
@@ -2069,7 +2073,13 @@ function cacheDom() {
     statAnswered:   document.getElementById('statAnswered'),
     statUnanswered: document.getElementById('statUnanswered'),
     statMarked:     document.getElementById('statMarked'),
+    gameXpCounter:  document.getElementById('gameXpCounter'),
+    gameComboMeter: document.getElementById('gameComboMeter'),
+    gameRoundBanner: document.getElementById('gameRoundBanner'),
+    gameMilestoneBanner: document.getElementById('gameMilestoneBanner'),
     questionPanel:  document.querySelector('.question-panel'),
+    quizFxLayer:    document.getElementById('quizFxLayer'),
+    quizVibePill:   document.getElementById('quizVibePill'),
     confettiContainer: document.getElementById('confettiContainer'),
     questionCount:  document.getElementById('questionCount'),
     markBadge:      document.getElementById('markBadge'),
@@ -2081,12 +2091,15 @@ function cacheDom() {
     btnSubmit:      document.getElementById('btnSubmit'),
     navGrid:        document.getElementById('navGrid'),
 
-    // Anti-Cheating & Fullscreen
+    // Anti-Cheating, Sound & Fullscreen
     cheatingWarningToast: document.getElementById('cheatingWarningToast'),
     cheatingToastText:    document.getElementById('cheatingToastText'),
+    btnToggleSound:       document.getElementById('btnToggleSound'),
     btnToggleFullscreen:  document.getElementById('btnToggleFullscreen'),
 
-    resultPassFail: document.getElementById('resultPassFail'),
+    resultPassFail:   document.getElementById('resultPassFail'),
+    gameRankStamp:    document.getElementById('gameRankStamp'),
+    resultVibeBanner: document.getElementById('resultVibeBanner'),
     donutFill:      document.getElementById('donutFill'),
     scorePercent:   document.getElementById('scorePercent'),
     rStudentName:   document.getElementById('rStudentName'),
@@ -2101,7 +2114,6 @@ function cacheDom() {
     rTimeTaken:     document.getElementById('rTimeTaken'),
     rTabSwitches:   document.getElementById('rTabSwitches'),
     btnDownloadCert:document.getElementById('btnDownloadCert'),
-    btnWhatsApp:    document.getElementById('btnWhatsApp'),
     btnDownloadCSV: document.getElementById('btnDownloadCSV'),
     btnDownloadJSON:document.getElementById('btnDownloadJSON'),
     btnPrint:       document.getElementById('btnPrint'),
@@ -2231,18 +2243,41 @@ function escapeHtml(str) {
 /* ════════════════════════════════════════════════════════════
    6.  THEME
 ════════════════════════════════════════════════════════════ */
+function applyVibeMode(vibe, persist = true) {
+  const valid = ['midnight', 'pastel', 'matrix'];
+  const chosen = valid.includes(vibe) ? vibe : 'midnight';
+  const theme = chosen === 'pastel' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-vibe', chosen);
+  document.documentElement.setAttribute('data-theme', theme);
+  if (dom.themeToggle) dom.themeToggle.textContent = theme === 'dark' ? '\u2600\ufe0f' : '\U0001f319';
+  if (typeof document.querySelectorAll === 'function') {
+    document.querySelectorAll('#vibeModeStrip .vibe-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-vibe') === chosen);
+    });
+  }
+  if (persist) {
+    localStorage.setItem('ccq-vibe', chosen);
+    localStorage.setItem('ccq-theme', theme);
+  }
+}
+
 function initTheme() {
-  const saved = localStorage.getItem('ccq-theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-  if (dom.themeToggle) dom.themeToggle.textContent = saved === 'dark' ? '\u2600\ufe0f' : '\U0001f319';
+  const savedVibe = localStorage.getItem('ccq-vibe');
+  const savedTheme = localStorage.getItem('ccq-theme');
+  let initialVibe = 'midnight';
+  if (savedVibe && ['midnight', 'pastel', 'matrix'].includes(savedVibe)) {
+    initialVibe = savedVibe;
+  } else if (savedTheme === 'light') {
+    initialVibe = 'pastel';
+  }
+  applyVibeMode(initialVibe, false);
 }
 
 function toggleTheme() {
   const current = document.documentElement.getAttribute('data-theme');
-  const next = current === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  if (dom.themeToggle) dom.themeToggle.textContent = next === 'dark' ? '\u2600\ufe0f' : '\U0001f319';
-  localStorage.setItem('ccq-theme', next);
+  const nextVibe = current === 'dark' ? 'pastel' : 'midnight';
+  applyVibeMode(nextVibe, true);
+  playQuizSfx('nav');
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -2796,6 +2831,11 @@ function resumeActiveQuizSession() {
     state.secondsLeft = s.secondsLeft !== undefined ? s.secondsLeft : fallbackSecs;
     state.tabSwitchCount = s.tabSwitchCount || 0;
     state.isQuizActive = true;
+    state.navDirection = 'pop';
+    state.celebratedMilestones = {};
+    const resumedAnswered = (state.userAnswers || []).filter(a => a !== null).length;
+    state.combo = resumedAnswered;
+    state.xp = resumedAnswered * 50;
 
     if (dom.quizMetaName) {
       dom.quizMetaName.textContent = `👤 ${state.studentName} | Sec: ${state.studentSection}`;
@@ -2807,6 +2847,8 @@ function resumeActiveQuizSession() {
     if (dom.resumeQuizBanner) dom.resumeQuizBanner.style.display = 'none';
 
     buildNavGrid();
+    updateVibeHud(false);
+    updateGameHud(false);
     renderQuestion();
     startTimer();
     showScreen('quiz');
@@ -2881,6 +2923,10 @@ function startQuiz() {
 
   state.isQuizActive   = true;
   state.tabSwitchCount = 0;
+  state.navDirection   = 'pop';
+  state.celebratedMilestones = {};
+  state.xp             = 0;
+  state.combo          = 0;
 
   dom.quizMetaName.textContent = `\u{1f464} ${state.studentName} | Sec: ${state.studentSection}`;
   if (dom.quizMetaTopic) {
@@ -2889,40 +2935,193 @@ function startQuiz() {
 
   saveActiveQuizSession();
   buildNavGrid();
+  updateVibeHud(false);
+  updateGameHud(false);
   renderQuestion();
   startTimer();
   showScreen('quiz');
+  triggerRoundStartSplash(state.questions.length);
 }
 
 /* ════════════════════════════════════════════════════════════
-   10.  QUIZ SCREEN RENDERING
+   10.  QUIZ SCREEN RENDERING & GEN-Z INTERACTIVE FX
 ════════════════════════════════════════════════════════════ */
+let _ccqAudioCtx = null;
+
+function isSoundEnabled() {
+  return localStorage.getItem('ccq-sound') !== 'false';
+}
+
+function initSoundMode() {
+  if (!dom.btnToggleSound) return;
+  const on = isSoundEnabled();
+  dom.btnToggleSound.textContent = on ? '🔊 SFX' : '🔇 Muted';
+  dom.btnToggleSound.classList.toggle('muted', !on);
+}
+
+function toggleSoundMode() {
+  const next = !isSoundEnabled();
+  localStorage.setItem('ccq-sound', next ? 'true' : 'false');
+  initSoundMode();
+  if (next) playQuizSfx('select');
+}
+
+function playQuizSfx(kind, stepHint = 0) {
+  if (!isSoundEnabled()) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!_ccqAudioCtx) _ccqAudioCtx = new Ctx();
+    if (_ccqAudioCtx.state === 'suspended') _ccqAudioCtx.resume().catch(() => {});
+    const now = _ccqAudioCtx.currentTime;
+
+    const tone = (freq, start, dur, vol = 0.06, type = 'sine') => {
+      const osc = _ccqAudioCtx.createOscillator();
+      const gain = _ccqAudioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(_ccqAudioCtx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    };
+
+    if (kind === 'select') {
+      const notes = [440, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99];
+      const base = notes[stepHint % notes.length];
+      tone(base, now, 0.09, 0.055, 'triangle');
+      tone(base * 1.5, now + 0.035, 0.08, 0.03, 'sine');
+    } else if (kind === 'nav') {
+      tone(340, now, 0.05, 0.035, 'sine');
+    } else if (kind === 'mark') {
+      tone(587.33, now, 0.08, 0.045, 'triangle');
+      tone(880, now + 0.05, 0.1, 0.035, 'sine');
+    } else if (kind === 'milestone') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => tone(f, now + idx * 0.055, 0.16, 0.055, 'triangle'));
+    } else if (kind === 'pass') {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => tone(f, now + idx * 0.07, 0.24, 0.06, 'triangle'));
+    }
+  } catch (e) {
+    // Ignore audio context restriction errors gracefully
+  }
+}
+
+function formatQuestionMarkup(rawText) {
+  const text = typeof rawText === 'string' ? rawText : '';
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  if (lines.length >= 2) {
+    const first = lines[0].trim();
+    const rest = lines.slice(1).join('\n').trim();
+    const looksLikeCode =
+      /[{};()=>\[\]#]|print\(|console\.log|SELECT\s|INSERT\s|UPDATE\s|CREATE\s|def\s|class\s|int\s|void\s|for\s*\(|while\s*\(|if\s*\(|import\s|return\s|<\w+/.test(rest) ||
+      lines.slice(1).some(l => /^\s{2,}/.test(l));
+    if (rest && (looksLikeCode || lines.length >= 3)) {
+      return (
+        `<div class="question-prompt-line">${escapeHtml(first)}</div>` +
+        `<div class="code-snippet-box"><div class="code-snippet-chrome"><div class="code-snippet-dots"><span></span><span></span><span></span></div><span class="code-snippet-tag">Code / Trace</span></div><pre><code>${escapeHtml(rest)}</code></pre></div>`
+      );
+    }
+  }
+  return `<div class="question-prompt-line">${escapeHtml(text)}</div>`;
+}
+
+function updateVibeHud(shouldBump = false) {
+  if (!dom.quizVibePill) return;
+  const total = state.questions.length || 1;
+  const answered = state.userAnswers.filter(a => a !== null).length;
+  const pct = Math.round((answered / total) * 100);
+
+  let label = '⚡ Flow Mode';
+  let cls = 'vibe-pill';
+  if (answered >= total && total > 0) {
+    label = '👑 All Locked! Ready';
+    cls = 'vibe-pill vibe-god';
+  } else if (pct >= 75) {
+    label = `🚀 Final Boss (${answered}/${total})`;
+    cls = 'vibe-pill vibe-god';
+  } else if (pct >= 50) {
+    label = `💎 Halfway Beast (${answered}/${total})`;
+    cls = 'vibe-pill vibe-hot';
+  } else if (answered >= 10) {
+    label = `🔥 On Fire (${answered}x)`;
+    cls = 'vibe-pill vibe-hot';
+  } else if (answered >= 3) {
+    label = `⚡ Cooking (${answered}x)`;
+  }
+
+  dom.quizVibePill.textContent = label;
+  dom.quizVibePill.className = cls;
+  if (shouldBump) {
+    void dom.quizVibePill.offsetWidth;
+    dom.quizVibePill.classList.add('vibe-bump');
+  }
+}
+
+function spawnFloatingFx(xPct, yPct, label, isMilestone = false) {
+  if (!dom.quizFxLayer) return;
+  const el = document.createElement('span');
+  el.className = 'fx-floater' + (isMilestone ? ' fx-milestone' : '');
+  el.style.left = Math.max(12, Math.min(88, xPct)) + '%';
+  el.style.top  = Math.max(15, Math.min(85, yPct)) + '%';
+  el.textContent = label;
+  dom.quizFxLayer.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function spawnMilestoneSparks(originXPct = 50, originYPct = 25) {
+  if (!dom.quizFxLayer) return;
+  const colors = ['#f95721', '#ec4899', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b'];
+  for (let s = 0; s < 14; s++) {
+    const spark = document.createElement('span');
+    spark.className = 'fx-spark';
+    const angle = (Math.PI * 2 * s) / 14 + (Math.random() * 0.25);
+    const dist = 36 + Math.random() * 48;
+    spark.style.left = originXPct + '%';
+    spark.style.top = originYPct + '%';
+    spark.style.backgroundColor = colors[s % colors.length];
+    if (spark.style && typeof spark.style.setProperty === 'function') {
+      spark.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+      spark.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+    }
+    dom.quizFxLayer.appendChild(spark);
+    setTimeout(() => spark.remove(), 760);
+  }
+}
+
 function renderQuestion() {
   const idx   = state.currentIndex;
   const q     = state.questions[idx];
   const total = state.questions.length;
 
   if (dom.questionPanel) {
-    dom.questionPanel.classList.remove('q-animate');
-    void dom.questionPanel.offsetWidth; // trigger reflow for smooth re-animation
-    dom.questionPanel.classList.add('q-animate');
+    dom.questionPanel.classList.remove('q-animate', 'q-slide-next', 'q-slide-prev');
+    void dom.questionPanel.offsetWidth;
+    const animClass = state.navDirection === 'next'
+      ? 'q-slide-next'
+      : (state.navDirection === 'prev' ? 'q-slide-prev' : 'q-animate');
+    dom.questionPanel.classList.add(animClass);
   }
 
   dom.questionCount.textContent = `Question ${idx + 1} of ${total}`;
-  dom.questionText.textContent  = q.q;
+  dom.questionText.innerHTML    = formatQuestionMarkup(q.q);
   dom.markBadge.classList.toggle('hidden', !state.markedForReview[idx]);
 
   const labels = ['A', 'B', 'C', 'D'];
   dom.optionsList.innerHTML = '';
   q.options.forEach((opt, i) => {
     const li = document.createElement('li');
-    li.className = 'option-item' + (state.userAnswers[idx] === i ? ' selected' : '');
+    const isSel = state.userAnswers[idx] === i;
+    li.className = 'option-item opt-enter' + (isSel ? ' selected' : '');
+    li.style.animationDelay = `${i * 42}ms`;
     li.setAttribute('role', 'radio');
-    li.setAttribute('aria-checked', state.userAnswers[idx] === i ? 'true' : 'false');
+    li.setAttribute('aria-checked', isSel ? 'true' : 'false');
     li.setAttribute('tabindex', '0');
     li.innerHTML = `<span class="option-label">${labels[i]}</span><span>${escapeHtml(opt)}</span>`;
-    li.addEventListener('click', () => selectOption(i));
-    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') selectOption(i); });
+    li.addEventListener('click', evt => selectOption(i, evt));
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOption(i); } });
     dom.optionsList.appendChild(li);
   });
 
@@ -2933,16 +3132,130 @@ function renderQuestion() {
   updateNavGrid();
 }
 
-function selectOption(i) {
-  state.userAnswers[state.currentIndex] = i;
-  renderQuestion();
+function updateGameHud(shouldBounce = false) {
+  if (dom.gameXpCounter) {
+    dom.gameXpCounter.textContent = `⚡ ${state.xp || 0} XP`;
+    if (shouldBounce) {
+      dom.gameXpCounter.classList.remove('hud-pop');
+      void dom.gameXpCounter.offsetWidth;
+      dom.gameXpCounter.classList.add('hud-pop');
+    }
+  }
+  if (dom.gameComboMeter) {
+    const combo = state.combo || 0;
+    dom.gameComboMeter.textContent = combo >= 5 ? `🔥 x${combo} MAX COMBO` : `🔥 x${combo} COMBO`;
+    dom.gameComboMeter.classList.toggle('combo-blaze', combo >= 3);
+    if (shouldBounce) {
+      dom.gameComboMeter.classList.remove('hud-pop');
+      void dom.gameComboMeter.offsetWidth;
+      dom.gameComboMeter.classList.add('hud-pop');
+    }
+  }
+}
+
+function triggerRoundStartSplash(totalQs) {
+  if (!dom.gameRoundBanner) return;
+  const core = dom.gameRoundBanner.querySelector ? dom.gameRoundBanner.querySelector('.round-banner-core') : null;
+  if (core) core.textContent = `⚔️ ARENA UNLOCKED • ${totalQs} MCQs • LET'S COOK!`;
+  dom.gameRoundBanner.classList.remove('hidden', 'play-splash');
+  void dom.gameRoundBanner.offsetWidth;
+  dom.gameRoundBanner.classList.add('play-splash');
+  playQuizSfx('milestone');
+  setTimeout(() => {
+    if (dom.gameRoundBanner) dom.gameRoundBanner.classList.add('hidden');
+  }, 1700);
+}
+
+function showWaveBanner(msg) {
+  if (!dom.gameMilestoneBanner) return;
+  dom.gameMilestoneBanner.textContent = msg;
+  dom.gameMilestoneBanner.classList.remove('hidden');
+  if (dom.questionPanel) {
+    dom.questionPanel.classList.remove('arcade-crit-shake');
+    void dom.questionPanel.offsetWidth;
+    dom.questionPanel.classList.add('arcade-crit-shake');
+  }
+  setTimeout(() => {
+    if (dom.gameMilestoneBanner) dom.gameMilestoneBanner.classList.add('hidden');
+  }, 2400);
+}
+
+function selectOption(i, clickEvt = null) {
+  const idx = state.currentIndex;
+  const wasUnanswered = state.userAnswers[idx] === null;
+  state.userAnswers[idx] = i;
+
+  if (wasUnanswered) {
+    state.combo = (state.combo || 0) + 1;
+    const bonus = state.combo >= 5 ? 75 : 50;
+    state.xp = (state.xp || 0) + bonus;
+  }
+
+  const items = dom.optionsList ? dom.optionsList.querySelectorAll('.option-item') : [];
+  items.forEach((li, optIdx) => {
+    const selected = optIdx === i;
+    li.classList.toggle('selected', selected);
+    li.setAttribute('aria-checked', selected ? 'true' : 'false');
+    if (selected && dom.questionPanel) {
+      const ripple = document.createElement('span');
+      ripple.className = 'option-ripple';
+      const rect = typeof li.getBoundingClientRect === 'function' ? li.getBoundingClientRect() : { left: 0, top: 0, width: 300, height: 48 };
+      const rx = clickEvt && clickEvt.clientX ? (clickEvt.clientX - rect.left) : rect.width * 0.35;
+      const ry = clickEvt && clickEvt.clientY ? (clickEvt.clientY - rect.top)  : rect.height * 0.5;
+      ripple.style.left = rx + 'px';
+      ripple.style.top  = ry + 'px';
+      li.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 560);
+
+      const panelRect = typeof dom.questionPanel.getBoundingClientRect === 'function'
+        ? dom.questionPanel.getBoundingClientRect()
+        : { left: 0, top: 0, width: 600, height: 400 };
+      const xPct = panelRect.width > 0 ? ((rect.left - panelRect.left + rect.width * 0.72) / panelRect.width) * 100 : 72;
+      const yPct = panelRect.height > 0 ? ((rect.top - panelRect.top + 8) / panelRect.height) * 100 : 60;
+      const answeredCount = state.userAnswers.filter(a => a !== null).length;
+
+      if (wasUnanswered && answeredCount > 0 && answeredCount % 10 === 0 && !state.celebratedMilestones[answeredCount]) {
+        state.celebratedMilestones[answeredCount] = true;
+        spawnFloatingFx(50, 22, `🔥 WAVE ${answeredCount} CLEAR! +${state.combo >= 5 ? 75 : 50} XP`, true);
+        spawnMilestoneSparks(50, 24);
+        playQuizSfx('milestone');
+        const waveLabels = {
+          10: '⚔️ WAVE 10 CLEAR — WARMED UP!',
+          20: '🔥 20 LOCKED IN — DOUBLE STREAK!',
+          30: '💎 30 DOWN — BOSS LEVEL PACE!',
+          40: '🚨 FINAL WAVE — 10 LEFT!',
+          50: '👑 ALL 50 LOCKED — READY TO SUBMIT!',
+        };
+        showWaveBanner(waveLabels[answeredCount] || `🔥 ${answeredCount} QUESTIONS CLEARED!`);
+        if (dom.progressBar) {
+          dom.progressBar.classList.add('milestone-pop');
+          setTimeout(() => dom.progressBar && dom.progressBar.classList.remove('milestone-pop'), 900);
+        }
+      } else {
+        const xpGain = state.combo >= 5 ? 75 : 50;
+        const popLabel = state.combo >= 5 ? `+${xpGain} XP • x${state.combo} 🔥` : `+${xpGain} XP ⚡`;
+        spawnFloatingFx(xPct, yPct, popLabel, false);
+        if (wasUnanswered && state.combo > 0 && state.combo % 5 === 0) {
+          spawnMilestoneSparks(xPct, yPct);
+        }
+        playQuizSfx('select', answeredCount);
+      }
+    }
+  });
+
+  updateVibeHud(wasUnanswered);
+  updateGameHud(wasUnanswered);
+  updateStats();
+  updateNavGrid();
   saveActiveQuizSession();
 }
 
 function goTo(index) {
   if (index < 0 || index >= state.questions.length) return;
+  state.navDirection = index > state.currentIndex ? 'next' : (index < state.currentIndex ? 'prev' : 'pop');
   state.visitedQuestions[index] = true;
   state.currentIndex = index;
+  playQuizSfx('nav');
   renderQuestion();
   saveActiveQuizSession();
 }
@@ -2950,7 +3263,11 @@ function goTo(index) {
 function toggleMark() {
   const idx = state.currentIndex;
   state.markedForReview[idx] = !state.markedForReview[idx];
-  renderQuestion();
+  playQuizSfx('mark');
+  if (state.markedForReview[idx]) spawnFloatingFx(82, 14, '🔖 Marked', false);
+  dom.markBadge.classList.toggle('hidden', !state.markedForReview[idx]);
+  updateStats();
+  updateNavGrid();
   saveActiveQuizSession();
 }
 
@@ -2995,7 +3312,7 @@ function updateNavGrid() {
 ════════════════════════════════════════════════════════════ */
 function startTimer() {
   clearInterval(state.timerInterval);
-  dom.timerDisplay.classList.remove('warn');
+  dom.timerDisplay.classList.remove('warn', 'timer-urgent');
   updateTimerDisplay();
   state.timerInterval = setInterval(() => {
     state.secondsLeft--;
@@ -3007,7 +3324,9 @@ function startTimer() {
 }
 
 function updateTimerDisplay() {
-  dom.timerDisplay.textContent = '\u23f1 ' + formatTime(Math.max(0, state.secondsLeft));
+  const secs = Math.max(0, state.secondsLeft);
+  dom.timerDisplay.textContent = '\u23f1 ' + formatTime(secs);
+  dom.timerDisplay.classList.toggle('timer-urgent', state.isQuizActive && secs > 0 && secs <= 120);
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -3071,9 +3390,6 @@ function submitQuiz(autoSubmit = false) {
   renderResult(total, correct, incorrect, unattempted, pct, passed);
   showScreen('result');
 
-  try { sendWhatsApp(total, correct, incorrect, unattempted, pct, passed); }
-  catch(err) { console.warn('WhatsApp popup blocked:', err); }
-
   if (autoSubmit) alert('\u23f0 Time is up! Quiz auto-submitted.');
 }
 
@@ -3084,7 +3400,43 @@ function renderResult(total, correct, incorrect, unattempted, pct, passed) {
   dom.resultPassFail.textContent = passed ? '\u2705 PASSED' : '\u274c FAILED';
   dom.resultPassFail.className   = 'passfail-badge ' + (passed ? 'pass' : 'fail');
 
-  dom.scorePercent.textContent = pct + '%';
+  if (dom.gameRankStamp) {
+    let rankText = 'TRY AGAIN';
+    let rankCls = 'game-rank-stamp rank-fail';
+    if (pct >= 90)      { rankText = 'S+ RANK'; rankCls = 'game-rank-stamp rank-s'; }
+    else if (pct >= 75) { rankText = 'S RANK';  rankCls = 'game-rank-stamp rank-s'; }
+    else if (pct >= 60) { rankText = 'A RANK';  rankCls = 'game-rank-stamp rank-a'; }
+    else if (passed)    { rankText = 'B RANK';  rankCls = 'game-rank-stamp'; }
+    dom.gameRankStamp.textContent = rankText;
+    dom.gameRankStamp.className = rankCls;
+  }
+
+  if (dom.resultVibeBanner) {
+    let vibeMsg = '💪 Villain Arc Starts Now — Hit Retry & Cook!';
+    if (pct >= 90) vibeMsg = '🐐 Certified Code Wizard — Unreal Accuracy!';
+    else if (pct >= 75) vibeMsg = '🔥 Main Character Energy — Clean Performance!';
+    else if (pct >= 60) vibeMsg = '⚡ Solid W — Keep Pushing to 90%+!';
+    else if (passed) vibeMsg = '✅ Clutch Pass — Review Mistakes & Level Up!';
+    dom.resultVibeBanner.textContent = vibeMsg;
+  }
+
+  // Animated score counter roll-up
+  if (typeof requestAnimationFrame === 'function' && typeof performance !== 'undefined') {
+    dom.scorePercent.textContent = '0%';
+    const animStart = performance.now();
+    const animDur = 680;
+    const tickScore = now => {
+      const t = Math.min(1, (now - animStart) / animDur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      dom.scorePercent.textContent = Math.round(eased * pct) + '%';
+      if (t < 1) requestAnimationFrame(tickScore);
+      else dom.scorePercent.textContent = pct + '%';
+    };
+    requestAnimationFrame(tickScore);
+  } else {
+    dom.scorePercent.textContent = pct + '%';
+  }
+
   const circ = 2 * Math.PI * 50;
   const dash = (pct / 100) * circ;
   const root = getComputedStyle(document.documentElement);
@@ -3118,9 +3470,10 @@ function renderResult(total, correct, incorrect, unattempted, pct, passed) {
     dom.btnDownloadCert.style.display = passed ? 'inline-flex' : 'none';
   }
 
-  // Trigger celebration confetti if passed
+  // Trigger celebration confetti & fanfare if passed
   if (passed) {
     triggerConfetti();
+    playQuizSfx('pass');
   }
 
   renderReview();
@@ -3161,7 +3514,7 @@ function renderReview() {
 
     const hdr = document.createElement('div');
     hdr.className = 'review-item-header';
-    hdr.innerHTML = `<div class="review-qnum">${i + 1}</div><div class="review-qtext">${escapeHtml(q.q)}</div>`;
+    hdr.innerHTML = `<div class="review-qnum">${i + 1}</div><div class="review-qtext">${formatQuestionMarkup(q.q)}</div>`;
     item.appendChild(hdr);
 
     const ul = document.createElement('ul');
@@ -3198,42 +3551,6 @@ function renderReview() {
     }
     dom.reviewList.appendChild(item);
   });
-}
-
-/* ════════════════════════════════════════════════════════════
-   15.  WHATSAPP SEND
-════════════════════════════════════════════════════════════ */
-function sendWhatsApp(total, correct, incorrect, unattempted, pct, passed) {
-  const timeTaken = formatTime(state.timeTakenSec);
-  const unitTitleStr = getSelectedUnitShortLabel();
-
-  const lines = [
-    '\u{1f393} *CrazyCoding Quiz Practice \u2014 Result*',
-    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
-    `\u{1f194} *Quiz ID:* ${state.studentQuid}`,
-    `\u{1f464} *Name:* ${state.studentName}`,
-    `\u{1f3f7}\ufe0f *Section:* ${state.studentSection}`,
-    `\u{1f4f1} *WhatsApp:* ${state.studentPhone}`,
-    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
-    `\u{1f4da} *Units:* ${unitTitleStr}`,
-    `\u{1f4cb} *Quiz:* ${total} Random Questions`,
-    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
-    `Total Questions : ${total}`,
-    `\u2705 Correct      : ${correct}`,
-    `\u274c Incorrect    : ${incorrect}`,
-    `\u2b1c Unattempted  : ${unattempted}`,
-    `\u{1f4c8} Percentage   : ${pct}%`,
-    `\u{1f3c6} Result       : ${passed ? 'PASSED \u{1f389}' : 'FAILED \u274c'}`,
-    `\u23f1 Time Taken   : ${timeTaken}`,
-    `\u{1f6e1}\ufe0f Tab Switches : ${state.tabSwitchCount > 0 ? state.tabSwitchCount + ' detected \u26a0\ufe0f' : '0 (Clean attempt \u2705)'}`,
-    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
-    `\u{1f4c5} ${new Date().toLocaleString()}`,
-    '',
-    '_Forwarded to Mr. Ankush (+91 9568326772)_',
-  ];
-  const msg = lines.join('\n');
-  const url = `https://wa.me/919568326772?text=${encodeURIComponent(msg)}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -3525,6 +3842,32 @@ function handleKeydown(e) {
 ════════════════════════════════════════════════════════════ */
 function wireEvents() {
   if (dom.themeToggle) dom.themeToggle.addEventListener('click', toggleTheme);
+  if (dom.btnToggleSound) dom.btnToggleSound.addEventListener('click', toggleSoundMode);
+
+  // Mobile horizontal swipe between questions (ignore scrolling inside code cards)
+  if (dom.questionPanel) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let swipeIgnored = false;
+    dom.questionPanel.addEventListener('touchstart', e => {
+      if (e.target && e.target.closest && e.target.closest('.code-snippet-box')) {
+        swipeIgnored = true;
+        return;
+      }
+      swipeIgnored = false;
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+    dom.questionPanel.addEventListener('touchend', e => {
+      if (swipeIgnored || !state.isQuizActive) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) goTo(state.currentIndex + 1);
+        else goTo(state.currentIndex - 1);
+      }
+    }, { passive: true });
+  }
 
   dom.detailsForm.addEventListener('submit', handleDetailsSubmit);
   const btnStartDirect = document.getElementById('btnStartQuizDirect');
@@ -3538,22 +3881,60 @@ function wireEvents() {
       e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
     });
   }
+  if (dom.studentName) {
+    dom.studentName.addEventListener('input', updateLiveSessionTerminal);
+  }
+  if (dom.studentSection) {
+    dom.studentSection.addEventListener('change', updateLiveSessionTerminal);
+  }
   if (dom.studentSemester) {
-    dom.studentSemester.addEventListener('change', populateSubjectDropdown);
+    dom.studentSemester.addEventListener('change', () => {
+      syncSemQuickStrip();
+      populateSubjectDropdown();
+      updateLiveSessionTerminal();
+    });
   }
   if (dom.studentTrack) {
-    dom.studentTrack.addEventListener('change', populateSubjectDropdown);
+    dom.studentTrack.addEventListener('change', () => {
+      populateSubjectDropdown();
+      updateLiveSessionTerminal();
+    });
   }
   if (dom.studentSubject) {
     dom.studentSubject.addEventListener('change', () => {
       if (dom.studentSubject.value && dom.subjectError) dom.subjectError.textContent = '';
       populateUnitDropdown();
+      updateLiveSessionTerminal();
     });
   }
   if (dom.studentUnit) {
     dom.studentUnit.addEventListener('change', () => {
       if (dom.studentUnit.value && dom.unitError) dom.unitError.textContent = '';
       updateUnitPreview();
+      updateLiveSessionTerminal();
+    });
+  }
+
+  const semStrip = document.getElementById('semQuickStrip');
+  if (semStrip) {
+    semStrip.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('.sem-chip') : null;
+      if (!btn || !dom.studentSemester) return;
+      dom.studentSemester.value = btn.getAttribute('data-sem') || 'ALL';
+      syncSemQuickStrip();
+      populateSubjectDropdown();
+      updateLiveSessionTerminal();
+      playQuizSfx('nav');
+    });
+  }
+
+  const vibeStrip = document.getElementById('vibeModeStrip');
+  if (vibeStrip) {
+    vibeStrip.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('.vibe-chip') : null;
+      if (!btn) return;
+      applyVibeMode(btn.getAttribute('data-vibe'), true);
+      playQuizSfx('select', 2);
     });
   }
 
@@ -3569,15 +3950,6 @@ function wireEvents() {
   dom.btnModalConfirm.addEventListener('click', () => submitQuiz(false));
   dom.submitModal.addEventListener('click', e => { if (e.target === dom.submitModal) hideSubmitModal(); });
 
-  dom.btnWhatsApp.addEventListener('click', () => {
-    const correct     = state.questions.filter((q, i) => state.userAnswers[i] === q.correct).length;
-    const total       = state.questions.length;
-    const incorrect   = state.questions.filter((q, i) => state.userAnswers[i] !== null && state.userAnswers[i] !== q.correct).length;
-    const unattempted = state.questions.filter((q, i) => state.userAnswers[i] === null).length;
-    const pct         = total > 0 ? Math.round((correct / total) * 100) : 0;
-    const passed      = pct >= 40;
-    sendWhatsApp(total, correct, incorrect, unattempted, pct, passed);
-  });
   dom.btnPrint.addEventListener('click', printResult);
   if (dom.btnDownloadCSV) {
     dom.btnDownloadCSV.addEventListener('click', downloadCSV);
@@ -4273,10 +4645,92 @@ function importAdminJSON(e) {
 /* ════════════════════════════════════════════════════════════
    21.  INIT
 ════════════════════════════════════════════════════════════ */
+function syncSemQuickStrip() {
+  const strip = document.getElementById('semQuickStrip');
+  if (!strip || !dom.studentSemester) return;
+  const val = dom.studentSemester.value || 'ALL';
+  strip.querySelectorAll('.sem-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-sem') === val);
+  });
+}
+
+function updateLiveSessionTerminal() {
+  const codeEl = document.getElementById('liveSessionCode');
+  if (!codeEl) return;
+  const nameVal = dom.studentName && dom.studentName.value.trim() ? dom.studentName.value.trim() : 'Future Developer';
+  const secVal  = dom.studentSection && dom.studentSection.value ? `Sec ${dom.studentSection.value}` : 'Any Sec';
+  const semVal  = dom.studentSemester && dom.studentSemester.value !== 'ALL' ? `Semester ${dom.studentSemester.value}` : 'All Sem (1-8)';
+  const subjCode = dom.studentSubject ? dom.studentSubject.value : '';
+  const subjMeta = subjCode && typeof getCatalogEntry === 'function' ? getCatalogEntry(subjCode) : null;
+  const subjLabel = subjMeta ? `${subjMeta.code} • ${subjMeta.title.slice(0, 26)}` : 'Select a Subject...';
+  const unitVal = dom.studentUnit ? dom.studentUnit.value : '';
+  let poolStr = 'Pick Unit / All';
+  if (subjCode && unitVal && typeof getPoolCountForSelection === 'function') {
+    const unitKeys = unitVal === 'all' ? ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'] : [unitVal];
+    const cnt = getPoolCountForSelection(subjCode, unitKeys);
+    const draw = Math.min(typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50, cnt);
+    poolStr = `${unitVal === 'all' ? 'All 5 Units' : unitVal.toUpperCase()} (${draw} / ${cnt} MCQs)`;
+  }
+  const statusStr = subjCode && unitVal ? 'READY_TO_COOK ⚡' : 'CONFIGURING_SESSION...';
+
+  codeEl.innerHTML =
+    `<span class="tk-kw">const</span> <span class="tk-var">session</span> = {\n` +
+    `  <span class="tk-key">student</span>:  <span class="tk-str">"${escapeHtml(nameVal)} (${escapeHtml(secVal)})"</span>,\n` +
+    `  <span class="tk-key">semester</span>: <span class="tk-str">"${escapeHtml(semVal)}"</span>,\n` +
+    `  <span class="tk-key">subject</span>:  <span class="tk-str">"${escapeHtml(subjLabel)}"</span>,\n` +
+    `  <span class="tk-key">drill</span>:    <span class="tk-str">"${escapeHtml(poolStr)}"</span>,\n` +
+    `  <span class="tk-key">status</span>:   <span class="tk-hi">"${escapeHtml(statusStr)}"</span>\n` +
+    `};`;
+
+  const termBox = codeEl.closest ? codeEl.closest('.hero-code-terminal') : null;
+  if (termBox) {
+    termBox.classList.add('term-flash');
+    setTimeout(() => termBox.classList.remove('term-flash'), 380);
+  }
+}
+
+function initSpotlightCards() {
+  if (typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('.spotlight-card').forEach(card => {
+    if (!card || typeof card.addEventListener !== 'function') return;
+    card.addEventListener('mousemove', e => {
+      if (typeof card.getBoundingClientRect !== 'function' || !card.style || typeof card.style.setProperty !== 'function') return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+  });
+}
+
+function initHeroTicker() {
+  const el = document.getElementById('heroLiveTicker');
+  if (!el) return;
+  const phrases = [
+    'C++ • Python • DSA • Web • AI/ML',
+    'Code Output & Error-Finding Drills ⚡',
+    '156 CSE Subjects • Sem 1 to Sem 8',
+    '50 Random MCQs • Instant Analytics 🔥',
+  ];
+  let idx = 0;
+  setInterval(() => {
+    el.classList.add('ticker-swap');
+    setTimeout(() => {
+      idx = (idx + 1) % phrases.length;
+      el.textContent = phrases[idx];
+      el.classList.remove('ticker-swap');
+    }, 260);
+  }, 3000);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   cacheDom();
   initTheme();
+  initSoundMode();
+  initHeroTicker();
+  initSpotlightCards();
   populateSubjectDropdown();
+  syncSemQuickStrip();
+  updateLiveSessionTerminal();
   wireEvents();
   checkActiveQuizSession();
   showScreen('details');
