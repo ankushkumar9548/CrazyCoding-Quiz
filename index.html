@@ -425,7 +425,7 @@
       <!-- Confetti celebration effect container -->
       <div id="confettiContainer" class="confetti-container" aria-hidden="true"></div>
 
-      <!-- Score card -->
+      <!-- Submission Confirmation Card (Scores & Q&A Hidden From Students) -->
       <div class="card result-card">
         <div class="result-header">
           <div class="result-instructor-badge">
@@ -436,59 +436,29 @@
             </div>
           </div>
           <div class="result-badges-wrap" style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
-            <div id="gameRankStamp" class="game-rank-stamp">S RANK</div>
-            <div id="resultPassFail" class="passfail-badge"></div>
+            <div id="resultPassFail" class="passfail-badge pass">✅ SUBMITTED</div>
           </div>
         </div>
-        <div id="resultVibeBanner" class="result-vibe-banner" aria-live="polite"></div>
-
-        <div class="result-top">
-          <!-- Donut chart -->
-          <div class="score-circle-wrap">
-            <svg class="score-donut" viewBox="0 0 120 120" aria-hidden="true">
-              <circle class="donut-bg" cx="60" cy="60" r="50" />
-              <circle id="donutFill" class="donut-fill" cx="60" cy="60" r="50"
-                stroke-dasharray="0 314.16"
-                stroke-dashoffset="78.54" />
-            </svg>
-            <div class="score-center-text">
-              <span id="scorePercent" class="score-percent">0%</span>
-              <span class="score-label">Score</span>
-            </div>
-          </div>
-
-          <!-- Student info -->
-          <div class="result-info">
-            <table class="info-table">
-              <tr><th>Student</th><td id="rStudentName">—</td></tr>
-              <tr><th>Quiz ID (QUID)</th><td id="rQuid">—</td></tr>
-              <tr><th>Section</th><td id="rSection">—</td></tr>
-              <tr><th>Subject</th><td id="rSubject">Front-End Web Development (HTML &amp; CSS)</td></tr>
-              <tr><th>Total Questions</th><td id="rTotal">—</td></tr>
-              <tr><th>✅ Correct</th><td id="rCorrect" class="correct-text">—</td></tr>
-              <tr><th>❌ Incorrect</th><td id="rIncorrect" class="incorrect-text">—</td></tr>
-              <tr><th>⬜ Unattempted</th><td id="rUnattempted">—</td></tr>
-              <tr><th>📈 Percentage</th><td id="rPercent">—</td></tr>
-              <tr><th>⏱ Time Taken</th><td id="rTimeTaken">—</td></tr>
-              <tr><th>🛡️ Tab Switches</th><td id="rTabSwitches">0 (Clean attempt)</td></tr>
-            </table>
-          </div>
+        <div id="resultVibeBanner" class="result-vibe-banner" aria-live="polite">
+          🔒 Quiz Submitted Successfully! Your responses have been encrypted and sent to Prof. Ankush. Results will be announced by faculty.
         </div>
 
-        <!-- Action buttons -->
-        <div class="result-actions">
-          <button id="btnDownloadCert" class="btn btn-primary" style="display:none; background:linear-gradient(135deg, #d97706, #b45309); border:none; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);">🎓 Official Certificate of Merit</button>
-          <button id="btnPrint" class="btn btn-secondary">🖨️ Print / Save Result (PDF)</button>
-          <button id="btnDownloadJSON" class="btn btn-secondary">💾 Download Result (JSON)</button>
-          <button id="btnDownload" class="btn btn-secondary">⬇️ Download Result (TXT)</button>
-          <button id="btnRetry" class="btn btn-primary">🔄 Try Again</button>
+        <div class="result-info" style="margin-top:1rem;">
+          <table class="info-table">
+            <tr><th>Student</th><td id="rStudentName">—</td></tr>
+            <tr><th>Quiz ID (QUID)</th><td id="rQuid">—</td></tr>
+            <tr><th>Section</th><td id="rSection">—</td></tr>
+            <tr><th>Subject</th><td id="rSubject">—</td></tr>
+            <tr><th>Total Questions</th><td id="rTotal">—</td></tr>
+            <tr><th>⏱ Time Taken</th><td id="rTimeTaken">—</td></tr>
+            <tr><th>🛡️ Tab Switches</th><td id="rTabSwitches">0 (Clean attempt)</td></tr>
+            <tr><th>📊 Result Status</th><td><strong>🔒 Recorded — Confidential (Admin View Only)</strong></td></tr>
+          </table>
         </div>
-      </div>
 
-      <!-- Answer Review -->
-      <div class="card review-card">
-        <h2>📋 Detailed Answer Review</h2>
-        <div id="reviewList"></div>
+        <div class="result-actions" style="margin-top:1.25rem; justify-content:center;">
+          <button id="btnRetry" class="btn btn-primary">🏠 Back to Portal</button>
+        </div>
       </div>
 
     </section>
@@ -516,6 +486,7 @@
           
           <div class="admin-toolbar-actions">
             <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
+            <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
             <button id="btnAdminExportJSON" class="btn btn-blue" title="Download all student data as JSON file">💾 Export JSON</button>
             <button id="btnAdminExportCSV" class="btn btn-primary" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
             <button id="btnAdminViewJSON" class="btn btn-outline" title="View & Copy Raw JSON Data">📋 View JSON</button>
@@ -703,6 +674,38 @@
       </form>
       <div style="margin-top:1rem; font-size:0.78rem; color:var(--clr-text-muted);">
         Default Admin PIN: <code style="background:var(--clr-surface2); padding:2px 6px; border-radius:4px; font-weight:700;">9568</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       ADMIN FULL STUDENT QUIZ INSPECTOR MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminStudentDetailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminDetailHeaderTitle">
+    <div class="modal-card admin-detail-modal-card">
+      <div class="modal-header" style="background:linear-gradient(135deg, #0f172a, #1e1b4b); color:#fff; padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+        <div>
+          <h3 id="adminDetailHeaderTitle" style="font-size:1.12rem; font-weight:800; margin:0;">📄 Student Full Quiz Inspection</h3>
+          <div id="adminDetailSubTitle" style="font-size:0.78rem; color:#93c5fd; margin-top:2px;">Complete Question-by-Question Breakdown</div>
+        </div>
+        <button id="btnCloseAdminDetailModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.6rem; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+      <div class="modal-body admin-detail-body">
+        <div id="adminDetailMeta" class="admin-detail-meta-grid"></div>
+        <div id="adminDetailFilters" class="admin-detail-filters" role="group" aria-label="Filter student questions">
+          <button type="button" class="detail-filter-chip active" data-filter="all">All Questions</button>
+          <button type="button" class="detail-filter-chip" data-filter="correct">✅ Correct</button>
+          <button type="button" class="detail-filter-chip" data-filter="wrong">❌ Wrong</button>
+          <button type="button" class="detail-filter-chip" data-filter="skipped">⬜ Unattempted</button>
+        </div>
+        <div id="adminDetailQuestions" class="admin-detail-questions"></div>
+      </div>
+      <div class="modal-footer" style="padding:0.85rem 1.25rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button id="btnAdminDetailCsv" class="btn btn-primary btn-sm">📥 Export Answer Sheet (CSV)</button>
+          <button id="btnAdminDetailPrint" class="btn btn-secondary btn-sm">🖨️ Print Paper</button>
+        </div>
+        <button id="btnCloseAdminDetailModalBottom" class="btn btn-outline btn-sm">Close</button>
       </div>
     </div>
   </div>

@@ -247,6 +247,7 @@ function cacheDom() {
     btnAdminLoginCancel:document.getElementById('btnAdminLoginCancel'),
 
     btnAdminGoStudent: document.getElementById('btnAdminGoStudent'),
+    btnAdminRefreshServer: document.getElementById('btnAdminRefreshServer'),
     btnAdminExportJSON:document.getElementById('btnAdminExportJSON'),
     btnAdminExportCSV: document.getElementById('btnAdminExportCSV'),
     btnAdminViewJSON:  document.getElementById('btnAdminViewJSON'),
@@ -258,6 +259,17 @@ function cacheDom() {
     btnAdminClearAll:  document.getElementById('btnAdminClearAll'),
     btnAdminChangePin: document.getElementById('btnAdminChangePin'),
     btnAdminLogout:    document.getElementById('btnAdminLogout'),
+
+    adminStudentDetailModal:      document.getElementById('adminStudentDetailModal'),
+    adminDetailHeaderTitle:       document.getElementById('adminDetailHeaderTitle'),
+    adminDetailSubTitle:          document.getElementById('adminDetailSubTitle'),
+    adminDetailMeta:              document.getElementById('adminDetailMeta'),
+    adminDetailFilters:           document.getElementById('adminDetailFilters'),
+    adminDetailQuestions:         document.getElementById('adminDetailQuestions'),
+    btnCloseAdminDetailModal:     document.getElementById('btnCloseAdminDetailModal'),
+    btnCloseAdminDetailModalBottom: document.getElementById('btnCloseAdminDetailModalBottom'),
+    btnAdminDetailCsv:            document.getElementById('btnAdminDetailCsv'),
+    btnAdminDetailPrint:          document.getElementById('btnAdminDetailPrint'),
 
     adminStatTotal:    document.getElementById('adminStatTotal'),
     adminStatPassed:   document.getElementById('adminStatPassed'),
@@ -345,7 +357,7 @@ function applyVibeMode(vibe, persist = true) {
   const theme = chosen === 'pastel' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-vibe', chosen);
   document.documentElement.setAttribute('data-theme', theme);
-  if (dom.themeToggle) dom.themeToggle.textContent = theme === 'dark' ? '\u2600\ufe0f' : '\U0001f319';
+  if (dom.themeToggle) dom.themeToggle.textContent = theme === 'dark' ? '\u2600\ufe0f' : '\u{1f319}';
   if (typeof document.querySelectorAll === 'function') {
     document.querySelectorAll('#vibeModeStrip .vibe-chip').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-vibe') === chosen);
@@ -497,44 +509,6 @@ const QUIZ_QUESTION_LIMIT = 50;
 const ALL_UNIT_KEYS = ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'];
 const UNIT_ROMAN = { unit1: 'Unit I', unit2: 'Unit II', unit3: 'Unit III', unit4: 'Unit IV', unit5: 'Unit V' };
 
-// Legacy Unit -> Topic IDs mapping for CS31105
-const UNIT_TOPIC_MAP = {
-  unit1: [...ALL_HTML_TOPICS, 'custom_core'],   // Unit I  : HTML
-  unit2: [...ALL_CSS_TOPICS],                   // Unit II : CSS
-  unit3: ['js1', 'js2'],                        // Unit III: JS Fundamentals
-  unit4: ['js3', 'js4'],                        // Unit IV : JS Interactive Web
-  unit5: ['js5'],                               // Unit V  : Front-End Applications
-};
-
-function getUnitQuestionsFromLegacyBank(unitKey) {
-  const topics = UNIT_TOPIC_MAP[unitKey] || [];
-  const seen = new Set();
-  const list = [];
-  topics.forEach(topicId => {
-    (QUESTION_BANK[topicId] || []).forEach(item => {
-      const key = (item.q || '').trim().toLowerCase();
-      if (key && !seen.has(key)) {
-        seen.add(key);
-        list.push(item);
-      }
-    });
-  });
-  return list;
-}
-
-// Bridge legacy CS31105 (Front-End Web Development) question bank into SUBJECT_QUESTION_BANK
-(function bridgeLegacyWebDevBank() {
-  window.SUBJECT_QUESTION_BANK = window.SUBJECT_QUESTION_BANK || {};
-  const existing = window.SUBJECT_QUESTION_BANK.CS31105 || {};
-  window.SUBJECT_QUESTION_BANK.CS31105 = {
-    unit1: (existing.unit1 && existing.unit1.length) ? existing.unit1 : getUnitQuestionsFromLegacyBank('unit1'),
-    unit2: (existing.unit2 && existing.unit2.length) ? existing.unit2 : getUnitQuestionsFromLegacyBank('unit2'),
-    unit3: (existing.unit3 && existing.unit3.length) ? existing.unit3 : getUnitQuestionsFromLegacyBank('unit3'),
-    unit4: (existing.unit4 && existing.unit4.length) ? existing.unit4 : getUnitQuestionsFromLegacyBank('unit4'),
-    unit5: (existing.unit5 && existing.unit5.length) ? existing.unit5 : getUnitQuestionsFromLegacyBank('unit5'),
-  };
-})();
-
 function getSubjectCatalogList() {
   if (Array.isArray(window.QU_SUBJECTS) && window.QU_SUBJECTS.length > 0) {
     return window.QU_SUBJECTS;
@@ -562,29 +536,10 @@ function getSubjectByCode(code) {
   return getSubjectCatalogList().find(s => s.code === code) || null;
 }
 
-function getSubjectUnitQuestions(code, unitKey) {
-  const bank = window.SUBJECT_QUESTION_BANK || {};
-  const subjBank = bank[code];
-  if (subjBank && Array.isArray(subjBank[unitKey])) {
-    return subjBank[unitKey];
-  }
-  if (code === 'CS31105') {
-    return getUnitQuestionsFromLegacyBank(unitKey);
-  }
-  return [];
-}
-
 function getPoolCountForSelection(code, unitKeys) {
-  const seen = new Set();
   let count = 0;
   (unitKeys || []).forEach(uKey => {
-    getSubjectUnitQuestions(code, uKey).forEach(item => {
-      const key = (item.q || '').trim().toLowerCase();
-      if (key && !seen.has(key)) {
-        seen.add(key);
-        count++;
-      }
-    });
+    count += _ccqSecure.getUnitCount(code, uKey);
   });
   return count;
 }
@@ -672,7 +627,7 @@ function populateUnitDropdown() {
 
   ALL_UNIT_KEYS.forEach(uKey => {
     const uMeta = unitsMeta[uKey] || { title: UNIT_ROMAN[uKey], topics: '' };
-    const uCount = getSubjectUnitQuestions(code, uKey).length;
+    const uCount = _ccqSecure.getUnitCount(code, uKey);
     const opt = document.createElement('option');
     opt.value = uKey;
     opt.textContent = `${UNIT_ROMAN[uKey]} — ${uMeta.title} (${uCount} MCQs)`;
@@ -792,7 +747,7 @@ function buildPool() {
   const seen = new Set();
   const all = [];
   unitKeys.forEach(unitKey => {
-    getSubjectUnitQuestions(code, unitKey).forEach(item => {
+    _ccqSecure.drawUnit(code, unitKey).forEach(item => {
       const key = (item.q || '').trim().toLowerCase();
       if (key && !seen.has(key)) {
         seen.add(key);
@@ -811,9 +766,31 @@ const MAX_LOCKDOWN_VIOLATIONS = 3;
 let lastTabSwitchTime = 0;
 let cheatingToastTimeout = null;
 let _examEnterGraceUntil = 0;
+let _wakeLockSentinel = null;
+
+function acquireExamWakeLock() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+      navigator.wakeLock.request('screen').then(sentinel => { _wakeLockSentinel = sentinel; }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function lockHistoryForExam() {
+  try {
+    if (typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function') {
+      window.history.pushState({ ccqExamLock: true }, '');
+    }
+  } catch (e) {}
+}
 
 function enterExamLockFullscreen() {
-  _examEnterGraceUntil = Date.now() + 1200;
+  _examEnterGraceUntil = Date.now() + 1400;
+  if (document.body && document.body.classList) {
+    document.body.classList.add('exam-screen-locked');
+  }
+  lockHistoryForExam();
+  acquireExamWakeLock();
   try {
     const rootEl = document.documentElement;
     if (rootEl && typeof rootEl.requestFullscreen === 'function' && !document.fullscreenElement) {
@@ -823,18 +800,25 @@ function enterExamLockFullscreen() {
       }
     }
     if (typeof navigator !== 'undefined' && navigator.keyboard && typeof navigator.keyboard.lock === 'function') {
-      navigator.keyboard.lock(['Escape']).catch(() => {});
+      navigator.keyboard.lock(['Escape', 'F11', 'F5']).catch(() => {});
     }
   } catch (e) {
     // Ignore browser fullscreen/keyboard lock rejections gracefully
   }
-  if (dom.btnToggleFullscreen) dom.btnToggleFullscreen.textContent = '🔒 Fullscreen Locked';
+  if (dom.btnToggleFullscreen) dom.btnToggleFullscreen.textContent = '🔒 Screen Locked';
   if (dom.examLockOverlay) dom.examLockOverlay.classList.add('hidden');
 }
 
 function exitExamLockdown() {
+  if (document.body && document.body.classList) {
+    document.body.classList.remove('exam-screen-locked');
+  }
   if (dom.examLockOverlay) dom.examLockOverlay.classList.add('hidden');
   try {
+    if (_wakeLockSentinel && typeof _wakeLockSentinel.release === 'function') {
+      _wakeLockSentinel.release().catch(() => {});
+      _wakeLockSentinel = null;
+    }
     if (typeof navigator !== 'undefined' && navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
       navigator.keyboard.unlock();
     }
@@ -932,7 +916,7 @@ function saveActiveQuizSession() {
       tabSwitchCount: state.tabSwitchCount,
       timestamp: Date.now()
     };
-    localStorage.setItem(QUIZ_SESSION_KEY, JSON.stringify(sessionData));
+    localStorage.setItem(QUIZ_SESSION_KEY, _ccqSecure.sealSession(sessionData));
   } catch (e) {}
 }
 
@@ -950,7 +934,7 @@ function checkActiveQuizSession() {
       if (dom.resumeQuizBanner) dom.resumeQuizBanner.style.display = 'none';
       return;
     }
-    const session = JSON.parse(raw);
+    const session = _ccqSecure.unsealSession(raw);
     if (!session || !session.questions || !session.questions.length) {
       clearActiveQuizSession();
       return;
@@ -971,7 +955,7 @@ function resumeActiveQuizSession() {
   try {
     const raw = localStorage.getItem(QUIZ_SESSION_KEY);
     if (!raw) return;
-    const s = JSON.parse(raw);
+    const s = _ccqSecure.unsealSession(raw);
     state.studentName = s.studentName || '';
     state.studentPhone = s.studentPhone || '';
     state.studentQuid = s.studentQuid || '';
@@ -1066,13 +1050,8 @@ function startQuiz() {
   clearTimeout(_autoNextTimer);
   const pool = buildPool();
 
-  // Randomise option order per question
-  state.questions = pool.map(q => {
-    const indices    = shuffle([0, 1, 2, 3]);
-    const newOptions = indices.map(i => q.options[i]);
-    const newCorrect = indices.indexOf(q.correct);
-    return { q: q.q, options: newOptions, correct: newCorrect, explanation: q.explanation };
-  });
+  // Randomise option order per question and seal answer/explanation inside vault
+  state.questions = _ccqSecure.prepareActiveQuestions(pool);
 
   state.currentIndex     = 0;
   state.userAnswers      = new Array(state.questions.length).fill(null);
@@ -1612,6 +1591,7 @@ function submitQuiz(autoSubmit = false) {
   hideSubmitModal();
   clearActiveQuizSession();
   exitExamLockdown();
+  _ccqSecure.revealAfterSubmit(state.questions);
 
   state.timeTakenSec = state.totalSeconds - Math.max(0, state.secondsLeft);
 
@@ -1627,80 +1607,40 @@ function submitQuiz(autoSubmit = false) {
   const pct    = total > 0 ? Math.round((correct / total) * 100) : 0;
   const passed = pct >= 40;
 
-  // Save to local spreadsheet database & auto-sync to Google Sheet
+  // Save to local spreadsheet database & auto-sync to Google Sheet (Admin only)
   saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, passed);
   sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed);
 
-  renderResult(total, correct, incorrect, unattempted, pct, passed);
+  // Clear questions & answer keys from memory so student cannot inspect answers after submit
+  state.questions = [];
+  state.userAnswers = [];
+  state.markedForReview = [];
+  state.visitedQuestions = [];
+
+  renderResult(total);
   showScreen('result');
 
   if (autoSubmit) alert('\u23f0 Time is up! Quiz auto-submitted.');
 }
 
 /* ════════════════════════════════════════════════════════════
-   14.  RESULT SCREEN
+   14.  RESULT SCREEN (CONFIDENTIAL SUBMISSION RECEIPT)
 ════════════════════════════════════════════════════════════ */
-function renderResult(total, correct, incorrect, unattempted, pct, passed) {
-  dom.resultPassFail.textContent = passed ? '\u2705 PASSED' : '\u274c FAILED';
-  dom.resultPassFail.className   = 'passfail-badge ' + (passed ? 'pass' : 'fail');
-
-  if (dom.gameRankStamp) {
-    let rankText = 'TRY AGAIN';
-    let rankCls = 'game-rank-stamp rank-fail';
-    if (pct >= 90)      { rankText = 'S+ RANK'; rankCls = 'game-rank-stamp rank-s'; }
-    else if (pct >= 75) { rankText = 'S RANK';  rankCls = 'game-rank-stamp rank-s'; }
-    else if (pct >= 60) { rankText = 'A RANK';  rankCls = 'game-rank-stamp rank-a'; }
-    else if (passed)    { rankText = 'B RANK';  rankCls = 'game-rank-stamp'; }
-    dom.gameRankStamp.textContent = rankText;
-    dom.gameRankStamp.className = rankCls;
+function renderResult(total) {
+  if (dom.resultPassFail) {
+    dom.resultPassFail.textContent = '\u2705 SUBMITTED';
+    dom.resultPassFail.className   = 'passfail-badge pass';
   }
-
   if (dom.resultVibeBanner) {
-    let vibeMsg = '💪 Villain Arc Starts Now — Hit Retry & Cook!';
-    if (pct >= 90) vibeMsg = '🐐 Certified Code Wizard — Unreal Accuracy!';
-    else if (pct >= 75) vibeMsg = '🔥 Main Character Energy — Clean Performance!';
-    else if (pct >= 60) vibeMsg = '⚡ Solid W — Keep Pushing to 90%+!';
-    else if (passed) vibeMsg = '✅ Clutch Pass — Review Mistakes & Level Up!';
-    dom.resultVibeBanner.textContent = vibeMsg;
+    dom.resultVibeBanner.textContent = '🔒 Quiz Submitted Successfully! Your responses have been encrypted and recorded for Prof. Ankush. Result will be declared by faculty.';
   }
 
-  // Animated score counter roll-up
-  if (typeof requestAnimationFrame === 'function' && typeof performance !== 'undefined') {
-    dom.scorePercent.textContent = '0%';
-    const animStart = performance.now();
-    const animDur = 680;
-    const tickScore = now => {
-      const t = Math.min(1, (now - animStart) / animDur);
-      const eased = 1 - Math.pow(1 - t, 3);
-      dom.scorePercent.textContent = Math.round(eased * pct) + '%';
-      if (t < 1) requestAnimationFrame(tickScore);
-      else dom.scorePercent.textContent = pct + '%';
-    };
-    requestAnimationFrame(tickScore);
-  } else {
-    dom.scorePercent.textContent = pct + '%';
-  }
-
-  const circ = 2 * Math.PI * 50;
-  const dash = (pct / 100) * circ;
-  const root = getComputedStyle(document.documentElement);
-  dom.donutFill.style.stroke = passed
-    ? root.getPropertyValue('--clr-success').trim()
-    : root.getPropertyValue('--clr-danger').trim();
-  setTimeout(() => {
-    dom.donutFill.setAttribute('stroke-dasharray', `${dash.toFixed(2)} ${circ.toFixed(2)}`);
-  }, 100);
-
-  dom.rStudentName.textContent  = state.studentName;
-  if (dom.rQuid)    dom.rQuid.textContent    = state.studentQuid;
-  if (dom.rSection) dom.rSection.textContent = `Section ${state.studentSection}`;
-  if (dom.rSubject) dom.rSubject.textContent = getSelectedSubjectLabel();
-  dom.rTotal.textContent       = total;
-  dom.rCorrect.textContent     = correct + ' (' + Math.round((correct / total) * 100) + '%)';
-  dom.rIncorrect.textContent   = incorrect;
-  dom.rUnattempted.textContent = unattempted;
-  dom.rPercent.textContent     = pct + '% \u2014 ' + (passed ? 'Pass \U0001f389' : 'Fail \U0001f614');
-  dom.rTimeTaken.textContent   = formatTime(state.timeTakenSec);
+  if (dom.rStudentName) dom.rStudentName.textContent = state.studentName;
+  if (dom.rQuid)        dom.rQuid.textContent        = state.studentQuid;
+  if (dom.rSection)     dom.rSection.textContent     = `Section ${state.studentSection}`;
+  if (dom.rSubject)     dom.rSubject.textContent     = getSelectedSubjectLabel();
+  if (dom.rTotal)       dom.rTotal.textContent       = total;
+  if (dom.rTimeTaken)   dom.rTimeTaken.textContent   = formatTime(state.timeTakenSec);
 
   if (dom.rTabSwitches) {
     dom.rTabSwitches.textContent = state.tabSwitchCount === 0
@@ -1710,17 +1650,8 @@ function renderResult(total, correct, incorrect, unattempted, pct, passed) {
     dom.rTabSwitches.style.fontWeight = '700';
   }
 
-  if (dom.btnDownloadCert) {
-    dom.btnDownloadCert.style.display = passed ? 'inline-flex' : 'none';
-  }
-
-  // Trigger celebration confetti & fanfare if passed
-  if (passed) {
-    triggerConfetti();
-    playQuizSfx('pass');
-  }
-
-  renderReview();
+  if (dom.reviewList) dom.reviewList.innerHTML = '';
+  playQuizSfx('milestone');
 }
 
 /** Confetti celebration effect (Pure CSS & JS) */
@@ -1985,6 +1916,16 @@ function downloadCSV() {
 // Save result record to browser database for local spreadsheet view
 function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, passed) {
   try {
+    const detailedReview = (state.questions || []).map((q, i) => ({
+      qNo: i + 1,
+      q: q.q,
+      options: Array.isArray(q.options) ? q.options.slice() : [],
+      correct: q.correct,
+      userAns: state.userAnswers[i] !== undefined ? state.userAnswers[i] : null,
+      isCorrect: state.userAnswers[i] === q.correct,
+      explanation: q.explanation || ''
+    }));
+
     const list = JSON.parse(localStorage.getItem('crazycoding_quiz_submissions') || '[]');
     const record = {
       id: Date.now(),
@@ -1997,6 +1938,7 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
       section: state.studentSection || 'I',
       phone: state.studentPhone || '+91',
       subject: getSelectedUnitShortLabel(),
+      subjectFull: getSelectedSubjectLabel(),
       score: correct,
       total: total,
       incorrect: incorrect,
@@ -2004,12 +1946,20 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
       percent: pct,
       status: passed ? 'PASSED' : 'FAILED',
       timeTaken: formatTime(state.timeTakenSec),
-      tabSwitches: state.tabSwitchCount || 0
+      tabSwitches: state.tabSwitchCount || 0,
+      xp: state.xp || 0,
+      detailedReview: detailedReview
     };
     list.unshift(record);
-    localStorage.setItem('crazycoding_quiz_submissions', JSON.stringify(list));
+    try {
+      localStorage.setItem('crazycoding_quiz_submissions', JSON.stringify(list));
+    } catch (quotaErr) {
+      // Keep full detailedReview for newest 25 local rows if browser storage approaches limit
+      const compact = list.map((item, idx) => idx < 25 ? item : Object.assign({}, item, { detailedReview: undefined }));
+      localStorage.setItem('crazycoding_quiz_submissions', JSON.stringify(compact));
+    }
 
-    // Auto-save to local JSON server database if running (students_database.json)
+    // Auto-save COMPLETE record (including detailedReview) to live server JSON database
     try {
       fetch('/api/submit', {
         method: 'POST',
@@ -2204,15 +2154,15 @@ function wireEvents() {
   dom.btnModalConfirm.addEventListener('click', () => submitQuiz(false));
   dom.submitModal.addEventListener('click', e => { if (e.target === dom.submitModal) hideSubmitModal(); });
 
-  dom.btnPrint.addEventListener('click', printResult);
+  if (dom.btnPrint) dom.btnPrint.addEventListener('click', printResult);
   if (dom.btnDownloadCSV) {
     dom.btnDownloadCSV.addEventListener('click', downloadCSV);
   }
-  dom.btnDownload.addEventListener('click', downloadResult);
+  if (dom.btnDownload) dom.btnDownload.addEventListener('click', downloadResult);
   if (dom.btnDownloadJSON) {
     dom.btnDownloadJSON.addEventListener('click', downloadJSONResult);
   }
-  dom.btnRetry.addEventListener('click', retryQuiz);
+  if (dom.btnRetry) dom.btnRetry.addEventListener('click', retryQuiz);
 
   // ─────────────────────────────────────────
   // Admin Login & Navigation
@@ -2238,6 +2188,31 @@ function wireEvents() {
   // Admin Dashboard Actions
   // ─────────────────────────────────────────
   if (dom.btnAdminGoStudent) dom.btnAdminGoStudent.addEventListener('click', () => showScreen('details'));
+  if (dom.btnAdminRefreshServer) dom.btnAdminRefreshServer.addEventListener('click', () => syncSubmissionsFromServer(true));
+  if (dom.btnCloseAdminDetailModal) dom.btnCloseAdminDetailModal.addEventListener('click', closeAdminDetailModal);
+  if (dom.btnCloseAdminDetailModalBottom) dom.btnCloseAdminDetailModalBottom.addEventListener('click', closeAdminDetailModal);
+  if (dom.adminStudentDetailModal) {
+    dom.adminStudentDetailModal.addEventListener('click', e => {
+      if (e.target === dom.adminStudentDetailModal) closeAdminDetailModal();
+    });
+  }
+  if (dom.adminDetailFilters) {
+    dom.adminDetailFilters.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('.detail-filter-chip') : null;
+      if (!btn || !_activeAdminInspectRecord) return;
+      dom.adminDetailFilters.querySelectorAll('.detail-filter-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderAdminDetailQuestions(_activeAdminInspectRecord, btn.getAttribute('data-filter') || 'all');
+    });
+  }
+  if (dom.btnAdminDetailCsv) {
+    dom.btnAdminDetailCsv.addEventListener('click', () => {
+      if (_activeAdminInspectRecord) exportStudentDetailCSV(_activeAdminInspectRecord);
+    });
+  }
+  if (dom.btnAdminDetailPrint) {
+    dom.btnAdminDetailPrint.addEventListener('click', () => window.print());
+  }
   if (dom.btnAdminLogout) dom.btnAdminLogout.addEventListener('click', logoutAdmin);
   if (dom.btnAdminChangePin) dom.btnAdminChangePin.addEventListener('click', changeAdminPin);
   if (dom.btnAdminExportCSV) dom.btnAdminExportCSV.addEventListener('click', exportAdminCSV);
@@ -2298,24 +2273,53 @@ function wireEvents() {
       handleExamLockViolation('Fullscreen exited');
     } else {
       if (dom.examLockOverlay) dom.examLockOverlay.classList.add('hidden');
-      if (dom.btnToggleFullscreen) dom.btnToggleFullscreen.textContent = '🔒 Fullscreen Locked';
+      if (dom.btnToggleFullscreen) dom.btnToggleFullscreen.textContent = '🔒 Screen Locked';
     }
   });
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state.isQuizActive) {
+      acquireExamWakeLock();
+    }
     if (document.hidden) handleTabSwitch();
   });
   window.addEventListener('blur', handleTabSwitch);
+  window.addEventListener('popstate', () => {
+    if (!state.isQuizActive) return;
+    lockHistoryForExam();
+    showCheatingToast('🔒 Back navigation is locked until you submit the quiz!');
+    if (typeof document.documentElement.requestFullscreen === 'function' && !document.fullscreenElement) {
+      showExamLockOverlay('🔒 Back gesture blocked! Stay in Fullscreen until you submit the quiz.');
+    }
+  });
+  window.addEventListener('beforeunload', e => {
+    if (state.isQuizActive) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (!state.isQuizActive || Date.now() < _examEnterGraceUntil) return;
+    if (typeof window.screen !== 'undefined' && window.screen.availWidth && window.innerWidth) {
+      const splitWidth = window.innerWidth < window.screen.availWidth * 0.72;
+      const splitHeight = window.innerHeight < window.screen.availHeight * 0.68;
+      if (splitWidth || splitHeight) {
+        handleExamLockViolation('Split-screen / window resize detected');
+      }
+    }
+  });
   document.addEventListener('contextmenu', e => {
     if (state.isQuizActive) {
       e.preventDefault();
       showCheatingToast('🔒 Right-click is disabled while the quiz is active!');
     }
   });
-  ['copy', 'cut'].forEach(evtName => {
+  ['copy', 'cut', 'dragstart', 'selectstart'].forEach(evtName => {
     document.addEventListener(evtName, e => {
       if (state.isQuizActive) {
         e.preventDefault();
-        showCheatingToast('🔒 Copying quiz text is disabled until submission!');
+        if (evtName === 'copy' || evtName === 'cut') {
+          showCheatingToast('🔒 Copying quiz text is disabled until submission!');
+        }
       }
     });
   });
@@ -2598,23 +2602,26 @@ function saveStoredSubmissions(list) {
   renderAdminDashboard();
 }
 
-async function syncSubmissionsFromServer() {
+async function syncSubmissionsFromServer(showFeedback = false) {
   if (window.location.protocol === 'file:') return;
   try {
     const res = await fetch('/api/submissions');
     if (!res.ok) return;
     const serverList = await res.json();
-    if (!Array.isArray(serverList) || serverList.length === 0) return;
+    if (!Array.isArray(serverList)) return;
 
     const localList = getStoredSubmissions();
     let changed = false;
     serverList.forEach(item => {
-      const exists = localList.some(s =>
+      const matchIdx = localList.findIndex(s =>
         (s.id && item.id && s.id === item.id) ||
         (s.quid === item.quid && s.name === item.name && s.timestamp === item.timestamp)
       );
-      if (!exists) {
+      if (matchIdx === -1) {
         localList.push(item);
+        changed = true;
+      } else if (Array.isArray(item.detailedReview) && !Array.isArray(localList[matchIdx].detailedReview)) {
+        localList[matchIdx] = Object.assign({}, localList[matchIdx], item);
         changed = true;
       }
     });
@@ -2623,7 +2630,13 @@ async function syncSubmissionsFromServer() {
       localList.sort((a, b) => (b.id || 0) - (a.id || 0));
       saveStoredSubmissions(localList);
     }
-  } catch (e) {}
+    if (showFeedback) {
+      renderAdminDashboard();
+      alert(`✅ Live sync complete! Total ${getStoredSubmissions().length} submissions loaded from server.`);
+    }
+  } catch (e) {
+    if (showFeedback) alert('⚠️ Server sync unavailable (using local browser records).');
+  }
 }
 
 function renderAdminDashboard() {
@@ -2747,12 +2760,186 @@ function renderAdminDashboard() {
         }
       </td>
       <td style="text-align:center;">
-        <button class="btn-row-del" title="Delete record" onclick="deleteAdminRecord(${Number(row.id) || 0})">🗑️</button>
+        <div class="admin-row-actions">
+          <button class="btn-row-view" title="View full submitted quiz data &amp; answers" onclick="viewAdminRecord(${Number(row.id) || 0})">👁️ View</button>
+          <button class="btn-row-del" title="Delete record" onclick="deleteAdminRecord(${Number(row.id) || 0})">🗑️</button>
+        </div>
       </td>
     `;
     dom.adminTableBody.appendChild(tr);
   });
 }
+
+let _activeAdminInspectRecord = null;
+
+function closeAdminDetailModal() {
+  if (dom.adminStudentDetailModal) dom.adminStudentDetailModal.classList.remove('active', 'open');
+  _activeAdminInspectRecord = null;
+}
+
+function renderAdminDetailQuestions(record, filterMode = 'all') {
+  if (!dom.adminDetailQuestions) return;
+  const list = Array.isArray(record.detailedReview) ? record.detailedReview : [];
+  dom.adminDetailQuestions.innerHTML = '';
+
+  if (list.length === 0) {
+    dom.adminDetailQuestions.innerHTML =
+      `<div class="alert alert-info" style="margin:0;">ℹ️ Is submission mein question-by-question snapshot available nahi hai (purana ya demo record). Sabhi naye student attempts ka poora 50-question breakdown yahan automatically save hota hai.</div>`;
+    return;
+  }
+
+  const labels = ['A', 'B', 'C', 'D'];
+  const filtered = list.filter(item => {
+    const isSkipped = item.userAns === null || item.userAns === undefined;
+    const isCorrect = !isSkipped && item.userAns === item.correct;
+    if (filterMode === 'correct') return isCorrect;
+    if (filterMode === 'wrong') return !isSkipped && !isCorrect;
+    if (filterMode === 'skipped') return isSkipped;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    dom.adminDetailQuestions.innerHTML = `<div class="alert alert-info" style="margin:0;">Is filter mein koi question nahi mila.</div>`;
+    return;
+  }
+
+  filtered.forEach(item => {
+    const isSkipped = item.userAns === null || item.userAns === undefined;
+    const isCorrect = !isSkipped && item.userAns === item.correct;
+
+    const card = document.createElement('div');
+    card.className = 'review-item';
+
+    const icon = document.createElement('div');
+    icon.className = 'review-status-icon';
+    icon.textContent = isSkipped ? '\u2b1c' : (isCorrect ? '\u2705' : '\u274c');
+    card.appendChild(icon);
+
+    const hdr = document.createElement('div');
+    hdr.className = 'review-item-header';
+    hdr.innerHTML = `<div class="review-qnum">${item.qNo || '?'}</div><div class="review-qtext">${formatQuestionMarkup(item.q)}</div>`;
+    card.appendChild(hdr);
+
+    const ul = document.createElement('ul');
+    ul.className = 'review-options';
+    (item.options || []).forEach((opt, oi) => {
+      const li = document.createElement('li');
+      li.className = 'review-option';
+      if (oi === item.correct) {
+        li.classList.add('opt-correct');
+        li.innerHTML = `\u2705 <strong>${labels[oi]}.</strong> ${escapeHtml(opt)} <em>(${oi === item.userAns ? 'Student Correct Pick' : 'Correct Answer'})</em>`;
+      } else if (oi === item.userAns) {
+        li.classList.add('opt-wrong');
+        li.innerHTML = `\u274c <strong>${labels[oi]}.</strong> ${escapeHtml(opt)} <em>(Student Answer)</em>`;
+      } else {
+        li.classList.add('opt-neutral');
+        li.innerHTML = `<strong>${labels[oi]}.</strong> ${escapeHtml(opt)}`;
+      }
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+
+    const meta = document.createElement('div');
+    meta.className = 'review-meta';
+    meta.innerHTML = `
+      <span>Student Answer: <strong>${!isSkipped && item.options && item.options[item.userAns] !== undefined ? labels[item.userAns] + '. ' + escapeHtml(item.options[item.userAns]) : 'Not Attempted'}</strong></span>
+      <span>Correct Answer: <strong>${item.options && item.options[item.correct] !== undefined ? labels[item.correct] + '. ' + escapeHtml(item.options[item.correct]) : labels[item.correct] || '—'}</strong></span>`;
+    card.appendChild(meta);
+
+    if (item.explanation) {
+      const exp = document.createElement('div');
+      exp.className = 'review-explanation';
+      exp.innerHTML = `<strong>Explanation:</strong> ${escapeHtml(item.explanation)}`;
+      card.appendChild(exp);
+    }
+    dom.adminDetailQuestions.appendChild(card);
+  });
+}
+
+function exportStudentDetailCSV(record) {
+  const list = Array.isArray(record.detailedReview) ? record.detailedReview : [];
+  const labels = ['A', 'B', 'C', 'D'];
+  const rows = [
+    ['Student', 'QUID', 'Section', 'Phone', 'Subject', 'Score', 'Total', 'Percentage', 'Status', 'Time Taken', 'Tab Switches', 'Timestamp'],
+    [
+      `"${(record.name || '').replace(/"/g, '""')}"`,
+      `"${(record.quid || '').replace(/"/g, '""')}"`,
+      `"${(record.section || '').replace(/"/g, '""')}"`,
+      `"${(record.phone || '').replace(/"/g, '""')}"`,
+      `"${(record.subjectFull || record.subject || '').replace(/"/g, '""')}"`,
+      record.score ?? 0,
+      record.total ?? list.length,
+      `"${record.percent ?? record.pct ?? 0}%"`,
+      `"${record.status || ''}"`,
+      `"${record.timeTaken || ''}"`,
+      record.tabSwitches || 0,
+      `"${record.timestamp || ''}"`
+    ],
+    [],
+    ['Q.No', 'Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Correct Option', 'Student Answer', 'Result', 'Explanation']
+  ];
+  list.forEach(item => {
+    const skipped = item.userAns === null || item.userAns === undefined;
+    const ok = !skipped && item.userAns === item.correct;
+    rows.push([
+      item.qNo || '',
+      `"${(item.q || '').replace(/"/g, '""')}"`,
+      `"${((item.options && item.options[0]) || '').replace(/"/g, '""')}"`,
+      `"${((item.options && item.options[1]) || '').replace(/"/g, '""')}"`,
+      `"${((item.options && item.options[2]) || '').replace(/"/g, '""')}"`,
+      `"${((item.options && item.options[3]) || '').replace(/"/g, '""')}"`,
+      labels[item.correct] || '',
+      !skipped ? (labels[item.userAns] || '') : 'Not Attempted',
+      skipped ? 'Unattempted' : (ok ? 'Correct' : 'Incorrect'),
+      `"${(item.explanation || '').replace(/"/g, '""')}"`
+    ]);
+  });
+  const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `CrazyCoding_${(record.name || 'Student').replace(/\s+/g, '_')}_${record.quid || 'Paper'}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+window.viewAdminRecord = function(id) {
+  const record = getStoredSubmissions().find(s => Number(s.id) === Number(id));
+  if (!record) {
+    alert('⚠️ Student record nahi mila!');
+    return;
+  }
+  _activeAdminInspectRecord = record;
+
+  if (dom.adminDetailHeaderTitle) {
+    dom.adminDetailHeaderTitle.textContent = `📄 ${record.name || 'Student'} (${record.quid || 'N/A'}) — Sec ${record.section || 'I'}`;
+  }
+  if (dom.adminDetailSubTitle) {
+    dom.adminDetailSubTitle.textContent = `${record.subjectFull || record.subject || 'Quiz'} • ${record.timestamp || ''}`;
+  }
+  if (dom.adminDetailMeta) {
+    const total = record.total || (record.detailedReview ? record.detailedReview.length : 0);
+    const pct = record.percent !== undefined ? record.percent : (record.pct || 0);
+    dom.adminDetailMeta.innerHTML = `
+      <div class="detail-meta-box"><small>Score</small><strong>${record.score !== undefined ? record.score : 0} / ${total} (${pct}%)</strong></div>
+      <div class="detail-meta-box"><small>Status</small><strong>${escapeHtml(record.status || '—')}</strong></div>
+      <div class="detail-meta-box"><small>WhatsApp Phone</small><strong>${escapeHtml(record.phone || '—')}</strong></div>
+      <div class="detail-meta-box"><small>Time &amp; XP</small><strong>${escapeHtml(record.timeTaken || '—')} • ${record.xp || 0} XP</strong></div>
+      <div class="detail-meta-box"><small>Tab Switches</small><strong>${record.tabSwitches || 0} logged</strong></div>
+      <div class="detail-meta-box"><small>Saved Questions</small><strong>${Array.isArray(record.detailedReview) ? record.detailedReview.length : 0} Qs</strong></div>
+    `;
+  }
+  if (dom.adminDetailFilters) {
+    dom.adminDetailFilters.querySelectorAll('.detail-filter-chip').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-filter') === 'all');
+    });
+  }
+  renderAdminDetailQuestions(record, 'all');
+  if (dom.adminStudentDetailModal) dom.adminStudentDetailModal.classList.add('active', 'open');
+};
 
 window.deleteAdminRecord = function(id) {
   if (!confirm('Kya aap is student ka record delete karna chahte hain?')) return;
