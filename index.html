@@ -317,6 +317,17 @@
          SCREEN 2 · QUIZ
     ─────────────────────────────────────── -->
     <section id="screen-quiz" class="screen">
+      <!-- Strict Exam Lockdown Overlay (Covers Quiz on App Switch / Exit Fullscreen) -->
+      <div id="examLockOverlay" class="exam-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="examLockTitle">
+        <div class="exam-lock-card">
+          <div class="exam-lock-icon">🔒</div>
+          <h2 id="examLockTitle">Exam Lockdown Triggered!</h2>
+          <p id="examLockMessage">Fullscreen exit or app/tab switch detected. Warning 1 of 3 logged for Prof. Ankush.</p>
+          <div class="exam-lock-rule">Do NOT switch apps, open split-screen, or exit fullscreen until you submit the quiz (3 warnings = Auto-Submit).</div>
+          <button type="button" id="btnReenterFullscreen" class="btn btn-primary btn-full register-btn">⛶ Re-Enter Fullscreen &amp; Continue</button>
+        </div>
+      </div>
+
       <!-- Non-blocking Arcade Round-Start Banner -->
       <div id="gameRoundBanner" class="game-round-banner hidden" aria-hidden="true">
         <div class="round-banner-core">⚔️ ARENA UNLOCKED • 50 MCQs • GOOD LUCK!</div>
@@ -871,6 +882,8 @@
   </div>
 
   <script src="subjects_catalog.js"></script>
+  <script src="vault_crypto.js"></script>
+  <script src="bank_cs31105.js"></script>
   <script src="bank_sem1_2.js"></script>
   <script src="bank_sem1_full.js"></script>
   <script src="bank_sem2_50.js"></script>
