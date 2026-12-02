@@ -139,22 +139,28 @@ function doGet(e) {
     if (lastRow <= 1) {
       return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
     }
-    var rows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
+    var rawRows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
+    var dispRows = sheet.getRange(2, 1, lastRow - 1, 12).getDisplayValues();
+    var reqQuid = (e && e.parameter && e.parameter.quid) ? String(e.parameter.quid).trim().toLowerCase() : "";
     var results = [];
-    for (var i = 0; i < rows.length; i++) {
+    for (var i = 0; i < rawRows.length; i++) {
+      var qVal = String(dispRows[i][1] || rawRows[i][1] || "").trim();
+      if (reqQuid && qVal.toLowerCase() !== reqQuid) continue;
+      var rawPct = String(dispRows[i][8] || rawRows[i][8] || "0").replace("%", "").trim();
       results.push({
-        timestamp: rows[i][0],
-        quid: rows[i][1],
-        name: rows[i][2],
-        section: rows[i][3],
-        phone: rows[i][4],
-        subject: rows[i][5],
-        score: rows[i][6],
-        total: rows[i][7],
-        percent: rows[i][8],
-        status: rows[i][9],
-        timeTaken: rows[i][10],
-        tabSwitches: rows[i][11] || 0
+        timestamp: dispRows[i][0] || String(rawRows[i][0] || ""),
+        quid: qVal,
+        name: dispRows[i][2] || rawRows[i][2] || "Student",
+        section: dispRows[i][3] || rawRows[i][3] || "I",
+        phone: String(dispRows[i][4] || rawRows[i][4] || "").trim(),
+        subject: dispRows[i][5] || rawRows[i][5] || "",
+        score: Number(rawRows[i][6]) || Number(dispRows[i][6]) || 0,
+        total: Number(rawRows[i][7]) || Number(dispRows[i][7]) || 50,
+        percent: parseFloat(rawPct) || 0,
+        status: String(dispRows[i][9] || rawRows[i][9] || "").trim(),
+        timeTaken: dispRows[i][10] || String(rawRows[i][10] || ""),
+        tabSwitches: Number(rawRows[i][11]) || Number(dispRows[i][11]) || 0,
+        source: "google_sheet"
       });
     }
     return ContentService.createTextOutput(JSON.stringify(results, null, 2)).setMimeType(ContentService.MimeType.JSON);

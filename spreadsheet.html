@@ -500,8 +500,8 @@
       
       <form id="gateForm">
         <div class="pin-input-wrap">
-          <input type="password" id="gatePinInput" class="pin-input" placeholder="••••" maxlength="10" autofocus autocomplete="current-password" />
-          <button type="button" id="btnTogglePinView" class="pin-toggle-btn" title="Show/Hide PIN">👁️</button>
+          <input type="password" id="gatePinInput" class="pin-input" placeholder="Enter Admin Password" maxlength="32" autofocus autocomplete="current-password" />
+          <button type="button" id="btnTogglePinView" class="pin-toggle-btn" title="Show/Hide Password">👁️</button>
         </div>
         <div id="gateErrorMsg" class="gate-error"></div>
         <div class="gate-actions">
@@ -510,7 +510,7 @@
         </div>
       </form>
       <div class="gate-hint">
-        Default Admin PIN: <code>9568</code> (Changeable inside)
+        🔐 Authorized Faculty Only — Prof. Ankush (CSE)
       </div>
     </div>
   </div>
@@ -735,9 +735,9 @@
   <script>
     const STORAGE_KEY = 'crazycoding_quiz_submissions';
     const URL_STORAGE_KEY = 'crazycoding_google_sheet_url';
-    const PIN_STORAGE_KEY = 'crazycoding_admin_pin';
+    const PIN_STORAGE_KEY = 'crazycoding_admin_pin_v2';
     const AUTH_SESSION_KEY = 'crazycoding_admin_auth';
-    const DEFAULT_PIN = '9568'; // Default Admin PIN: 9568
+    const DEFAULT_PIN = 'Ankush@123';
 
     // State
     let submissions = [];

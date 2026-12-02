@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261205" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
 </head>
 <body>
@@ -33,6 +33,9 @@
         </div>
       </div>
       <div class="header-right">
+        <button type="button" id="btnOpenStudentResults" class="header-contact-pill header-results-pill" title="View All Your Past Quiz Results &amp; Print">
+          📊 My Results
+        </button>
         <button type="button" id="btnOpenAdminLogin" class="header-contact-pill header-admin-pill" title="Professor Admin Portal Login">
           🔐 Admin Login
         </button>
@@ -222,6 +225,30 @@
               </div>
             </div>
 
+            <!-- Row 2B: Funny Quiz Avatar & Nickname (Just for Fun!) -->
+            <div class="fun-identity-box" id="funIdentityBox">
+              <div class="fun-identity-head">
+                <label for="studentNickname">🎭 Funny Quiz Nickname &amp; Avatar <span class="fun-opt-badge">Maza Mode ✨</span></label>
+                <span class="fun-identity-hint">Admin ko aapka real Name + QUID dikhega, screen par aapka Funny Title!</span>
+              </div>
+              <div class="fun-identity-controls">
+                <div class="fun-avatar-strip" id="funAvatarStrip" role="group" aria-label="Choose Quiz Avatar">
+                  <button type="button" class="fun-avatar-chip active" data-avatar="😎" title="Cool Swag">😎</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="👾" title="Arcade Gamer">👾</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="🧠" title="Big Brain">🧠</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="🥷" title="Code Ninja">🥷</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="☕" title="Chai Coder">☕</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="🦁" title="Sher Mode">🦁</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="🚀" title="Rocket Speed">🚀</button>
+                  <button type="button" class="fun-avatar-chip" data-avatar="🤡" title="Backbencher Vibe">🤡</button>
+                </div>
+                <div class="fun-nickname-row">
+                  <input type="text" id="studentNickname" maxlength="32" placeholder="e.g. Chai Peeke Topper (ya Dice dabao!)" autocomplete="off" />
+                  <button type="button" id="btnRollFunnyName" class="btn-roll-funny" title="Generate Random Funny Name">🎲 Funny Name</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Quick Semester Pill Strip (Synced with Semester Dropdown) -->
             <div class="sem-quick-strip" id="semQuickStrip" role="group" aria-label="Quick Semester Filter">
               <button type="button" class="sem-chip active" data-sem="ALL">All</button>
@@ -301,6 +328,15 @@
               <div id="unitSyllabusPreview" class="unit-syllabus-preview" style="display:none;"></div>
             </div>
 
+            <!-- Auto Next MCQ Option Bar -->
+            <div class="auto-next-setup-card" id="setupAutoNextCard">
+              <div class="auto-next-setup-info">
+                <strong>⚡ Auto Next MCQ Mode</strong>
+                <span>Option click karte hi automatically next question par jump karein</span>
+              </div>
+              <button type="button" id="btnSetupAutoNext" class="auto-next-pill-btn auto-on" aria-pressed="true">⚡ Auto Next: ON</button>
+            </div>
+
             <!-- Quiz Info Notice -->
             <div class="alert alert-info" style="margin-bottom:1rem;" id="quizInfoNotice">
               📋 <strong>Quiz Format:</strong> Up to 50 random questions per attempt (1 min/question). Passing marks: <strong>40%</strong>.
@@ -350,7 +386,7 @@
           <span id="quizMetaTopic" class="meta-chip">📖 Front-End Web Dev — 50 Questions</span>
         </div>
         <div class="quiz-timer-wrap" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-          <button id="btnToggleAutoNext" class="btn btn-sm btn-secondary auto-next-btn" style="padding:0.35rem 0.65rem; font-size:0.78rem;" title="Auto-advance to next question after picking an option">⚡ Auto: ON</button>
+          <button id="btnToggleAutoNext" class="btn btn-sm btn-secondary auto-next-btn" style="padding:0.35rem 0.65rem; font-size:0.78rem;" title="Auto-advance to next question after picking an option">⚡ Auto Next: ON</button>
           <button id="btnToggleSound" class="btn btn-sm btn-secondary sound-toggle-btn" style="padding:0.35rem 0.65rem; font-size:0.8rem;" title="Toggle Interactive Sound Effects">🔊 SFX</button>
           <button id="btnToggleFullscreen" class="btn btn-sm btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.8rem;" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
           <div id="timerDisplay" class="timer">⏱ 00:00</div>
@@ -382,10 +418,12 @@
         <!-- Question panel -->
         <div class="question-panel">
           <div id="gameMilestoneBanner" class="game-milestone-banner hidden" aria-live="polite"></div>
+          <div id="funMemeToast" class="fun-meme-toast hidden" aria-live="polite"></div>
           <div id="quizFxLayer" class="quiz-fx-layer" aria-hidden="true"></div>
           <div class="question-header">
             <span id="questionCount" class="question-count">Question 1 of 50</span>
             <div class="question-header-badges">
+              <button type="button" id="btnInlineAutoNext" class="auto-next-pill-btn auto-on" title="Toggle Auto Next Question on MCQ click" aria-pressed="true">⚡ Auto Next: ON</button>
               <span id="quizVibePill" class="vibe-pill">⚡ Flow Mode</span>
               <span id="markBadge" class="mark-badge hidden">🔖 Marked</span>
             </div>
@@ -456,7 +494,8 @@
           </table>
         </div>
 
-        <div class="result-actions" style="margin-top:1.25rem; justify-content:center;">
+        <div class="result-actions" style="margin-top:1.25rem; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
+          <button id="btnViewMyAllResults" class="btn btn-secondary">📊 View My All Results &amp; Print</button>
           <button id="btnRetry" class="btn btn-primary">🏠 Back to Portal</button>
         </div>
       </div>
@@ -658,13 +697,13 @@
       <h3 style="font-size:1.3rem; margin-bottom:0.4rem;">Professor Admin Login</h3>
       <p style="font-size:0.85rem; color:var(--clr-text-muted);">
         Evaluator: <strong>Mr. Ankush</strong> (Asst. Professor, CSE)<br>
-        Admin Dashboard open karne ke liye apna 4-digit PIN enter karein:
+        Admin Dashboard open karne ke liye apna Admin Password enter karein:
       </p>
       
       <form id="adminLoginForm">
         <div class="admin-login-pin-wrap">
-          <input type="password" id="adminLoginPinInput" class="admin-pin-field" placeholder="••••" maxlength="10" autofocus autocomplete="current-password" />
-          <button type="button" id="btnAdminTogglePin" class="admin-pin-eye-btn" title="Show/Hide PIN">👁️</button>
+          <input type="password" id="adminLoginPinInput" class="admin-pin-field" placeholder="Enter Admin Password" maxlength="32" autofocus autocomplete="current-password" />
+          <button type="button" id="btnAdminTogglePin" class="admin-pin-eye-btn" title="Show/Hide Password">👁️</button>
         </div>
         <div id="adminLoginErrorMsg" class="admin-login-err"></div>
         <div style="display:flex; flex-direction:column; gap:0.6rem;">
@@ -673,7 +712,7 @@
         </div>
       </form>
       <div style="margin-top:1rem; font-size:0.78rem; color:var(--clr-text-muted);">
-        Default Admin PIN: <code style="background:var(--clr-surface2); padding:2px 6px; border-radius:4px; font-weight:700;">9568</code>
+        🔐 Authorized Faculty Only — Prof. Ankush (CSE)
       </div>
     </div>
   </div>
@@ -706,6 +745,127 @@
           <button id="btnAdminDetailPrint" class="btn btn-secondary btn-sm">🖨️ Print Paper</button>
         </div>
         <button id="btnCloseAdminDetailModalBottom" class="btn btn-outline btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       STUDENT ALL RESULTS & PRINT REPORT MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="studentResultsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="studentResultsModalTitle">
+    <div class="modal-card student-results-modal-card">
+      <div class="modal-header student-results-modal-head">
+        <div class="results-head-brand">
+          <div class="results-hero-icon">📊</div>
+          <div>
+            <h3 id="studentResultsModalTitle" class="results-head-title">My All Quiz Results &amp; Report Card</h3>
+            <div class="results-head-sub">Apne ab tak ke sabhi attempted quizzes ka result ek saath dekhein &amp; print karein</div>
+          </div>
+        </div>
+        <button id="btnCloseStudentResultsModal" class="results-close-pill" title="Close" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body student-results-body">
+        <!-- Spotlight QUID Search Card -->
+        <form id="studentResultsLookupForm" class="student-results-lookup">
+          <div class="lookup-top-bar">
+            <label for="myResultsQuidInput" class="lookup-title-label">🆔 Enter Your Quiz ID (QUID)</label>
+            <div class="lookup-feature-pills">
+              <span class="lookup-pill">⚡ Live Cloud Sync</span>
+              <span class="lookup-pill">🖨️ Instant PDF Print</span>
+            </div>
+          </div>
+          <div class="quid-search-row">
+            <div class="quid-search-shell">
+              <span class="quid-prefix-badge">QUID</span>
+              <input type="text" id="myResultsQuidInput" placeholder="Apna QUID daalein — e.g. 26010539" autocomplete="off" />
+            </div>
+            <button type="submit" id="btnFetchMyResults" class="btn-fetch-results">🔍 Show All My Results</button>
+          </div>
+        </form>
+
+        <div id="studentResultsStatusMsg" class="student-results-status-msg status-info"></div>
+
+        <!-- 3-Step Visual Guide (hidden once transcript loads) -->
+        <div id="studentResultsEmptyGuide" class="student-results-guide-grid">
+          <div class="guide-step-card">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-icon">🆔</div>
+            <h4>Quiz ID Dalein</h4>
+            <p>Upar box mein apna roll / Quiz ID (jaise <code>26010539</code>) type karein.</p>
+          </div>
+          <div class="guide-step-card">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-icon">📈</div>
+            <h4>All Results Ek Saath</h4>
+            <p>Ab tak diye sabhi subjects ke quizzes, marks, % aur standing turant dekhein.</p>
+          </div>
+          <div class="guide-step-card">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-icon">🖨️</div>
+            <h4>Print / Save PDF</h4>
+            <p>1 click mein clean official marksheet print karein ya PDF / CSV save karein.</p>
+          </div>
+        </div>
+
+        <!-- Executive Printable Cumulative Report Card -->
+        <div id="printableStudentTranscript" class="printable-transcript" style="display:none;">
+          <div class="transcript-official-banner">
+            <div class="transcript-banner-left">
+              <div class="transcript-crest">&lt;/&gt;</div>
+              <div>
+                <div class="transcript-portal-name">CRAZYCODING QUIZ PRACTICE • B.TECH CSE</div>
+                <div class="transcript-doc-title">CUMULATIVE ACADEMIC RESULT TRANSCRIPT</div>
+                <div class="transcript-sub">Subject &amp; Unit-Wise Online Assessment Report • Evaluated by <strong>Mr. Ankush</strong> (Asst. Prof., CSE)</div>
+              </div>
+            </div>
+            <div class="transcript-banner-right">
+              <span class="transcript-verified-pill">✅ VERIFIED RECORD</span>
+              <div class="transcript-date" id="transcriptGeneratedAt">—</div>
+            </div>
+          </div>
+
+          <div id="studentResultsSummary" class="transcript-summary-wrap"></div>
+
+          <div class="transcript-table-wrap">
+            <table class="admin-data-table transcript-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Date &amp; Time</th>
+                  <th>Subject &amp; Unit</th>
+                  <th>Score</th>
+                  <th>Percentage</th>
+                  <th>Status</th>
+                  <th>Time Taken</th>
+                  <th>Tab Switches</th>
+                </tr>
+              </thead>
+              <tbody id="studentResultsTableBody"></tbody>
+              <tfoot id="studentResultsTableFoot"></tfoot>
+            </table>
+          </div>
+
+          <div class="transcript-footer-sign">
+            <div class="transcript-stamp-block">
+              <div class="transcript-stamp-seal">OFFICIAL DIGITAL REPORT</div>
+              <div class="transcript-note">Auto-verified via CrazyCoding Live Evaluation Portal</div>
+            </div>
+            <div class="transcript-sign-block">
+              <div class="transcript-sign-name">Mr. Ankush</div>
+              <div class="transcript-sign-line"></div>
+              <div class="transcript-sign-role">Assistant Professor, Dept. of CSE • Evaluator</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer student-results-modal-foot">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" id="btnPrintMyAllResults" class="btn btn-primary btn-sm" disabled>🖨️ Print / Save All Results PDF</button>
+          <button type="button" id="btnCsvMyAllResults" class="btn btn-secondary btn-sm" disabled>📥 Download CSV</button>
+        </div>
+        <button type="button" id="btnCloseStudentResultsBottom" class="btn btn-outline btn-sm">Close</button>
       </div>
     </div>
   </div>
@@ -894,6 +1054,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=20261205"></script>
 </body>
 </html>
