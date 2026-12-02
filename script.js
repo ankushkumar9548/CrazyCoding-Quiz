@@ -2026,6 +2026,7 @@ const state = {
   celebratedMilestones: {},
   xp:             0,
   combo:          0,
+  questionOpenedAt: 0,
 };
 
 /* ════════════════════════════════════════════════════════════
@@ -2094,6 +2095,7 @@ function cacheDom() {
     // Anti-Cheating, Sound & Fullscreen
     cheatingWarningToast: document.getElementById('cheatingWarningToast'),
     cheatingToastText:    document.getElementById('cheatingToastText'),
+    btnToggleAutoNext:    document.getElementById('btnToggleAutoNext'),
     btnToggleSound:       document.getElementById('btnToggleSound'),
     btnToggleFullscreen:  document.getElementById('btnToggleFullscreen'),
 
@@ -2245,7 +2247,7 @@ function escapeHtml(str) {
 ════════════════════════════════════════════════════════════ */
 function applyVibeMode(vibe, persist = true) {
   const valid = ['midnight', 'pastel', 'matrix'];
-  const chosen = valid.includes(vibe) ? vibe : 'midnight';
+  const chosen = valid.includes(vibe) ? vibe : 'pastel';
   const theme = chosen === 'pastel' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-vibe', chosen);
   document.documentElement.setAttribute('data-theme', theme);
@@ -2264,11 +2266,11 @@ function applyVibeMode(vibe, persist = true) {
 function initTheme() {
   const savedVibe = localStorage.getItem('ccq-vibe');
   const savedTheme = localStorage.getItem('ccq-theme');
-  let initialVibe = 'midnight';
+  let initialVibe = 'pastel';
   if (savedVibe && ['midnight', 'pastel', 'matrix'].includes(savedVibe)) {
     initialVibe = savedVibe;
-  } else if (savedTheme === 'light') {
-    initialVibe = 'pastel';
+  } else if (savedTheme === 'dark') {
+    initialVibe = 'midnight';
   }
   applyVibeMode(initialVibe, false);
 }
@@ -2901,6 +2903,8 @@ function printCertificate() {
    9.  START QUIZ
 ════════════════════════════════════════════════════════════ */
 function startQuiz() {
+  unlockQuizAudio();
+  clearTimeout(_autoNextTimer);
   const pool = buildPool();
 
   // Randomise option order per question
@@ -2947,9 +2951,47 @@ function startQuiz() {
    10.  QUIZ SCREEN RENDERING & GEN-Z INTERACTIVE FX
 ════════════════════════════════════════════════════════════ */
 let _ccqAudioCtx = null;
+let _autoNextTimer = null;
 
 function isSoundEnabled() {
   return localStorage.getItem('ccq-sound') !== 'false';
+}
+
+function isAutoNextEnabled() {
+  return localStorage.getItem('ccq-autonext') !== 'false';
+}
+
+function initAutoNextMode() {
+  if (!dom.btnToggleAutoNext) return;
+  const on = isAutoNextEnabled();
+  dom.btnToggleAutoNext.textContent = on ? '⚡ Auto: ON' : '⏸️ Auto: OFF';
+  dom.btnToggleAutoNext.classList.toggle('auto-on', on);
+}
+
+function toggleAutoNextMode() {
+  const next = !isAutoNextEnabled();
+  localStorage.setItem('ccq-autonext', next ? 'true' : 'false');
+  initAutoNextMode();
+  playQuizSfx('nav');
+}
+
+function triggerHaptic(pattern = 18) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch (e) {
+    // Ignore vibration errors cleanly
+  }
+}
+
+function unlockQuizAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!_ccqAudioCtx) _ccqAudioCtx = new Ctx();
+    if (_ccqAudioCtx.state === 'suspended') _ccqAudioCtx.resume().catch(() => {});
+  } catch (e) {}
 }
 
 function initSoundMode() {
@@ -2975,13 +3017,16 @@ function playQuizSfx(kind, stepHint = 0) {
     if (_ccqAudioCtx.state === 'suspended') _ccqAudioCtx.resume().catch(() => {});
     const now = _ccqAudioCtx.currentTime;
 
-    const tone = (freq, start, dur, vol = 0.06, type = 'sine') => {
+    const tone = (freq, start, dur, vol = 0.14, type = 'sine', endFreq = null) => {
       const osc = _ccqAudioCtx.createOscillator();
       const gain = _ccqAudioCtx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + dur);
+      }
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(vol, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       osc.connect(gain);
       gain.connect(_ccqAudioCtx.destination);
@@ -2990,19 +3035,24 @@ function playQuizSfx(kind, stepHint = 0) {
     };
 
     if (kind === 'select') {
-      const notes = [440, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99];
+      const notes = [523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5];
       const base = notes[stepHint % notes.length];
-      tone(base, now, 0.09, 0.055, 'triangle');
-      tone(base * 1.5, now + 0.035, 0.08, 0.03, 'sine');
+      // Arcade bass pop + ascending coin lock-in chime
+      tone(190, now, 0.075, 0.16, 'sine', 85);
+      tone(base, now + 0.008, 0.085, 0.14, 'triangle');
+      tone(base * 1.5, now + 0.048, 0.12, 0.13, 'triangle');
+      if ((state.combo || 0) >= 5) {
+        tone(base * 2, now + 0.09, 0.13, 0.08, 'sine');
+      }
     } else if (kind === 'nav') {
-      tone(340, now, 0.05, 0.035, 'sine');
+      tone(420, now, 0.055, 0.08, 'triangle', 600);
     } else if (kind === 'mark') {
-      tone(587.33, now, 0.08, 0.045, 'triangle');
-      tone(880, now + 0.05, 0.1, 0.035, 'sine');
+      tone(523.25, now, 0.08, 0.11, 'triangle');
+      tone(783.99, now + 0.055, 0.12, 0.11, 'triangle');
     } else if (kind === 'milestone') {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => tone(f, now + idx * 0.055, 0.16, 0.055, 'triangle'));
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => tone(f, now + idx * 0.055, 0.17, 0.14, 'triangle'));
     } else if (kind === 'pass') {
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => tone(f, now + idx * 0.07, 0.24, 0.06, 'triangle'));
+      [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5].forEach((f, idx) => tone(f, now + idx * 0.065, 0.25, 0.15, 'triangle'));
     }
   } catch (e) {
     // Ignore audio context restriction errors gracefully
@@ -3071,14 +3121,14 @@ function spawnFloatingFx(xPct, yPct, label, isMilestone = false) {
   setTimeout(() => el.remove(), 900);
 }
 
-function spawnMilestoneSparks(originXPct = 50, originYPct = 25) {
+function spawnMilestoneSparks(originXPct = 50, originYPct = 25, count = 14, maxSpread = 48) {
   if (!dom.quizFxLayer) return;
   const colors = ['#f95721', '#ec4899', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b'];
-  for (let s = 0; s < 14; s++) {
+  for (let s = 0; s < count; s++) {
     const spark = document.createElement('span');
     spark.className = 'fx-spark';
-    const angle = (Math.PI * 2 * s) / 14 + (Math.random() * 0.25);
-    const dist = 36 + Math.random() * 48;
+    const angle = (Math.PI * 2 * s) / count + (Math.random() * 0.28);
+    const dist = 24 + Math.random() * maxSpread;
     spark.style.left = originXPct + '%';
     spark.style.top = originYPct + '%';
     spark.style.backgroundColor = colors[s % colors.length];
@@ -3095,6 +3145,7 @@ function renderQuestion() {
   const idx   = state.currentIndex;
   const q     = state.questions[idx];
   const total = state.questions.length;
+  state.questionOpenedAt = Date.now();
 
   if (dom.questionPanel) {
     dom.questionPanel.classList.remove('q-animate', 'q-slide-next', 'q-slide-prev');
@@ -3181,22 +3232,39 @@ function showWaveBanner(msg) {
 }
 
 function selectOption(i, clickEvt = null) {
+  unlockQuizAudio();
+  clearTimeout(_autoNextTimer);
   const idx = state.currentIndex;
   const wasUnanswered = state.userAnswers[idx] === null;
   state.userAnswers[idx] = i;
 
+  let isFastPick = false;
+  let xpGain = 50;
   if (wasUnanswered) {
     state.combo = (state.combo || 0) + 1;
-    const bonus = state.combo >= 5 ? 75 : 50;
-    state.xp = (state.xp || 0) + bonus;
+    isFastPick = !!(state.questionOpenedAt && (Date.now() - state.questionOpenedAt) <= 8000);
+    const comboBonus = state.combo >= 5 ? 25 : 0;
+    const speedBonus = isFastPick ? 25 : 0;
+    xpGain = 50 + comboBonus + speedBonus;
+    state.xp = (state.xp || 0) + xpGain;
   }
 
   const items = dom.optionsList ? dom.optionsList.querySelectorAll('.option-item') : [];
   items.forEach((li, optIdx) => {
     const selected = optIdx === i;
+    li.classList.remove('option-game-burst');
     li.classList.toggle('selected', selected);
     li.setAttribute('aria-checked', selected ? 'true' : 'false');
     if (selected && dom.questionPanel) {
+      void li.offsetWidth;
+      li.classList.add('option-game-burst');
+      setTimeout(() => li.classList.remove('option-game-burst'), 480);
+
+      const beam = document.createElement('span');
+      beam.className = 'option-beam';
+      li.appendChild(beam);
+      setTimeout(() => beam.remove(), 520);
+
       const ripple = document.createElement('span');
       ripple.className = 'option-ripple';
       const rect = typeof li.getBoundingClientRect === 'function' ? li.getBoundingClientRect() : { left: 0, top: 0, width: 300, height: 48 };
@@ -3210,15 +3278,18 @@ function selectOption(i, clickEvt = null) {
       const panelRect = typeof dom.questionPanel.getBoundingClientRect === 'function'
         ? dom.questionPanel.getBoundingClientRect()
         : { left: 0, top: 0, width: 600, height: 400 };
-      const xPct = panelRect.width > 0 ? ((rect.left - panelRect.left + rect.width * 0.72) / panelRect.width) * 100 : 72;
-      const yPct = panelRect.height > 0 ? ((rect.top - panelRect.top + 8) / panelRect.height) * 100 : 60;
+      const tapX = clickEvt && clickEvt.clientX ? clickEvt.clientX - panelRect.left : (rect.left - panelRect.left + rect.width * 0.45);
+      const tapY = clickEvt && clickEvt.clientY ? clickEvt.clientY - panelRect.top  : (rect.top - panelRect.top + rect.height * 0.5);
+      const xPct = panelRect.width > 0 ? (tapX / panelRect.width) * 100 : 50;
+      const yPct = panelRect.height > 0 ? (tapY / panelRect.height) * 100 : 55;
       const answeredCount = state.userAnswers.filter(a => a !== null).length;
 
       if (wasUnanswered && answeredCount > 0 && answeredCount % 10 === 0 && !state.celebratedMilestones[answeredCount]) {
         state.celebratedMilestones[answeredCount] = true;
-        spawnFloatingFx(50, 22, `🔥 WAVE ${answeredCount} CLEAR! +${state.combo >= 5 ? 75 : 50} XP`, true);
-        spawnMilestoneSparks(50, 24);
+        spawnFloatingFx(50, 22, `🔥 WAVE ${answeredCount} CLEAR! +${xpGain} XP`, true);
+        spawnMilestoneSparks(50, 24, 18, 60);
         playQuizSfx('milestone');
+        triggerHaptic([24, 35, 30]);
         const waveLabels = {
           10: '⚔️ WAVE 10 CLEAR — WARMED UP!',
           20: '🔥 20 LOCKED IN — DOUBLE STREAK!',
@@ -3232,13 +3303,13 @@ function selectOption(i, clickEvt = null) {
           setTimeout(() => dom.progressBar && dom.progressBar.classList.remove('milestone-pop'), 900);
         }
       } else {
-        const xpGain = state.combo >= 5 ? 75 : 50;
-        const popLabel = state.combo >= 5 ? `+${xpGain} XP • x${state.combo} 🔥` : `+${xpGain} XP ⚡`;
-        spawnFloatingFx(xPct, yPct, popLabel, false);
-        if (wasUnanswered && state.combo > 0 && state.combo % 5 === 0) {
-          spawnMilestoneSparks(xPct, yPct);
-        }
+        const popLabel = isFastPick
+          ? `⚡ FAST +${xpGain} XP!`
+          : (state.combo >= 5 ? `+${xpGain} XP • x${state.combo} 🔥` : `+${xpGain} XP ⚡`);
+        spawnFloatingFx(xPct, yPct, popLabel, isFastPick);
+        spawnMilestoneSparks(xPct, yPct, isFastPick ? 12 : 8, 34);
         playQuizSfx('select', answeredCount);
+        triggerHaptic(18);
       }
     }
   });
@@ -3248,9 +3319,18 @@ function selectOption(i, clickEvt = null) {
   updateStats();
   updateNavGrid();
   saveActiveQuizSession();
+
+  if (isAutoNextEnabled() && state.isQuizActive && idx < state.questions.length - 1) {
+    _autoNextTimer = setTimeout(() => {
+      if (state.isQuizActive && state.currentIndex === idx) {
+        goTo(idx + 1);
+      }
+    }, 560);
+  }
 }
 
 function goTo(index) {
+  clearTimeout(_autoNextTimer);
   if (index < 0 || index >= state.questions.length) return;
   state.navDirection = index > state.currentIndex ? 'next' : (index < state.currentIndex ? 'prev' : 'pop');
   state.visitedQuestions[index] = true;
@@ -3261,6 +3341,7 @@ function goTo(index) {
 }
 
 function toggleMark() {
+  clearTimeout(_autoNextTimer);
   const idx = state.currentIndex;
   state.markedForReview[idx] = !state.markedForReview[idx];
   playQuizSfx('mark');
@@ -3283,6 +3364,12 @@ function updateStats() {
   if (dom.progressBar) {
     dom.progressBar.style.width = pct + '%';
     dom.progressBar.setAttribute('aria-valuenow', pct);
+  }
+  if (typeof document.querySelectorAll === 'function') {
+    document.querySelectorAll('#progressNodes .progress-node').forEach(node => {
+      const targetPct = parseInt(node.getAttribute('data-pct') || '0', 10);
+      node.classList.toggle('reached', pct >= targetPct && total > 0);
+    });
   }
 }
 
@@ -3360,6 +3447,7 @@ function hideSubmitModal() {
    13.  SUBMIT
 ════════════════════════════════════════════════════════════ */
 function submitQuiz(autoSubmit = false) {
+  clearTimeout(_autoNextTimer);
   state.isQuizActive = false;
   clearInterval(state.timerInterval);
   hideSubmitModal();
@@ -3817,6 +3905,7 @@ function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) 
    17.  RETRY
 ════════════════════════════════════════════════════════════ */
 function retryQuiz() {
+  clearTimeout(_autoNextTimer);
   if (dom.donutFill) dom.donutFill.setAttribute('stroke-dasharray', '0 314.16');
   showScreen('details');
 }
@@ -3843,6 +3932,7 @@ function handleKeydown(e) {
 function wireEvents() {
   if (dom.themeToggle) dom.themeToggle.addEventListener('click', toggleTheme);
   if (dom.btnToggleSound) dom.btnToggleSound.addEventListener('click', toggleSoundMode);
+  if (dom.btnToggleAutoNext) dom.btnToggleAutoNext.addEventListener('click', toggleAutoNextMode);
 
   // Mobile horizontal swipe between questions (ignore scrolling inside code cards)
   if (dom.questionPanel) {
@@ -4726,6 +4816,7 @@ document.addEventListener('DOMContentLoaded', () => {
   cacheDom();
   initTheme();
   initSoundMode();
+  initAutoNextMode();
   initHeroTicker();
   initSpotlightCards();
   populateSubjectDropdown();

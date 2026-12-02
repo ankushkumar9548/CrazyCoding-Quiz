@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-vibe="midnight">
+<html lang="en" data-theme="light" data-vibe="pastel">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#050814" />
+  <meta name="theme-color" content="#fdf4ff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>CrazyCoding Quiz Practice — B.Tech CSE Subject &amp; Unit Wise MCQ</title>
@@ -74,8 +74,8 @@
                 Sem 1–8 Live
               </span>
               <div class="vibe-mode-strip" id="vibeModeStrip" role="group" aria-label="Theme vibe switcher">
-                <button type="button" class="vibe-chip active" data-vibe="midnight" title="Midnight Cyber">⚡ Midnight</button>
-                <button type="button" class="vibe-chip" data-vibe="pastel" title="Soft Zillennial Pastel">🌸 Pastel</button>
+                <button type="button" class="vibe-chip active" data-vibe="pastel" title="Light Zillennial Pastel">🌸 Light</button>
+                <button type="button" class="vibe-chip" data-vibe="midnight" title="Midnight Cyber Dark">⚡ Dark</button>
                 <button type="button" class="vibe-chip" data-vibe="matrix" title="Hacker Matrix">🧪 Matrix</button>
               </div>
             </div>
@@ -338,16 +338,26 @@
           <span id="quizMetaName" class="meta-chip">👤</span>
           <span id="quizMetaTopic" class="meta-chip">📖 Front-End Web Dev — 50 Questions</span>
         </div>
-        <div class="quiz-timer-wrap" style="display:flex; align-items:center; gap:0.6rem;">
+        <div class="quiz-timer-wrap" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <button id="btnToggleAutoNext" class="btn btn-sm btn-secondary auto-next-btn" style="padding:0.35rem 0.65rem; font-size:0.78rem;" title="Auto-advance to next question after picking an option">⚡ Auto: ON</button>
           <button id="btnToggleSound" class="btn btn-sm btn-secondary sound-toggle-btn" style="padding:0.35rem 0.65rem; font-size:0.8rem;" title="Toggle Interactive Sound Effects">🔊 SFX</button>
           <button id="btnToggleFullscreen" class="btn btn-sm btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.8rem;" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
           <div id="timerDisplay" class="timer">⏱ 00:00</div>
         </div>
       </div>
 
-      <!-- Progress bar -->
-      <div class="progress-wrap" aria-label="Quiz progress">
-        <div id="progressBar" class="progress-bar" role="progressbar" style="width:0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+      <!-- Progress bar with Stage Nodes -->
+      <div class="progress-stage-shell">
+        <div class="progress-wrap" aria-label="Quiz progress">
+          <div id="progressBar" class="progress-bar" role="progressbar" style="width:0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="progress-nodes" id="progressNodes" aria-hidden="true">
+          <span class="progress-node" data-pct="20" style="left:20%;">10</span>
+          <span class="progress-node" data-pct="40" style="left:40%;">20</span>
+          <span class="progress-node" data-pct="60" style="left:60%;">30</span>
+          <span class="progress-node" data-pct="80" style="left:80%;">40</span>
+          <span class="progress-node" data-pct="100" style="left:100%;">👑</span>
+        </div>
       </div>
       <div class="progress-stats">
         <span id="statAnswered">Answered: 0</span>
