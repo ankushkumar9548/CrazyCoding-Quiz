@@ -5328,3 +5328,21 @@ body.admin-mode-wide .header-inner {
   background: #ffffff;
   border: 1px solid #fde68a;
 }
+
+/* ─── Super Admin vs 3 CR Admin Role-Based Access ─── */
+.cr-admin-only {
+  display: none !important;
+}
+body.admin-role-cr .super-admin-only {
+  display: none !important;
+}
+body.admin-role-cr .cr-admin-only {
+  display: revert !important;
+}
+body.admin-role-cr .admin-stat-card.cr-admin-only {
+  display: flex !important;
+}
+.admin-badge-role.cr-badge {
+  background: #dbeafe;
+  color: #1e40af;
+}

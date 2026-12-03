@@ -276,6 +276,8 @@ function cacheDom() {
     btnAdminLoginCancel:document.getElementById('btnAdminLoginCancel'),
 
     btnAdminGoStudent: document.getElementById('btnAdminGoStudent'),
+    adminRoleBadge:    document.getElementById('adminRoleBadge'),
+    adminSidebarSubInfo: document.getElementById('adminSidebarSubInfo'),
     btnAdminRefreshServer: document.getElementById('btnAdminRefreshServer'),
     btnAdminWaConnect:     document.getElementById('btnAdminWaConnect'),
     btnAdminOpenSectionSender: document.getElementById('btnAdminOpenSectionSender'),
@@ -332,6 +334,8 @@ function cacheDom() {
     adminStatFailRate: document.getElementById('adminStatFailRate'),
     adminStatAvgScore: document.getElementById('adminStatAvgScore'),
     adminStatSectionCounts: document.getElementById('adminStatSectionCounts'),
+    crStatUniqueStudents: document.getElementById('crStatUniqueStudents'),
+    crStatSectionCounts:  document.getElementById('crStatSectionCounts'),
 
     adminSearchInput:  document.getElementById('adminSearchInput'),
     adminSectionFilter:document.getElementById('adminSectionFilter'),
@@ -389,6 +393,9 @@ function showScreen(name) {
   if (name === 'admin' && !isAdminAuthenticated()) {
     openAdminLogin();
     return;
+  }
+  if (name === 'admin') {
+    applyAdminRoleUi();
   }
   Object.entries(dom.screens).forEach(([key, el]) => {
     if (el) el.classList.toggle('active', key === name);
@@ -2876,6 +2883,7 @@ function closeGitHubModal() {
 
 // Method 1: Local server git push
 async function triggerServerGitPush() {
+  if (!requireSuperAdmin()) return;
   if (!dom.btnAdminTriggerGitPush) return;
   dom.btnAdminTriggerGitPush.disabled = true;
   dom.btnAdminTriggerGitPush.textContent = '⏳ Pushing to GitHub...';
@@ -2910,6 +2918,7 @@ async function triggerServerGitPush() {
 
 // Method 2: GitHub REST API direct push
 async function triggerGitHubApiPush() {
+  if (!requireSuperAdmin()) return;
   const token = (dom.adminGitHubTokenInput ? dom.adminGitHubTokenInput.value.trim() : '') || localStorage.getItem(GITHUB_TOKEN_KEY);
   if (!token) {
     alert('Please enter your GitHub Personal Access Token to sync via API.');
@@ -2986,10 +2995,87 @@ async function triggerGitHubApiPush() {
 ════════════════════════════════════════════════════════════ */
 const ADMIN_PIN_KEY = 'crazycoding_admin_pin_v2';
 const ADMIN_AUTH_KEY = 'crazycoding_admin_auth';
+const ADMIN_ROLE_KEY = 'crazycoding_admin_role_v1';
+const ADMIN_CR_NAME_KEY = 'crazycoding_admin_cr_name_v1';
+const CR_ADMINS_KEY = 'crazycoding_cr_admins_v1';
 const DEFAULT_ADMIN_PIN = 'Ankush@123';
+const DEFAULT_CR_ADMINS = [
+  { id: 'cr1', name: 'CR Admin 1', pin: 'CR1@123' },
+  { id: 'cr2', name: 'CR Admin 2', pin: 'CR2@123' },
+  { id: 'cr3', name: 'CR Admin 3', pin: 'CR3@123' }
+];
 
 function getAdminPin() {
   return localStorage.getItem(ADMIN_PIN_KEY) || DEFAULT_ADMIN_PIN;
+}
+
+function getCrAdmins() {
+  try {
+    const raw = localStorage.getItem(CR_ADMINS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === 3) {
+        return parsed.map((c, idx) => ({
+          id: c.id || `cr${idx + 1}`,
+          name: String(c.name || `CR Admin ${idx + 1}`).trim(),
+          pin: String(c.pin || DEFAULT_CR_ADMINS[idx].pin).trim()
+        }));
+      }
+    }
+  } catch (e) {}
+  return DEFAULT_CR_ADMINS.map(c => Object.assign({}, c));
+}
+
+function getAdminRole() {
+  const role = sessionStorage.getItem(ADMIN_ROLE_KEY);
+  return role === 'cr' ? 'cr' : 'super';
+}
+
+function isSuperAdmin() {
+  return isAdminAuthenticated() && getAdminRole() === 'super';
+}
+
+function requireSuperAdmin() {
+  if (isSuperAdmin()) return true;
+  alert('🔒 Yeh option sirf Super Admin (Prof. Ankush) ke liye allowed hai. CR Admin sirf kitne students ne quiz attempt kiya hai yeh dekh sakte hain.');
+  return false;
+}
+
+function applyAdminRoleUi() {
+  const isCr = isAdminAuthenticated() && !isSuperAdmin();
+  if (typeof document !== 'undefined' && document.body && document.body.classList) {
+    if (isCr) document.body.classList.add('admin-role-cr');
+    else document.body.classList.remove('admin-role-cr');
+  }
+  const crName = sessionStorage.getItem(ADMIN_CR_NAME_KEY) || 'CR Admin';
+  if (dom.adminRoleBadge) {
+    if (isCr) {
+      dom.adminRoleBadge.textContent = `👁️ ${crName} (Attempts Only)`;
+      dom.adminRoleBadge.classList.add('cr-badge');
+    } else {
+      dom.adminRoleBadge.textContent = '🔒 Super Admin';
+      dom.adminRoleBadge.classList.remove('cr-badge');
+    }
+  }
+  if (dom.adminSidebarSubInfo) {
+    dom.adminSidebarSubInfo.innerHTML = isCr
+      ? `Logged in as: <strong>${escapeHtml(crName)}</strong><br>Read-Only: Attempted Students Count`
+      : '<strong>Mr. Ankush</strong> (Asst. Prof., CSE)<br>📞 +91 9568326772';
+  }
+  if (dom.adminSearchInput) {
+    dom.adminSearchInput.placeholder = isCr
+      ? '🔍 Search by Student Name or QUID...'
+      : '🔍 Search by Student Name, QUID, or Phone...';
+  }
+  if (isCr) {
+    if (dom.adminStatusFilter) dom.adminStatusFilter.value = 'ALL';
+    if (dom.adminSortBy && (dom.adminSortBy.value === 'scoreHigh' || dom.adminSortBy.value === 'scoreLow')) {
+      dom.adminSortBy.value = 'newest';
+    }
+    if (typeof _adminViewMode !== 'undefined' && _adminViewMode !== 'submissions') {
+      setAdminViewMode('submissions');
+    }
+  }
 }
 
 function isAdminAuthenticated() {
@@ -2998,6 +3084,7 @@ function isAdminAuthenticated() {
 
 function openAdminLogin() {
   if (isAdminAuthenticated()) {
+    applyAdminRoleUi();
     showScreen('admin');
     renderAdminDashboard();
     syncSubmissionsFromServer();
@@ -3020,10 +3107,23 @@ function closeAdminLogin() {
 function handleAdminLoginSubmit(e) {
   if (e && e.preventDefault) e.preventDefault();
   const entered = dom.adminLoginPinInput ? dom.adminLoginPinInput.value.trim() : '';
-  const actual = getAdminPin();
-  if (entered === actual) {
+  const superPin = getAdminPin();
+  const crMatch = getCrAdmins().find(c => c.pin && entered === c.pin);
+  if (entered === superPin) {
     sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
+    sessionStorage.setItem(ADMIN_ROLE_KEY, 'super');
+    sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
     closeAdminLogin();
+    applyAdminRoleUi();
+    showScreen('admin');
+    renderAdminDashboard();
+    syncSubmissionsFromServer();
+  } else if (crMatch) {
+    sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
+    sessionStorage.setItem(ADMIN_ROLE_KEY, 'cr');
+    sessionStorage.setItem(ADMIN_CR_NAME_KEY, crMatch.name);
+    closeAdminLogin();
+    applyAdminRoleUi();
     showScreen('admin');
     renderAdminDashboard();
     syncSubmissionsFromServer();
@@ -3038,23 +3138,65 @@ function handleAdminLoginSubmit(e) {
 
 function logoutAdmin() {
   sessionStorage.removeItem(ADMIN_AUTH_KEY);
+  sessionStorage.removeItem(ADMIN_ROLE_KEY);
+  sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
+  if (typeof closeAdminDetailModal === 'function') closeAdminDetailModal();
+  if (typeof closeAdminWaQrModal === 'function') closeAdminWaQrModal();
+  if (typeof document !== 'undefined' && document.body && document.body.classList) {
+    document.body.classList.remove('admin-role-cr');
+  }
   showScreen('details');
 }
 
 function changeAdminPin() {
-  const current = prompt('Apna current Admin Password enter karein:');
-  if (current === null) return;
-  if (current !== getAdminPin()) {
-    alert('❌ Current Password galat hai!');
-    return;
+  if (!requireSuperAdmin()) return;
+  const crList = getCrAdmins();
+  const crInfo = crList.map((c, i) => `${i + 1}. ${c.name}: ${c.pin}`).join('\n');
+  const choice = prompt(
+    `🔐 Super Admin & 3 CR Admin Passwords Manager:\n` +
+    `• Super Admin: (Current Saved)\n` +
+    `${crInfo}\n\n` +
+    `Change karne ke liye number type karein:\n` +
+    `0 = Super Admin Password change karein\n` +
+    `1 = CR Admin 1 Password change karein\n` +
+    `2 = CR Admin 2 Password change karein\n` +
+    `3 = CR Admin 3 Password change karein`,
+    '0'
+  );
+  if (choice === null) return;
+  const pick = choice.trim();
+  if (pick === '0') {
+    const current = prompt('Current Super Admin Password enter karein:');
+    if (current === null) return;
+    if (current !== getAdminPin()) {
+      alert('❌ Current Password galat hai!');
+      return;
+    }
+    const newPin = prompt('Naya Super Admin Password enter karein (min 4 characters):');
+    if (!newPin || newPin.trim().length < 4) {
+      alert('❌ Password kam se kam 4 characters ka hona chahiye!');
+      return;
+    }
+    localStorage.setItem(ADMIN_PIN_KEY, newPin.trim());
+    alert('✅ Super Admin Password update ho gaya!');
+  } else if (pick === '1' || pick === '2' || pick === '3') {
+    const idx = Number(pick) - 1;
+    const newCrPin = prompt(`Naya Password enter karein for ${crList[idx].name} (min 4 characters):`, crList[idx].pin);
+    if (!newCrPin || newCrPin.trim().length < 4) {
+      alert('❌ Password kam se kam 4 characters ka hona chahiye!');
+      return;
+    }
+    const cleanPin = newCrPin.trim();
+    if (cleanPin === getAdminPin()) {
+      alert('❌ CR Password aur Super Admin Password same nahi ho sakte!');
+      return;
+    }
+    crList[idx].pin = cleanPin;
+    localStorage.setItem(CR_ADMINS_KEY, JSON.stringify(crList));
+    alert(`✅ ${crList[idx].name} ka Password update ho gaya: ${cleanPin}`);
+  } else {
+    alert('ℹ️ Koi password change nahi kiya gaya.');
   }
-  const newPin = prompt('Naya Admin Password enter karein (min 4 characters):');
-  if (!newPin || newPin.trim().length < 4) {
-    alert('❌ Password kam se kam 4 characters ka hona chahiye!');
-    return;
-  }
-  localStorage.setItem(ADMIN_PIN_KEY, newPin.trim());
-  alert('✅ Admin Password successfully change ho gaya hai! Naya Password yaad rakhein.');
 }
 
 function getStoredSubmissions() {
@@ -3257,6 +3399,9 @@ let _activeSenderSectionFilter = 'ALL';
 const _senderStudentCache = new Map();
 
 function setAdminViewMode(mode) {
+  if (mode === 'section-sender' && !isSuperAdmin()) {
+    mode = 'submissions';
+  }
   _adminViewMode = mode === 'section-sender' ? 'section-sender' : 'submissions';
   const isSender = _adminViewMode === 'section-sender';
   if (dom.btnAdminTabSubmissions) {
@@ -3504,17 +3649,18 @@ function updateAdminDetailWaButton(record) {
 
 function renderAdminDashboard() {
   if (!dom.adminTableBody) return;
+  const isCrMode = isAdminAuthenticated() && !isSuperAdmin();
   const submissions = getStoredSubmissions();
   let filtered = [...submissions];
 
-  // Search filter
+  // Search filter (CR Admin searches Name, QUID, Subject only — no phone)
   const q = dom.adminSearchInput ? dom.adminSearchInput.value.trim().toLowerCase() : '';
   if (q) {
-    filtered = filtered.filter(item => 
+    filtered = filtered.filter(item =>
       (item.name || '').toLowerCase().includes(q) ||
       (item.quid || '').toLowerCase().includes(q) ||
       (item.subject || '').toLowerCase().includes(q) ||
-      (item.phone || '').toLowerCase().includes(q)
+      (!isCrMode && (item.phone || '').toLowerCase().includes(q))
     );
   }
 
@@ -3524,14 +3670,17 @@ function renderAdminDashboard() {
     filtered = filtered.filter(item => (item.section || '').toUpperCase() === sec);
   }
 
-  // Status filter
-  const st = dom.adminStatusFilter ? dom.adminStatusFilter.value : 'ALL';
+  // Status filter (Super Admin only)
+  const st = (!isCrMode && dom.adminStatusFilter) ? dom.adminStatusFilter.value : 'ALL';
   if (st !== 'ALL') {
     filtered = filtered.filter(item => item.status === st);
   }
 
-  // Sort
-  const sortVal = dom.adminSortBy ? dom.adminSortBy.value : 'newest';
+  // Sort (CR Admin cannot sort by scores)
+  let sortVal = dom.adminSortBy ? dom.adminSortBy.value : 'newest';
+  if (isCrMode && (sortVal === 'scoreHigh' || sortVal === 'scoreLow')) {
+    sortVal = 'newest';
+  }
   if (sortVal === 'newest') {
     filtered.sort((a, b) => (b.id || 0) - (a.id || 0));
   } else if (sortVal === 'scoreHigh') {
@@ -3544,7 +3693,11 @@ function renderAdminDashboard() {
 
   // Update Stats
   const total = submissions.length;
+  const groupedStats = typeof getUniqueStudentsGroupedBySection === 'function'
+    ? getUniqueStudentsGroupedBySection(submissions)
+    : { totalUnique: 0 };
   if (dom.adminStatTotal) dom.adminStatTotal.textContent = total;
+  if (dom.crStatUniqueStudents) dom.crStatUniqueStudents.textContent = groupedStats.totalUnique || 0;
   if (total === 0) {
     if (dom.adminStatPassed) dom.adminStatPassed.textContent = '0';
     if (dom.adminStatPassRate) dom.adminStatPassRate.textContent = 'Pass Rate: 0%';
@@ -3552,6 +3705,7 @@ function renderAdminDashboard() {
     if (dom.adminStatFailRate) dom.adminStatFailRate.textContent = 'Fail Rate: 0%';
     if (dom.adminStatAvgScore) dom.adminStatAvgScore.textContent = '0%';
     if (dom.adminStatSectionCounts) dom.adminStatSectionCounts.textContent = 'None';
+    if (dom.crStatSectionCounts) dom.crStatSectionCounts.textContent = 'None';
   } else {
     const passedCount = submissions.filter(s => s.status === 'PASSED').length;
     const failedCount = total - passedCount;
@@ -3560,8 +3714,8 @@ function renderAdminDashboard() {
 
     const secMap = {};
     submissions.forEach(s => {
-      const sec = (s.section || '').toUpperCase() || 'Other';
-      secMap[sec] = (secMap[sec] || 0) + 1;
+      const secKey = (s.section || '').toUpperCase() || 'Other';
+      secMap[secKey] = (secMap[secKey] || 0) + 1;
     });
     const secSummary = Object.keys(secMap).sort().map(k => `${k}: ${secMap[k]}`).join(' | ');
 
@@ -3571,6 +3725,7 @@ function renderAdminDashboard() {
     if (dom.adminStatFailRate) dom.adminStatFailRate.textContent = `Fail Rate: ${100 - passRate}%`;
     if (dom.adminStatAvgScore) dom.adminStatAvgScore.textContent = avgScore + '%';
     if (dom.adminStatSectionCounts) dom.adminStatSectionCounts.textContent = secSummary;
+    if (dom.crStatSectionCounts) dom.crStatSectionCounts.textContent = secSummary;
   }
 
   // Render Table
@@ -3583,60 +3738,75 @@ function renderAdminDashboard() {
   }
 
   if (dom.adminEmptyNotice) dom.adminEmptyNotice.style.display = 'none';
-  if (dom.adminRecordCountNotice) dom.adminRecordCountNotice.textContent = `Showing ${filtered.length} of ${submissions.length} records`;
+  if (dom.adminRecordCountNotice) dom.adminRecordCountNotice.textContent = isCrMode
+    ? `Showing ${filtered.length} of ${submissions.length} student attempts`
+    : `Showing ${filtered.length} of ${submissions.length} records`;
 
   filtered.forEach((row, idx) => {
     const tr = document.createElement('tr');
-    const isPass = row.status === 'PASSED';
-    const pctColor = isPass ? 'var(--clr-success)' : 'var(--clr-danger)';
-    const waBtnLabel = '\u{1f4f2} Send';
-    const waBtnClass = 'btn-row-wa';
-    const waBtnTitle = 'Send Official PDF directly to Student WhatsApp';
+    if (isCrMode) {
+      tr.innerHTML = `
+        <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
+        <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timestamp || '—')}</td>
+        <td><span class="quid-tag">${escapeHtml(row.quid || 'N/A')}</span></td>
+        <td><strong>${escapeHtml(row.name || 'Student')}</strong>${row.nickname ? `<div class="admin-nickname-badge">${escapeHtml(row.avatar || '\u{1f60e}')} ${escapeHtml(row.nickname)}</div>` : ''}</td>
+        <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
+        <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
+        <td style="text-align:center;"><span class="status-chip chip-pass">✅ Attempted</span></td>
+        <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timeTaken || '—')}</td>
+      `;
+    } else {
+      const isPass = row.status === 'PASSED';
+      const pctColor = isPass ? 'var(--clr-success)' : 'var(--clr-danger)';
+      const waBtnLabel = '\u{1f4f2} Send';
+      const waBtnClass = 'btn-row-wa';
+      const waBtnTitle = 'Send Official PDF directly to Student WhatsApp';
 
-    tr.innerHTML = `
-      <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
-      <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timestamp || '—')}</td>
-      <td><span class="quid-tag">${escapeHtml(row.quid || 'N/A')}</span></td>
-      <td><strong>${escapeHtml(row.name || 'Student')}</strong>${row.nickname ? `<div class="admin-nickname-badge">${escapeHtml(row.avatar || '\u{1f60e}')} ${escapeHtml(row.nickname)}</div>` : ''}</td>
-      <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
-      <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
-      <td>
-        <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="${waBtnTitle}" style="background:none; border:none; padding:0; color:var(--clr-success); font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
-          💬 ${escapeHtml(row.phone || '—')}
-        </button>
-      </td>
-      <td style="font-weight:700;">${row.score !== undefined ? row.score : '—'} / ${row.total || QUIZ_QUESTION_LIMIT}</td>
-      <td>
-        <div class="table-pct-bar">
-          <span style="font-weight:700; font-size:0.82rem;">${row.percent || row.pct || 0}%</span>
-          <div class="table-pct-track">
-            <div class="table-pct-fill" style="width:${row.percent || row.pct || 0}%; background:${pctColor};"></div>
+      tr.innerHTML = `
+        <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
+        <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timestamp || '—')}</td>
+        <td><span class="quid-tag">${escapeHtml(row.quid || 'N/A')}</span></td>
+        <td><strong>${escapeHtml(row.name || 'Student')}</strong>${row.nickname ? `<div class="admin-nickname-badge">${escapeHtml(row.avatar || '\u{1f60e}')} ${escapeHtml(row.nickname)}</div>` : ''}</td>
+        <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
+        <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
+        <td>
+          <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="${waBtnTitle}" style="background:none; border:none; padding:0; color:var(--clr-success); font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
+            💬 ${escapeHtml(row.phone || '—')}
+          </button>
+        </td>
+        <td style="font-weight:700;">${row.score !== undefined ? row.score : '—'} / ${row.total || QUIZ_QUESTION_LIMIT}</td>
+        <td>
+          <div class="table-pct-bar">
+            <span style="font-weight:700; font-size:0.82rem;">${row.percent || row.pct || 0}%</span>
+            <div class="table-pct-track">
+              <div class="table-pct-fill" style="width:${row.percent || row.pct || 0}%; background:${pctColor};"></div>
+            </div>
           </div>
-        </div>
-      </td>
-      <td style="text-align:center;">
-        <span class="status-chip ${isPass ? 'chip-pass' : 'chip-fail'}">
-          ${isPass ? '✅ PASSED' : '❌ FAILED'}
-        </span>
-      </td>
-      <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timeTaken || '—')}</td>
-      <td style="text-align:center;">
-        ${(row.tabSwitches && row.tabSwitches > 0)
-          ? `<span style="background:#fee2e2; color:#b91c1c; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.8rem;" title="Switched tabs ${row.tabSwitches} times">⚠️ ${row.tabSwitches}</span>`
-          : `<span style="color:#10b981; font-weight:700; font-size:0.85rem;" title="Clean attempt">0</span>`
-        }
-      </td>
-      <td style="text-align:center;">
-        <div class="admin-row-actions">
-          <button class="btn-row-view" title="View full submitted quiz data &amp; answers" onclick="viewAdminRecord(${Number(row.id) || 0})">👁️ View</button>
-          <button class="${waBtnClass}" title="${waBtnTitle}" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})">${waBtnLabel}</button>
-          <button class="btn-row-del" title="Delete record" onclick="deleteAdminRecord(${Number(row.id) || 0})">🗑️</button>
-        </div>
-      </td>
-    `;
+        </td>
+        <td style="text-align:center;">
+          <span class="status-chip ${isPass ? 'chip-pass' : 'chip-fail'}">
+            ${isPass ? '✅ PASSED' : '❌ FAILED'}
+          </span>
+        </td>
+        <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timeTaken || '—')}</td>
+        <td style="text-align:center;">
+          ${(row.tabSwitches && row.tabSwitches > 0)
+            ? `<span style="background:#fee2e2; color:#b91c1c; padding:2px 7px; border-radius:4px; font-weight:700; font-size:0.8rem;" title="Switched tabs ${row.tabSwitches} times">⚠️ ${row.tabSwitches}</span>`
+            : `<span style="color:#10b981; font-weight:700; font-size:0.85rem;" title="Clean attempt">0</span>`
+          }
+        </td>
+        <td style="text-align:center;">
+          <div class="admin-row-actions">
+            <button class="btn-row-view" title="View full submitted quiz data &amp; answers" onclick="viewAdminRecord(${Number(row.id) || 0})">👁️ View</button>
+            <button class="${waBtnClass}" title="${waBtnTitle}" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})">${waBtnLabel}</button>
+            <button class="btn-row-del" title="Delete record" onclick="deleteAdminRecord(${Number(row.id) || 0})">🗑️</button>
+          </div>
+        </td>
+      `;
+    }
     dom.adminTableBody.appendChild(tr);
   });
-  if (typeof renderAdminSectionSender === 'function') renderAdminSectionSender();
+  if (typeof renderAdminSectionSender === 'function' && !isCrMode) renderAdminSectionSender();
 }
 
 let _activeAdminInspectRecord = null;
@@ -4523,6 +4693,7 @@ function stopAdminWaQrPoll() {
 }
 
 async function openAdminWaQrModal() {
+  if (!requireSuperAdmin()) return;
   if (dom.adminWaQrModal) dom.adminWaQrModal.classList.add('active', 'open');
   if (dom.adminWaBridgeUrlInput) {
     dom.adminWaBridgeUrlInput.value = getSavedWaBridgeUrl() || (isStaticHostedSite() ? '' : window.location.origin);
@@ -4580,6 +4751,7 @@ async function disconnectAdminWaBridge() {
 }
 
 window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, explicitAllRecords = null) {
+  if (!requireSuperAdmin()) return;
   const all = getStoredSubmissions();
   const record = directRecord || all.find(s => Number(s.id) === Number(id));
   if (!record) {
@@ -4666,6 +4838,7 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, ex
 window.sendAdminResultWhatsApp = window.sendAdminResultPdfOnWhatsApp;
 
 window.viewAdminRecord = function(id) {
+  if (!requireSuperAdmin()) return;
   const record = getStoredSubmissions().find(s => Number(s.id) === Number(id));
   if (!record) {
     alert('⚠️ Student record nahi mila!');
@@ -4703,12 +4876,14 @@ window.viewAdminRecord = function(id) {
 };
 
 window.deleteAdminRecord = function(id) {
+  if (!requireSuperAdmin()) return;
   if (!confirm('Kya aap is student ka record delete karna chahte hain?')) return;
   const list = getStoredSubmissions().filter(s => s.id !== id);
   saveStoredSubmissions(list);
 };
 
 function addAdminDemoStudent() {
+  if (!requireSuperAdmin()) return;
   const demoNames = ['Rahul Sharma', 'Priya Patel', 'Aman Verma', 'Sneha Gupta', 'Rohit Singh', 'Ananya Roy'];
   const demoSections = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
   const demoSubjects = [
@@ -4751,6 +4926,7 @@ function addAdminDemoStudent() {
 }
 
 function clearAllAdminRecords() {
+  if (!requireSuperAdmin()) return;
   const list = getStoredSubmissions();
   if (list.length === 0) {
     alert('Sheet already empty hai.');
@@ -4762,6 +4938,7 @@ function clearAllAdminRecords() {
 }
 
 function exportAdminCSV() {
+  if (!requireSuperAdmin()) return;
   const submissions = getStoredSubmissions();
   if (submissions.length === 0) {
     alert('Export karne ke liye koi data nahi hai!');
@@ -4799,6 +4976,7 @@ function exportAdminCSV() {
 }
 
 function exportAdminJSON() {
+  if (!requireSuperAdmin()) return;
   const submissions = getStoredSubmissions();
   if (submissions.length === 0) {
     alert('Export karne ke liye koi data nahi hai!');
@@ -4824,6 +5002,7 @@ function exportAdminJSON() {
 }
 
 function openAdminJsonViewer() {
+  if (!requireSuperAdmin()) return;
   const submissions = getStoredSubmissions();
   const dataToExport = {
     portal: "CrazyCoding Quiz Practice",
@@ -4838,6 +5017,7 @@ function openAdminJsonViewer() {
 }
 
 function importAdminJSON(e) {
+  if (!requireSuperAdmin()) return;
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();

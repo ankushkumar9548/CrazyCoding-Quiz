@@ -501,33 +501,33 @@
             <div class="admin-title-text">
               <h2>
                 CrazyCoding Quiz
-                <span class="admin-badge-role">🔒 Professor Only</span>
+                <span id="adminRoleBadge" class="admin-badge-role">🔒 Super Admin</span>
               </h2>
-              <p><strong>Mr. Ankush</strong> (Asst. Prof., CSE)<br>📞 +91 9568326772</p>
+              <p id="adminSidebarSubInfo"><strong>Mr. Ankush</strong> (Asst. Prof., CSE)<br>📞 +91 9568326772</p>
             </div>
           </div>
 
           <div class="admin-toolbar-actions admin-sidebar-actions">
-            <div class="admin-sidebar-group-label">WhatsApp &amp; Results</div>
-            <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
-            <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+            <div class="admin-sidebar-group-label super-admin-only">WhatsApp &amp; Results</div>
+            <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
+            <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
 
-            <div class="admin-sidebar-group-label">Data &amp; Export</div>
-            <button id="btnAdminExportCSV" class="btn btn-primary" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
-            <button id="btnAdminExportJSON" class="btn btn-blue" title="Download all student data as JSON file">💾 Export JSON</button>
-            <button id="btnAdminViewJSON" class="btn btn-outline" title="View & Copy Raw JSON Data">📋 View JSON</button>
-            <button id="btnAdminImportJSON" class="btn btn-outline" title="Upload and merge student JSON file">📤 Import JSON</button>
+            <div class="admin-sidebar-group-label super-admin-only">Data &amp; Export</div>
+            <button id="btnAdminExportCSV" class="btn btn-primary super-admin-only" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
+            <button id="btnAdminExportJSON" class="btn btn-blue super-admin-only" title="Download all student data as JSON file">💾 Export JSON</button>
+            <button id="btnAdminViewJSON" class="btn btn-outline super-admin-only" title="View & Copy Raw JSON Data">📋 View JSON</button>
+            <button id="btnAdminImportJSON" class="btn btn-outline super-admin-only" title="Upload and merge student JSON file">📤 Import JSON</button>
             <input type="file" id="adminJsonFileInput" accept=".json" style="display:none;" />
-            <button id="btnAdminPrintSheet" class="btn btn-outline" title="Print this Spreadsheet">🖨️ Print</button>
+            <button id="btnAdminPrintSheet" class="btn btn-outline super-admin-only" title="Print this Spreadsheet">🖨️ Print</button>
 
-            <div class="admin-sidebar-group-label">Cloud &amp; Portal</div>
-            <button id="btnAdminOpenGitHubModal" class="btn btn-outline" style="border-color:#16a34a; color:#16a34a; font-weight:700;" title="Save & Push all student data directly to GitHub repository">🐙 GitHub Sync</button>
-            <button id="btnAdminOpenSyncModal" class="btn btn-outline" title="Google Sheets Online Cloud Sync">🌐 Cloud Sync</button>
-            <button id="btnAdminAddDemo" class="btn btn-outline" title="Add Demo Student Row for Preview">➕ Demo</button>
+            <div class="admin-sidebar-group-label">Portal &amp; Access</div>
+            <button id="btnAdminOpenGitHubModal" class="btn btn-outline super-admin-only" style="border-color:#16a34a; color:#16a34a; font-weight:700;" title="Save & Push all student data directly to GitHub repository">🐙 GitHub Sync</button>
+            <button id="btnAdminOpenSyncModal" class="btn btn-outline super-admin-only" title="Google Sheets Online Cloud Sync">🌐 Cloud Sync</button>
+            <button id="btnAdminAddDemo" class="btn btn-outline super-admin-only" title="Add Demo Student Row for Preview">➕ Demo</button>
             <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
-            <button id="btnAdminChangePin" class="btn btn-outline" title="Change Admin PIN">🔑 PIN</button>
-            <button id="btnAdminClearAll" class="btn btn-danger" title="Clear All Records">🗑️ Clear</button>
+            <button id="btnAdminChangePin" class="btn btn-outline super-admin-only" title="Manage Super Admin & 3 CR Admin Passwords">🔑 Passwords (Super + 3 CR)</button>
+            <button id="btnAdminClearAll" class="btn btn-danger super-admin-only" title="Clear All Records">🗑️ Clear</button>
             <button id="btnAdminLogout" class="btn btn-danger" title="Lock Dashboard and Return to Student View">🔒 Logout</button>
           </div>
         </aside>
@@ -537,24 +537,34 @@
         <!-- Real-time Stats Cards -->
         <div class="admin-stats-grid">
           <div class="admin-stat-card stat-blue">
-            <span class="admin-stat-label">Total Submissions</span>
+            <span class="admin-stat-label">Total Quiz Attempts</span>
             <span id="adminStatTotal" class="admin-stat-number">0</span>
-            <span class="admin-stat-desc">All registered attempts</span>
+            <span class="admin-stat-desc">Students attempted so far</span>
           </div>
-          <div class="admin-stat-card stat-green">
+          <div class="admin-stat-card stat-green super-admin-only">
             <span class="admin-stat-label">Passed (≥ 40%)</span>
             <span id="adminStatPassed" class="admin-stat-number" style="color:var(--clr-success);">0</span>
             <span id="adminStatPassRate" class="admin-stat-desc">Pass Rate: 0%</span>
           </div>
-          <div class="admin-stat-card stat-red">
+          <div class="admin-stat-card stat-red super-admin-only">
             <span class="admin-stat-label">Failed (&lt; 40%)</span>
             <span id="adminStatFailed" class="admin-stat-number" style="color:var(--clr-danger);">0</span>
             <span id="adminStatFailRate" class="admin-stat-desc">Fail Rate: 0%</span>
           </div>
-          <div class="admin-stat-card stat-purple">
+          <div class="admin-stat-card stat-purple super-admin-only">
             <span class="admin-stat-label">Average Score</span>
             <span id="adminStatAvgScore" class="admin-stat-number">0%</span>
             <span id="adminStatSectionCounts" class="admin-stat-desc">I: 0 | J: 0 | L: 0</span>
+          </div>
+          <div class="admin-stat-card stat-green cr-admin-only">
+            <span class="admin-stat-label">Unique Students Attempted</span>
+            <span id="crStatUniqueStudents" class="admin-stat-number" style="color:var(--clr-success);">0</span>
+            <span class="admin-stat-desc">Distinct QUIDs recorded</span>
+          </div>
+          <div class="admin-stat-card stat-purple cr-admin-only">
+            <span class="admin-stat-label">Section-Wise Attempts</span>
+            <span id="crStatSectionCounts" class="admin-stat-number" style="font-size:1.15rem;">—</span>
+            <span class="admin-stat-desc">CR Read-Only Mode (No Marks View)</span>
           </div>
         </div>
 
@@ -563,7 +573,7 @@
           <button type="button" id="btnAdminTabSubmissions" class="admin-view-tab active" role="tab" aria-selected="true">
             📋 All Quiz Submissions (<span id="adminTabAllCount">0</span>)
           </button>
-          <button type="button" id="btnAdminTabSectionSender" class="admin-view-tab admin-view-tab-wa" role="tab" aria-selected="false">
+          <button type="button" id="btnAdminTabSectionSender" class="admin-view-tab admin-view-tab-wa super-admin-only" role="tab" aria-selected="false">
             📲 Send Results — Section-Wise Unique Students (<span id="adminTabUniqueCount">0</span>)
           </button>
         </div>
@@ -608,7 +618,7 @@
               <option value="L">Section L</option>
             </select>
 
-            <select id="adminStatusFilter" class="admin-select">
+            <select id="adminStatusFilter" class="admin-select super-admin-only">
               <option value="ALL">🎯 All Statuses</option>
               <option value="PASSED">✅ PASSED Only</option>
               <option value="FAILED">❌ FAILED Only</option>
@@ -616,8 +626,8 @@
 
             <select id="adminSortBy" class="admin-select">
               <option value="newest">⏱️ Newest First</option>
-              <option value="scoreHigh">📈 Highest Score</option>
-              <option value="scoreLow">📉 Lowest Score</option>
+              <option value="scoreHigh" class="super-admin-only">📈 Highest Score</option>
+              <option value="scoreLow" class="super-admin-only">📉 Lowest Score</option>
               <option value="nameAZ">🔤 Name (A - Z)</option>
             </select>
           </div>
@@ -641,13 +651,14 @@
                   <th>Student Name</th>
                   <th style="text-align:center;">Section</th>
                   <th>Subject &amp; Unit</th>
-                  <th>WhatsApp Phone</th>
-                  <th>Score</th>
-                  <th>Percentage</th>
-                  <th style="text-align:center;">Status</th>
+                  <th class="super-admin-only">WhatsApp Phone</th>
+                  <th class="super-admin-only">Score</th>
+                  <th class="super-admin-only">Percentage</th>
+                  <th class="super-admin-only" style="text-align:center;">Status</th>
+                  <th class="cr-admin-only" style="text-align:center;">Attempt Status</th>
                   <th>Time Taken</th>
-                  <th style="text-align:center;">🛡️ Switches</th>
-                  <th style="text-align:center;">Action</th>
+                  <th class="super-admin-only" style="text-align:center;">🛡️ Switches</th>
+                  <th class="super-admin-only" style="text-align:center;">Action</th>
                 </tr>
               </thead>
               <tbody id="adminTableBody">
@@ -718,10 +729,10 @@
   <div id="adminLoginModal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="admin-login-box">
       <div class="admin-login-icon">🔒</div>
-      <h3 style="font-size:1.3rem; margin-bottom:0.4rem;">Professor Admin Login</h3>
+      <h3 style="font-size:1.3rem; margin-bottom:0.4rem;">Admin Portal Login</h3>
       <p style="font-size:0.85rem; color:var(--clr-text-muted);">
         Evaluator: <strong>Mr. Ankush</strong> (Asst. Professor, CSE)<br>
-        Admin Dashboard open karne ke liye apna Admin Password enter karein:
+        <strong>Super Admin</strong> ya <strong>CR Admin (1 / 2 / 3)</strong> Password enter karein:
       </p>
       
       <form id="adminLoginForm">
@@ -1117,6 +1128,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261223"></script>
+  <script src="script.js?v=20261224"></script>
 </body>
 </html>
