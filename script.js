@@ -4075,7 +4075,6 @@ function renderAdminDashboard() {
         <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
         <td style="text-align:center;"><span class="status-chip chip-pass">✅ Attempted</span></td>
         <td>${pendHtml}</td>
-        <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timeTaken || '—')}</td>
       `;
     } else {
       const isPass = row.status === 'PASSED';
