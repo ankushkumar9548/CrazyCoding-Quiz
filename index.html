@@ -784,6 +784,16 @@
           Apne phone mein <strong>WhatsApp → Linked Devices → Link a Device</strong> kholkar QR scan karein.<br>
           Ek baar scan hone ke baad har student ko <strong>1 click mein ONLY PDF</strong> automatic send hoga!
         </div>
+        <div id="adminWaBridgeConfigBox" style="margin-top:0.95rem; padding:0.75rem; border-radius:10px; background:var(--clr-surface2); border:1px solid var(--clr-border); text-align:left;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--clr-text); margin-bottom:6px;">
+            🌐 Bridge Server URL <span style="font-weight:500; color:var(--clr-text-muted);">(GitHub Website par Remote/Tunnel Server connect karne ke liye)</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="url" id="adminWaBridgeUrlInput" class="admin-search-input" style="flex:1; min-width:170px; font-size:0.8rem;" placeholder="http://localhost:3000 ya https://your-bridge.onrender.com" />
+            <button type="button" id="btnAdminSaveWaBridgeUrl" class="btn btn-sm btn-primary">🔌 Connect</button>
+            <button type="button" id="btnAdminResetWaBridgeUrl" class="btn btn-sm btn-outline">Reset</button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
         <button id="btnAdminWaLogout" class="btn btn-outline btn-sm" style="display:none;">🔌 Disconnect</button>
@@ -1096,6 +1106,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261219"></script>
+  <script src="script.js?v=20261220"></script>
 </body>
 </html>

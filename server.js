@@ -21,7 +21,7 @@ try {
   console.warn('[WA BRIDGE] Optional whatsapp-web.js/qrcode not loaded:', e.message);
 }
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const DATA_FILE = path.join(__dirname, 'students_database.json');
 const WA_AUTH_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'CrazyCodingQuiz_WA_Auth');
 const WA_LINKED_FLAG = path.join(WA_AUTH_DIR, '.wa_linked');
@@ -109,11 +109,17 @@ function recordWaSent(digits, quid, name, fileName) {
 const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwth1hNMrJs12-t9cqvTcgnV9WtiJie2TGSdebFOcwHsuQFpZ5gKba3KnEcTQ-523I/exec';
 
 function findBrowserExecutable() {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
+    return process.env.PUPPETEER_EXECUTABLE_PATH;
+  }
   const candidates = [
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome'
   ];
   return candidates.find(p => fs.existsSync(p)) || undefined;
 }
@@ -465,9 +471,11 @@ const MIME_TYPES = {
 
 const server = http.createServer((req, res) => {
   // CORS & Private Network Access headers for cross-origin (GitHub Pages -> localhost) requests
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const reqOrigin = req.headers && req.headers.origin ? req.headers.origin : '*';
+  res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
   res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
   if (req.method === 'OPTIONS') {
@@ -822,7 +830,7 @@ function getLocalIP() {
   return 'localhost';
 }
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, () => {
   const localIP = getLocalIP();
   console.log('================================================================');
   console.log('  🚀 CrazyCoding Quiz Portal Server Running Successfully!');

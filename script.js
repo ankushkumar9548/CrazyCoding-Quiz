@@ -293,6 +293,10 @@ function cacheDom() {
     adminWaQrStatus:       document.getElementById('adminWaQrStatus'),
     adminWaQrBox:          document.getElementById('adminWaQrBox'),
     adminWaQrImage:        document.getElementById('adminWaQrImage'),
+    adminWaQrHelp:         document.getElementById('adminWaQrHelp'),
+    adminWaBridgeUrlInput: document.getElementById('adminWaBridgeUrlInput'),
+    btnAdminSaveWaBridgeUrl:  document.getElementById('btnAdminSaveWaBridgeUrl'),
+    btnAdminResetWaBridgeUrl: document.getElementById('btnAdminResetWaBridgeUrl'),
     btnAdminWaLogout:      document.getElementById('btnAdminWaLogout'),
     btnAdminExportJSON:document.getElementById('btnAdminExportJSON'),
     btnAdminExportCSV: document.getElementById('btnAdminExportCSV'),
@@ -2470,6 +2474,20 @@ function wireEvents() {
     });
   }
   if (dom.btnAdminWaLogout) dom.btnAdminWaLogout.addEventListener('click', disconnectAdminWaBridge);
+  if (dom.btnAdminSaveWaBridgeUrl) {
+    dom.btnAdminSaveWaBridgeUrl.addEventListener('click', () => {
+      const val = dom.adminWaBridgeUrlInput ? dom.adminWaBridgeUrlInput.value.trim() : '';
+      saveCustomWaBridgeUrl(val);
+      openAdminWaQrModal();
+    });
+  }
+  if (dom.btnAdminResetWaBridgeUrl) {
+    dom.btnAdminResetWaBridgeUrl.addEventListener('click', () => {
+      saveCustomWaBridgeUrl('');
+      if (dom.adminWaBridgeUrlInput) dom.adminWaBridgeUrlInput.value = '';
+      openAdminWaQrModal();
+    });
+  }
   if (dom.btnCloseAdminDetailModal) dom.btnCloseAdminDetailModal.addEventListener('click', closeAdminDetailModal);
   if (dom.btnCloseAdminDetailModalBottom) dom.btnCloseAdminDetailModalBottom.addEventListener('click', closeAdminDetailModal);
   if (dom.adminStudentDetailModal) {
@@ -4275,12 +4293,88 @@ function getSubmissionsFetchUrl() {
   return isStaticHostedSite() ? './students_database.json' : '/api/submissions';
 }
 
+const WA_BRIDGE_STORAGE_KEY = 'crazycoding_wa_bridge_url_v1';
+let _resolvedWaBridgeBase = null;
+
+function normalizeBridgeUrl(raw) {
+  const clean = String(raw || '').trim().replace(/\/+$/, '');
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return '';
+}
+
+function getSavedWaBridgeUrl() {
+  try {
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+      const p = new URLSearchParams(window.location.search);
+      const qBridge = normalizeBridgeUrl(p.get('bridge') || '');
+      if (qBridge) {
+        if (typeof localStorage !== 'undefined') localStorage.setItem(WA_BRIDGE_STORAGE_KEY, qBridge);
+        return qBridge;
+      }
+    }
+    if (typeof localStorage !== 'undefined') {
+      return normalizeBridgeUrl(localStorage.getItem(WA_BRIDGE_STORAGE_KEY) || '');
+    }
+  } catch (e) {}
+  return '';
+}
+
+function saveCustomWaBridgeUrl(url) {
+  const clean = normalizeBridgeUrl(url);
+  _resolvedWaBridgeBase = clean || null;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (clean) localStorage.setItem(WA_BRIDGE_STORAGE_KEY, clean);
+      else localStorage.removeItem(WA_BRIDGE_STORAGE_KEY);
+    }
+  } catch (e) {}
+  return clean;
+}
+
 function getLocalApiBase() {
+  const custom = getSavedWaBridgeUrl();
+  if (custom) return custom;
   if (typeof window !== 'undefined' && window.location) {
-    if (window.location.protocol === 'file:') return 'http://localhost:3000';
-    if (!isStaticHostedSite()) return '';
+    if (window.location.protocol === 'file:' || isStaticHostedSite()) {
+      return (_resolvedWaBridgeBase && /^https?:\/\//i.test(_resolvedWaBridgeBase))
+        ? _resolvedWaBridgeBase
+        : 'http://localhost:3000';
+    }
+    return '';
   }
   return 'http://localhost:3000';
+}
+
+function getCandidateWaBridgeBases() {
+  const custom = getSavedWaBridgeUrl();
+  if (custom) return [custom, 'http://localhost:3000', 'http://127.0.0.1:3000'];
+  if (typeof window !== 'undefined' && window.location) {
+    if (window.location.protocol === 'file:' || isStaticHostedSite()) {
+      return (_resolvedWaBridgeBase && /^https?:\/\//i.test(_resolvedWaBridgeBase))
+        ? [_resolvedWaBridgeBase, 'http://localhost:3000', 'http://127.0.0.1:3000'].filter((v, i, a) => a.indexOf(v) === i)
+        : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+    }
+  }
+  return [''];
+}
+
+async function fetchWaBridge(endpoint, options) {
+  if (typeof fetch !== 'function') throw new Error('Fetch unavailable');
+  const candidates = getCandidateWaBridgeBases();
+  let lastErr = null;
+  for (const base of candidates) {
+    try {
+      const res = await fetch(`${base}${endpoint}`, options);
+      if (res) {
+        if (base) _resolvedWaBridgeBase = base;
+        return res;
+      }
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('WhatsApp bridge unreachable');
 }
 
 function updateAdminWaButtonUi(waData) {
@@ -4295,6 +4389,9 @@ function updateAdminWaButtonUi(waData) {
   } else if (st === 'initializing') {
     dom.btnAdminWaConnect.textContent = '\u{23f3} WA Connecting...';
     dom.btnAdminWaConnect.classList.remove('wa-ready');
+  } else if (st === 'direct_mode') {
+    dom.btnAdminWaConnect.textContent = '\u{1f4f2} Direct PDF Mode (GitHub)';
+    dom.btnAdminWaConnect.classList.remove('wa-ready');
   } else {
     dom.btnAdminWaConnect.textContent = '\u{1f4f1} Connect WhatsApp';
     dom.btnAdminWaConnect.classList.remove('wa-ready');
@@ -4304,7 +4401,7 @@ function updateAdminWaButtonUi(waData) {
 async function refreshAdminWaStatus() {
   if (typeof fetch !== 'function') return null;
   try {
-    const res = await fetch(`${getLocalApiBase()}/api/whatsapp/status`);
+    const res = await fetchWaBridge('/api/whatsapp/status');
     if (!res || !res.ok) return null;
     const data = await res.json();
     updateAdminWaButtonUi(data);
@@ -4314,6 +4411,9 @@ async function refreshAdminWaStatus() {
     }
     return data;
   } catch (e) {
+    if (isStaticHostedSite()) {
+      updateAdminWaButtonUi({ status: 'direct_mode' });
+    }
     return null;
   }
 }
@@ -4362,15 +4462,34 @@ function stopAdminWaQrPoll() {
 
 async function openAdminWaQrModal() {
   if (dom.adminWaQrModal) dom.adminWaQrModal.classList.add('active', 'open');
+  if (dom.adminWaBridgeUrlInput) {
+    dom.adminWaBridgeUrlInput.value = getSavedWaBridgeUrl() || (isStaticHostedSite() ? '' : window.location.origin);
+  }
   try {
-    const res = await fetch(`${getLocalApiBase()}/api/whatsapp/connect`, { method: 'POST' });
+    const res = await fetchWaBridge('/api/whatsapp/connect', { method: 'POST' });
     if (res && res.ok) {
       const data = await res.json();
       updateAdminWaButtonUi(data);
       renderAdminWaQrModalState(data);
+      if (dom.adminWaQrHelp) {
+        dom.adminWaQrHelp.innerHTML = 'Apne phone mein <strong>WhatsApp → Linked Devices → Link a Device</strong> kholkar QR scan karein.<br>Ek baar scan hone ke baad har student ko <strong>1 click mein ONLY PDF</strong> automatic send hoga!';
+      }
     }
   } catch (e) {
-    if (dom.adminWaQrStatus) {
+    if (dom.adminWaQrBox) dom.adminWaQrBox.style.display = 'none';
+    if (isStaticHostedSite()) {
+      updateAdminWaButtonUi({ status: 'direct_mode' });
+      if (dom.adminWaQrStatus) {
+        dom.adminWaQrStatus.textContent = '\u{2139}\u{fe0f} GitHub Online Mode Active — Bina QR ke bhi PDF Send Ready hai!';
+      }
+      if (dom.adminWaQrHelp) {
+        dom.adminWaQrHelp.innerHTML = `
+          GitHub Pages ek static hosting hai (is par Node.js QR bridge nahi chalta), lekin <strong>2 aasan tarike</strong> hain:<br>
+          <strong>1) Abhi Seedha Send Karein (Bina Server):</strong> Close dabakar kisi bhi <strong>📲 Send</strong> button par click karein — student ka <strong>Official PDF</strong> download/share hokar sidha WhatsApp chat khol dega!<br>
+          <strong>2) 1-Click Auto Background Send:</strong> PC par <code>start_server.bat</code> chalakar <a href="http://localhost:3000" target="_blank" style="color:var(--clr-blue); font-weight:700;">http://localhost:3000</a> kholein, ya upar <strong>https:// Bridge URL</strong> daalkar Connect karein.
+        `;
+      }
+    } else if (dom.adminWaQrStatus) {
       dom.adminWaQrStatus.textContent = '\u{274c} Local server (port 3000) chal nahi raha. start_server.bat ya node server.js start karein.';
     }
     return;
@@ -4393,7 +4512,7 @@ function closeAdminWaQrModal() {
 
 async function disconnectAdminWaBridge() {
   try {
-    await fetch(`${getLocalApiBase()}/api/whatsapp/logout`, { method: 'POST' });
+    await fetchWaBridge('/api/whatsapp/logout', { method: 'POST' });
   } catch (e) {}
   await refreshAdminWaStatus();
 }
@@ -4434,7 +4553,7 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, ex
   showAdminWaPdfToast(`\u{23f3} ${record.name || 'Student'} ka PDF banakar WhatsApp (+${waPhone}) par bhej rahe hain...`);
 
   try {
-    const res = await fetch(`${getLocalApiBase()}/api/whatsapp/send-pdf`, {
+    const res = await fetchWaBridge('/api/whatsapp/send-pdf', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ record, allRecords: sameStudentQuizzes })
