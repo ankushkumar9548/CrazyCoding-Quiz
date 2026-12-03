@@ -5118,28 +5118,39 @@ body.exam-screen-locked .main-content {
   font-weight: 700;
 }
 
-/* ─── Admin Left Sidebar Layout ─── */
+/* ─── Admin Left Sidebar Layout (Full-Width Workspace) ─── */
+.main-content:has(#screen-admin.active),
+body.admin-mode-wide .main-content {
+  max-width: 100%;
+  padding: 0.95rem 1.15rem 2rem;
+}
+body.admin-mode-wide .header-inner {
+  max-width: 100%;
+  padding-left: 1.15rem;
+  padding-right: 1.15rem;
+}
 .admin-dashboard-container.admin-sidebar-layout {
-  max-width: 1440px;
+  max-width: 100%;
+  width: 100%;
   flex-direction: row;
   align-items: flex-start;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 .admin-sidebar {
-  width: 268px;
-  flex: 0 0 268px;
+  width: 256px;
+  flex: 0 0 256px;
   position: sticky;
-  top: 76px;
-  max-height: calc(100vh - 92px);
+  top: 72px;
+  max-height: calc(100vh - 86px);
   overflow-y: auto;
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
   border-radius: var(--radius-md);
-  padding: 1rem;
+  padding: 0.9rem;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 .admin-sidebar-profile {
   display: flex;
@@ -5167,8 +5178,10 @@ body.exam-screen-locked .main-content {
   width: 100%;
   justify-content: flex-start;
   text-align: left;
-  font-size: 0.82rem;
-  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  padding: 0.48rem 0.68rem;
+  white-space: normal;
+  line-height: 1.25;
 }
 .admin-sidebar-group-label {
   font-size: 0.7rem;

@@ -393,6 +393,10 @@ function showScreen(name) {
   Object.entries(dom.screens).forEach(([key, el]) => {
     if (el) el.classList.toggle('active', key === name);
   });
+  if (typeof document !== 'undefined' && document.body && document.body.classList) {
+    if (name === 'admin') document.body.classList.add('admin-mode-wide');
+    else document.body.classList.remove('admin-mode-wide');
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
