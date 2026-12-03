@@ -282,9 +282,16 @@ function cacheDom() {
     btnAdminWaConnect:     document.getElementById('btnAdminWaConnect'),
     btnAdminOpenSectionSender: document.getElementById('btnAdminOpenSectionSender'),
     btnAdminTabSubmissions:    document.getElementById('btnAdminTabSubmissions'),
+    btnAdminTabPendingTracker: document.getElementById('btnAdminTabPendingTracker'),
     btnAdminTabSectionSender:  document.getElementById('btnAdminTabSectionSender'),
     adminTabAllCount:          document.getElementById('adminTabAllCount'),
+    adminTabPendingCount:      document.getElementById('adminTabPendingCount'),
     adminTabUniqueCount:       document.getElementById('adminTabUniqueCount'),
+    adminPendingTrackerPanel:  document.getElementById('adminPendingTrackerPanel'),
+    adminPendingTrackerSub:    document.getElementById('adminPendingTrackerSub'),
+    adminPendingStatusFilter:  document.getElementById('adminPendingStatusFilter'),
+    adminPendingSearch:        document.getElementById('adminPendingSearch'),
+    adminPendingTrackerBody:   document.getElementById('adminPendingTrackerBody'),
     adminSectionSenderPanel:   document.getElementById('adminSectionSenderPanel'),
     adminSectionSenderSubjectFilter: document.getElementById('adminSectionSenderSubjectFilter'),
     adminSectionSenderSearch:  document.getElementById('adminSectionSenderSearch'),
@@ -2698,8 +2705,17 @@ function wireEvents() {
   if (dom.btnAdminTabSectionSender) {
     dom.btnAdminTabSectionSender.addEventListener('click', () => setAdminViewMode('section-sender'));
   }
+  if (dom.btnAdminTabPendingTracker) {
+    dom.btnAdminTabPendingTracker.addEventListener('click', () => setAdminViewMode('pending-tracker'));
+  }
   if (dom.btnAdminTabSubmissions) {
     dom.btnAdminTabSubmissions.addEventListener('click', () => setAdminViewMode('submissions'));
+  }
+  if (dom.adminPendingStatusFilter) {
+    dom.adminPendingStatusFilter.addEventListener('change', renderAdminPendingTracker);
+  }
+  if (dom.adminPendingSearch) {
+    dom.adminPendingSearch.addEventListener('input', renderAdminPendingTracker);
   }
   if (dom.adminSectionSenderSearch) {
     dom.adminSectionSenderSearch.addEventListener('input', renderAdminSectionSender);
@@ -2997,12 +3013,13 @@ const ADMIN_PIN_KEY = 'crazycoding_admin_pin_v2';
 const ADMIN_AUTH_KEY = 'crazycoding_admin_auth';
 const ADMIN_ROLE_KEY = 'crazycoding_admin_role_v1';
 const ADMIN_CR_NAME_KEY = 'crazycoding_admin_cr_name_v1';
-const CR_ADMINS_KEY = 'crazycoding_cr_admins_v1';
+const ADMIN_CR_SECTION_KEY = 'crazycoding_admin_cr_section_v1';
+const CR_ADMINS_KEY = 'crazycoding_cr_admins_v2';
 const DEFAULT_ADMIN_PIN = 'Ankush@123';
 const DEFAULT_CR_ADMINS = [
-  { id: 'cr1', name: 'CR Admin 1', pin: 'CR1@123' },
-  { id: 'cr2', name: 'CR Admin 2', pin: 'CR2@123' },
-  { id: 'cr3', name: 'CR Admin 3', pin: 'CR3@123' }
+  { id: 'cr1', name: 'Anshika Katariya', section: 'I', roleLabel: 'Student • CR Admin (Section I)', pin: 'CR1@123' },
+  { id: 'cr2', name: 'Mr. Aryan Katariya', section: 'J', roleLabel: 'Student • CR Admin (Section J)', pin: 'CR2@123' },
+  { id: 'cr3', name: 'Mr. Samarag', section: 'L', roleLabel: 'Student • CR Admin (Section L)', pin: 'CR3@123' }
 ];
 
 function getAdminPin() {
@@ -3016,8 +3033,10 @@ function getCrAdmins() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length === 3) {
         return parsed.map((c, idx) => ({
-          id: c.id || `cr${idx + 1}`,
-          name: String(c.name || `CR Admin ${idx + 1}`).trim(),
+          id: c.id || DEFAULT_CR_ADMINS[idx].id,
+          name: String(c.name || DEFAULT_CR_ADMINS[idx].name).trim(),
+          section: String(c.section || DEFAULT_CR_ADMINS[idx].section).trim().toUpperCase(),
+          roleLabel: String(c.roleLabel || DEFAULT_CR_ADMINS[idx].roleLabel).trim(),
           pin: String(c.pin || DEFAULT_CR_ADMINS[idx].pin).trim()
         }));
       }
@@ -3031,13 +3050,19 @@ function getAdminRole() {
   return role === 'cr' ? 'cr' : 'super';
 }
 
+function getAdminAllowedSection() {
+  if (!isAdminAuthenticated() || getAdminRole() !== 'cr') return 'ALL';
+  const sec = String(sessionStorage.getItem(ADMIN_CR_SECTION_KEY) || '').trim().toUpperCase();
+  return sec || 'I';
+}
+
 function isSuperAdmin() {
   return isAdminAuthenticated() && getAdminRole() === 'super';
 }
 
 function requireSuperAdmin() {
   if (isSuperAdmin()) return true;
-  alert('🔒 Yeh option sirf Super Admin (Prof. Ankush) ke liye allowed hai. CR Admin sirf kitne students ne quiz attempt kiya hai yeh dekh sakte hain.');
+  alert('🔒 Yeh option sirf Super Admin (Prof. Ankush) ke liye allowed hai. CR Admin sirf apni Section ke attempted aur pending quizzes dekh sakte hain.');
   return false;
 }
 
@@ -3048,9 +3073,10 @@ function applyAdminRoleUi() {
     else document.body.classList.remove('admin-role-cr');
   }
   const crName = sessionStorage.getItem(ADMIN_CR_NAME_KEY) || 'CR Admin';
+  const crSection = getAdminAllowedSection();
   if (dom.adminRoleBadge) {
     if (isCr) {
-      dom.adminRoleBadge.textContent = `👁️ ${crName} (Attempts Only)`;
+      dom.adminRoleBadge.textContent = `👁️ Sec ${crSection} • CR Admin`;
       dom.adminRoleBadge.classList.add('cr-badge');
     } else {
       dom.adminRoleBadge.textContent = '🔒 Super Admin';
@@ -3059,12 +3085,25 @@ function applyAdminRoleUi() {
   }
   if (dom.adminSidebarSubInfo) {
     dom.adminSidebarSubInfo.innerHTML = isCr
-      ? `Logged in as: <strong>${escapeHtml(crName)}</strong><br>Read-Only: Attempted Students Count`
+      ? `<strong>${escapeHtml(crName)}</strong><br>Student • CR Admin (Section ${escapeHtml(crSection)} Only)`
       : '<strong>Mr. Ankush</strong> (Asst. Prof., CSE)<br>📞 +91 9568326772';
+  }
+  if (dom.adminSectionFilter) {
+    if (isCr) {
+      dom.adminSectionFilter.value = crSection;
+      dom.adminSectionFilter.disabled = true;
+    } else {
+      dom.adminSectionFilter.disabled = false;
+    }
+  }
+  if (dom.adminPendingTrackerSub) {
+    dom.adminPendingTrackerSub.textContent = isCr
+      ? `Section ${crSection} ke har student ki completed aur unit-wise pending quizzes list (Read-Only).`
+      : 'Har student ki subject-wise completed aur pending units list (no duplicate student names).';
   }
   if (dom.adminSearchInput) {
     dom.adminSearchInput.placeholder = isCr
-      ? '🔍 Search by Student Name or QUID...'
+      ? `🔍 Search Section ${crSection} Student Name or QUID...`
       : '🔍 Search by Student Name, QUID, or Phone...';
   }
   if (isCr) {
@@ -3072,7 +3111,7 @@ function applyAdminRoleUi() {
     if (dom.adminSortBy && (dom.adminSortBy.value === 'scoreHigh' || dom.adminSortBy.value === 'scoreLow')) {
       dom.adminSortBy.value = 'newest';
     }
-    if (typeof _adminViewMode !== 'undefined' && _adminViewMode !== 'submissions') {
+    if (typeof _adminViewMode !== 'undefined' && _adminViewMode === 'section-sender') {
       setAdminViewMode('submissions');
     }
   }
@@ -3113,6 +3152,11 @@ function handleAdminLoginSubmit(e) {
     sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
     sessionStorage.setItem(ADMIN_ROLE_KEY, 'super');
     sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
+    sessionStorage.removeItem(ADMIN_CR_SECTION_KEY);
+    if (dom.adminSectionFilter) {
+      dom.adminSectionFilter.disabled = false;
+      dom.adminSectionFilter.value = 'ALL';
+    }
     closeAdminLogin();
     applyAdminRoleUi();
     showScreen('admin');
@@ -3122,6 +3166,7 @@ function handleAdminLoginSubmit(e) {
     sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
     sessionStorage.setItem(ADMIN_ROLE_KEY, 'cr');
     sessionStorage.setItem(ADMIN_CR_NAME_KEY, crMatch.name);
+    sessionStorage.setItem(ADMIN_CR_SECTION_KEY, crMatch.section);
     closeAdminLogin();
     applyAdminRoleUi();
     showScreen('admin');
@@ -3140,6 +3185,11 @@ function logoutAdmin() {
   sessionStorage.removeItem(ADMIN_AUTH_KEY);
   sessionStorage.removeItem(ADMIN_ROLE_KEY);
   sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
+  sessionStorage.removeItem(ADMIN_CR_SECTION_KEY);
+  if (dom.adminSectionFilter) {
+    dom.adminSectionFilter.disabled = false;
+    dom.adminSectionFilter.value = 'ALL';
+  }
   if (typeof closeAdminDetailModal === 'function') closeAdminDetailModal();
   if (typeof closeAdminWaQrModal === 'function') closeAdminWaQrModal();
   if (typeof document !== 'undefined' && document.body && document.body.classList) {
@@ -3151,16 +3201,16 @@ function logoutAdmin() {
 function changeAdminPin() {
   if (!requireSuperAdmin()) return;
   const crList = getCrAdmins();
-  const crInfo = crList.map((c, i) => `${i + 1}. ${c.name}: ${c.pin}`).join('\n');
+  const crInfo = crList.map((c, i) => `${i + 1}. ${c.name} (Sec ${c.section}): ${c.pin}`).join('\n');
   const choice = prompt(
     `🔐 Super Admin & 3 CR Admin Passwords Manager:\n` +
     `• Super Admin: (Current Saved)\n` +
     `${crInfo}\n\n` +
     `Change karne ke liye number type karein:\n` +
     `0 = Super Admin Password change karein\n` +
-    `1 = CR Admin 1 Password change karein\n` +
-    `2 = CR Admin 2 Password change karein\n` +
-    `3 = CR Admin 3 Password change karein`,
+    `1 = ${crList[0].name} (Sec ${crList[0].section}) Password change karein\n` +
+    `2 = ${crList[1].name} (Sec ${crList[1].section}) Password change karein\n` +
+    `3 = ${crList[2].name} (Sec ${crList[2].section}) Password change karein`,
     '0'
   );
   if (choice === null) return;
@@ -3181,7 +3231,7 @@ function changeAdminPin() {
     alert('✅ Super Admin Password update ho gaya!');
   } else if (pick === '1' || pick === '2' || pick === '3') {
     const idx = Number(pick) - 1;
-    const newCrPin = prompt(`Naya Password enter karein for ${crList[idx].name} (min 4 characters):`, crList[idx].pin);
+    const newCrPin = prompt(`Naya Password enter karein for ${crList[idx].name} — Sec ${crList[idx].section} (min 4 characters):`, crList[idx].pin);
     if (!newCrPin || newCrPin.trim().length < 4) {
       alert('❌ Password kam se kam 4 characters ka hona chahiye!');
       return;
@@ -3193,7 +3243,7 @@ function changeAdminPin() {
     }
     crList[idx].pin = cleanPin;
     localStorage.setItem(CR_ADMINS_KEY, JSON.stringify(crList));
-    alert(`✅ ${crList[idx].name} ka Password update ho gaya: ${cleanPin}`);
+    alert(`✅ ${crList[idx].name} (Sec ${crList[idx].section}) ka Password update ho gaya: ${cleanPin}`);
   } else {
     alert('ℹ️ Koi password change nahi kiya gaya.');
   }
@@ -3402,11 +3452,21 @@ function setAdminViewMode(mode) {
   if (mode === 'section-sender' && !isSuperAdmin()) {
     mode = 'submissions';
   }
-  _adminViewMode = mode === 'section-sender' ? 'section-sender' : 'submissions';
+  if (mode === 'section-sender') _adminViewMode = 'section-sender';
+  else if (mode === 'pending-tracker') _adminViewMode = 'pending-tracker';
+  else _adminViewMode = 'submissions';
+
   const isSender = _adminViewMode === 'section-sender';
+  const isPending = _adminViewMode === 'pending-tracker';
+  const isSub = _adminViewMode === 'submissions';
+
   if (dom.btnAdminTabSubmissions) {
-    dom.btnAdminTabSubmissions.classList.toggle('active', !isSender);
-    dom.btnAdminTabSubmissions.setAttribute('aria-selected', !isSender ? 'true' : 'false');
+    dom.btnAdminTabSubmissions.classList.toggle('active', isSub);
+    dom.btnAdminTabSubmissions.setAttribute('aria-selected', isSub ? 'true' : 'false');
+  }
+  if (dom.btnAdminTabPendingTracker) {
+    dom.btnAdminTabPendingTracker.classList.toggle('active', isPending);
+    dom.btnAdminTabPendingTracker.setAttribute('aria-selected', isPending ? 'true' : 'false');
   }
   if (dom.btnAdminTabSectionSender) {
     dom.btnAdminTabSectionSender.classList.toggle('active', isSender);
@@ -3415,11 +3475,111 @@ function setAdminViewMode(mode) {
   if (dom.adminSectionSenderPanel) {
     dom.adminSectionSenderPanel.style.display = isSender ? 'block' : 'none';
   }
+  if (dom.adminPendingTrackerPanel) {
+    dom.adminPendingTrackerPanel.style.display = isPending ? 'block' : 'none';
+  }
   if (dom.adminAllSubmissionsWrap) {
-    dom.adminAllSubmissionsWrap.style.display = isSender ? 'none' : 'block';
+    dom.adminAllSubmissionsWrap.style.display = isSub ? 'block' : 'none';
   }
   if (isSender) {
     renderAdminSectionSender();
+  } else if (isPending) {
+    renderAdminPendingTracker();
+  }
+}
+
+function getScopedAdminSubmissions() {
+  const all = getStoredSubmissions();
+  const allowedSec = getAdminAllowedSection();
+  if (allowedSec && allowedSec !== 'ALL') {
+    return all.filter(item => String(item.section || '').trim().toUpperCase() === allowedSec);
+  }
+  return all;
+}
+
+function renderAdminPendingTracker() {
+  const scoped = getScopedAdminSubmissions();
+  const { sections, uniqueStudents } = getUniqueStudentsGroupedBySection(scoped);
+
+  let studentsWithPending = 0;
+  uniqueStudents.forEach(st => {
+    const subjSummaries = computePendingUnitsForStudent(st.records);
+    st.pendingSummaries = subjSummaries;
+    st.hasPendingUnits = subjSummaries.some(ps => ps.pendingUnits.length > 0);
+    if (st.hasPendingUnits) studentsWithPending++;
+  });
+  if (dom.adminTabPendingCount) dom.adminTabPendingCount.textContent = studentsWithPending;
+
+  if (!dom.adminPendingTrackerBody) return;
+  const statusFilter = dom.adminPendingStatusFilter ? dom.adminPendingStatusFilter.value : 'ALL';
+  const q = dom.adminPendingSearch ? dom.adminPendingSearch.value.trim().toLowerCase() : '';
+  const sectionKeys = Object.keys(sections).sort();
+
+  const groupsHtml = [];
+  sectionKeys.forEach(sec => {
+    const filtered = sections[sec].filter(st => {
+      if (statusFilter === 'PENDING' && !st.hasPendingUnits) return false;
+      if (statusFilter === 'DONE' && st.hasPendingUnits) return false;
+      if (!q) return true;
+      return (st.name || '').toLowerCase().includes(q)
+        || String(st.quid || '').toLowerCase().includes(q)
+        || st.records.some(r => String(r.subject || r.subjectFull || '').toLowerCase().includes(q));
+    });
+    if (!filtered.length) return;
+
+    const rowsHtml = filtered.map((st, idx) => {
+      const summaries = st.pendingSummaries || [];
+      const subjHtml = summaries.map(ps => {
+        const doneText = ps.completedUnits.length ? ps.completedUnits.map(u => u.roman).join(', ') : 'None';
+        const pendText = ps.pendingUnits.length ? ps.pendingUnits.map(u => `${u.roman}`).join(', ') : 'All 5 Done';
+        return `
+          <div style="margin-bottom:4px; font-size:0.78rem; line-height:1.4;">
+            <strong>${escapeHtml(ps.subjectCode)} — ${escapeHtml(ps.subjectTitle)}:</strong>
+            <span style="color:#047857; font-weight:700;">✅ ${escapeHtml(doneText)}</span> |
+            <span style="color:${ps.pendingUnits.length ? '#b45309' : '#047857'}; font-weight:700;">${ps.pendingUnits.length ? '⏳ Pending: ' + escapeHtml(pendText) : '✅ All 5 Units Done'}</span>
+          </div>
+        `;
+      }).join('') || '<span style="color:var(--clr-text-muted); font-size:0.8rem;">No subject code recorded</span>';
+
+      return `
+        <tr>
+          <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
+          <td><strong>${escapeHtml(st.name)}</strong>${st.nickname ? `<div class="admin-nickname-badge">${escapeHtml(st.avatar || '\u{1f60e}')} ${escapeHtml(st.nickname)}</div>` : ''}</td>
+          <td><span class="quid-tag">${escapeHtml(st.quid || 'N/A')}</span></td>
+          <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(sec)}">Section ${escapeHtml(sec)}</span></td>
+          <td>${subjHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    groupsHtml.push(`
+      <div class="section-sender-group-card">
+        <div class="section-sender-group-head">
+          <span>📂 Section ${escapeHtml(sec)} — Unit-Wise Pending Status</span>
+          <span class="section-sender-group-badge">${filtered.length} ${filtered.length === 1 ? 'Student' : 'Students'}</span>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-spreadsheet">
+            <thead>
+              <tr>
+                <th style="width:45px; text-align:center;">#</th>
+                <th>Student Name</th>
+                <th>Quiz ID (QUID)</th>
+                <th style="text-align:center;">Section</th>
+                <th>Completed &amp; Pending Units (Unit-Wise)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `);
+  });
+
+  if (!groupsHtml.length) {
+    dom.adminPendingTrackerBody.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--clr-text-muted); font-weight:600;">Is section/filter mein koi student submission nahi mila.</div>`;
+  } else {
+    dom.adminPendingTrackerBody.innerHTML = groupsHtml.join('');
   }
 }
 
@@ -3650,7 +3810,8 @@ function updateAdminDetailWaButton(record) {
 function renderAdminDashboard() {
   if (!dom.adminTableBody) return;
   const isCrMode = isAdminAuthenticated() && !isSuperAdmin();
-  const submissions = getStoredSubmissions();
+  const allowedSection = getAdminAllowedSection();
+  const submissions = getScopedAdminSubmissions();
   let filtered = [...submissions];
 
   // Search filter (CR Admin searches Name, QUID, Subject only — no phone)
@@ -3664,8 +3825,10 @@ function renderAdminDashboard() {
     );
   }
 
-  // Section filter
-  const sec = dom.adminSectionFilter ? dom.adminSectionFilter.value : 'ALL';
+  // Section filter (Locked to CR's assigned section in CR mode)
+  const sec = isCrMode
+    ? allowedSection
+    : (dom.adminSectionFilter ? dom.adminSectionFilter.value : 'ALL');
   if (sec !== 'ALL') {
     filtered = filtered.filter(item => (item.section || '').toUpperCase() === sec);
   }
@@ -3698,6 +3861,7 @@ function renderAdminDashboard() {
     : { totalUnique: 0 };
   if (dom.adminStatTotal) dom.adminStatTotal.textContent = total;
   if (dom.crStatUniqueStudents) dom.crStatUniqueStudents.textContent = groupedStats.totalUnique || 0;
+  if (dom.adminTabAllCount) dom.adminTabAllCount.textContent = total;
   if (total === 0) {
     if (dom.adminStatPassed) dom.adminStatPassed.textContent = '0';
     if (dom.adminStatPassRate) dom.adminStatPassRate.textContent = 'Pass Rate: 0%';
@@ -3705,7 +3869,7 @@ function renderAdminDashboard() {
     if (dom.adminStatFailRate) dom.adminStatFailRate.textContent = 'Fail Rate: 0%';
     if (dom.adminStatAvgScore) dom.adminStatAvgScore.textContent = '0%';
     if (dom.adminStatSectionCounts) dom.adminStatSectionCounts.textContent = 'None';
-    if (dom.crStatSectionCounts) dom.crStatSectionCounts.textContent = 'None';
+    if (dom.crStatSectionCounts) dom.crStatSectionCounts.textContent = isCrMode ? `Sec ${allowedSection}: 0` : 'None';
   } else {
     const passedCount = submissions.filter(s => s.status === 'PASSED').length;
     const failedCount = total - passedCount;
@@ -3725,26 +3889,43 @@ function renderAdminDashboard() {
     if (dom.adminStatFailRate) dom.adminStatFailRate.textContent = `Fail Rate: ${100 - passRate}%`;
     if (dom.adminStatAvgScore) dom.adminStatAvgScore.textContent = avgScore + '%';
     if (dom.adminStatSectionCounts) dom.adminStatSectionCounts.textContent = secSummary;
-    if (dom.crStatSectionCounts) dom.crStatSectionCounts.textContent = secSummary;
+    if (dom.crStatSectionCounts) dom.crStatSectionCounts.textContent = secSummary || `Sec ${allowedSection}: ${total}`;
   }
 
   // Render Table
   dom.adminTableBody.innerHTML = '';
   if (filtered.length === 0) {
     if (dom.adminEmptyNotice) dom.adminEmptyNotice.style.display = 'block';
-    if (dom.adminRecordCountNotice) dom.adminRecordCountNotice.textContent = 'Showing 0 records';
-    if (typeof renderAdminSectionSender === 'function') renderAdminSectionSender();
+    if (dom.adminRecordCountNotice) dom.adminRecordCountNotice.textContent = isCrMode
+      ? `Section ${allowedSection}: 0 attempts`
+      : 'Showing 0 records';
+    if (typeof renderAdminSectionSender === 'function' && !isCrMode) renderAdminSectionSender();
+    if (typeof renderAdminPendingTracker === 'function') renderAdminPendingTracker();
     return;
   }
 
   if (dom.adminEmptyNotice) dom.adminEmptyNotice.style.display = 'none';
   if (dom.adminRecordCountNotice) dom.adminRecordCountNotice.textContent = isCrMode
-    ? `Showing ${filtered.length} of ${submissions.length} student attempts`
+    ? `Section ${allowedSection}: ${filtered.length} of ${submissions.length} student attempts`
     : `Showing ${filtered.length} of ${submissions.length} records`;
 
   filtered.forEach((row, idx) => {
     const tr = document.createElement('tr');
     if (isCrMode) {
+      const normQuid = String(row.quid || '').trim().toLowerCase();
+      const sameStudentSubs = normQuid && normQuid !== 'n/a'
+        ? submissions.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid)
+        : [row];
+      const rawSubj = String(row.subject || row.subjectFull || '').trim();
+      const cm = String(row.subjectCode || ((rawSubj.match(/\b([A-Z]{2,4}\d{4,6})\b/i) || [])[1] || '')).trim().toUpperCase();
+      const pendSummaries = cm ? computePendingUnitsForStudent(sameStudentSubs, cm) : [];
+      let pendHtml = '<span style="color:var(--clr-text-muted); font-size:0.78rem;">—</span>';
+      if (pendSummaries.length > 0) {
+        const ps = pendSummaries[0];
+        pendHtml = ps.pendingUnits.length > 0
+          ? `<span style="color:#b45309; font-weight:700; font-size:0.78rem;">⏳ Pending (${ps.pendingUnits.length}): ${escapeHtml(ps.pendingUnits.map(u => u.roman).join(', '))}</span>`
+          : `<span style="color:#047857; font-weight:700; font-size:0.78rem;">✅ All 5 Done</span>`;
+      }
       tr.innerHTML = `
         <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
         <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timestamp || '—')}</td>
@@ -3753,6 +3934,7 @@ function renderAdminDashboard() {
         <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
         <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
         <td style="text-align:center;"><span class="status-chip chip-pass">✅ Attempted</span></td>
+        <td>${pendHtml}</td>
         <td style="font-size:0.82rem; color:var(--clr-text-muted);">${escapeHtml(row.timeTaken || '—')}</td>
       `;
     } else {
@@ -3807,6 +3989,7 @@ function renderAdminDashboard() {
     dom.adminTableBody.appendChild(tr);
   });
   if (typeof renderAdminSectionSender === 'function' && !isCrMode) renderAdminSectionSender();
+  if (typeof renderAdminPendingTracker === 'function') renderAdminPendingTracker();
 }
 
 let _activeAdminInspectRecord = null;
