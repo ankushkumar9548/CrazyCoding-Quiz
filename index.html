@@ -496,7 +496,7 @@
         <aside class="admin-sidebar" aria-label="Professor Admin Controls">
           <div class="admin-sidebar-profile">
             <div class="admin-avatar-wrap">
-              <img src="profile.png" alt="Mr. Ankush" class="admin-avatar-img" />
+              <img id="adminSidebarAvatarImg" src="profile.png" alt="Mr. Ankush" class="admin-avatar-img" />
             </div>
             <div class="admin-title-text">
               <h2>
@@ -522,6 +522,7 @@
             <button id="btnAdminPrintSheet" class="btn btn-outline super-admin-only" title="Print this Spreadsheet">🖨️ Print</button>
 
             <div class="admin-sidebar-group-label">Portal &amp; Access</div>
+            <button id="btnCrEditProfile" class="btn btn-outline cr-admin-only" style="border-color:#2563eb; color:#2563eb; font-weight:700;" title="Apna Name aur Photo update karein">✏️ Edit My Profile</button>
             <button id="btnAdminOpenGitHubModal" class="btn btn-outline super-admin-only" style="border-color:#16a34a; color:#16a34a; font-weight:700;" title="Save & Push all student data directly to GitHub repository">🐙 GitHub Sync</button>
             <button id="btnAdminOpenSyncModal" class="btn btn-outline super-admin-only" title="Google Sheets Online Cloud Sync">🌐 Cloud Sync</button>
             <button id="btnAdminAddDemo" class="btn btn-outline super-admin-only" title="Add Demo Student Row for Preview">➕ Demo</button>
@@ -772,6 +773,37 @@
       <div style="margin-top:1rem; font-size:0.78rem; color:var(--clr-text-muted);">
         🔐 Authorized Faculty Only — Prof. Ankush (CSE)
       </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       CR ADMIN PROFILE EDIT MODAL (NAME & PHOTO)
+  ════════════════════════════════════════════════ -->
+  <div id="crProfileModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crProfileModalTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #1e3a8a, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="crProfileModalTitle" style="font-size:1.05rem; font-weight:800; margin:0;">✏️ Edit My CR Admin Profile</h3>
+        <button id="btnCloseCrProfileModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <form id="crProfileForm" class="modal-body" style="padding:1.2rem; display:flex; flex-direction:column; gap:0.9rem;">
+        <div style="display:flex; align-items:center; gap:0.9rem;">
+          <img id="crProfilePreviewImg" src="profile.png" alt="CR Photo" style="width:68px; height:68px; border-radius:14px; object-fit:cover; border:2px solid var(--clr-primary); background:#f8fafc;" />
+          <div style="flex:1;">
+            <label for="crProfilePhotoFileInput" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:5px;">📷 Upload Profile Photo</label>
+            <input type="file" id="crProfilePhotoFileInput" accept="image/*" style="font-size:0.78rem; width:100%;" />
+            <button type="button" id="btnCrRemovePhoto" class="btn btn-sm btn-outline" style="margin-top:6px; font-size:0.74rem; padding:0.25rem 0.6rem;">Reset Default Photo</button>
+          </div>
+        </div>
+        <div>
+          <label for="crProfileNameInput" style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:5px;">👤 Your Full Name</label>
+          <input type="text" id="crProfileNameInput" class="admin-search-input" style="width:100%;" placeholder="Apna naam likhein..." maxlength="50" required />
+        </div>
+        <div id="crProfileMetaNote" style="font-size:0.78rem; color:var(--clr-text-muted); font-weight:600;">Section Locked</div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; border-top:1px solid var(--clr-border); padding-top:0.85rem;">
+          <button type="button" id="btnCloseCrProfileBottom" class="btn btn-outline btn-sm">Cancel</button>
+          <button type="submit" id="btnSaveCrProfile" class="btn btn-primary btn-sm">💾 Save Profile</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1151,6 +1183,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261225"></script>
+  <script src="script.js?v=20261226"></script>
 </body>
 </html>

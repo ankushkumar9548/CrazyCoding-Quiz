@@ -276,8 +276,19 @@ function cacheDom() {
     btnAdminLoginCancel:document.getElementById('btnAdminLoginCancel'),
 
     btnAdminGoStudent: document.getElementById('btnAdminGoStudent'),
+    adminSidebarAvatarImg: document.getElementById('adminSidebarAvatarImg'),
     adminRoleBadge:    document.getElementById('adminRoleBadge'),
     adminSidebarSubInfo: document.getElementById('adminSidebarSubInfo'),
+    btnCrEditProfile:  document.getElementById('btnCrEditProfile'),
+    crProfileModal:    document.getElementById('crProfileModal'),
+    btnCloseCrProfileModal: document.getElementById('btnCloseCrProfileModal'),
+    btnCloseCrProfileBottom: document.getElementById('btnCloseCrProfileBottom'),
+    crProfileForm:     document.getElementById('crProfileForm'),
+    crProfilePreviewImg: document.getElementById('crProfilePreviewImg'),
+    crProfilePhotoFileInput: document.getElementById('crProfilePhotoFileInput'),
+    btnCrRemovePhoto:  document.getElementById('btnCrRemovePhoto'),
+    crProfileNameInput: document.getElementById('crProfileNameInput'),
+    crProfileMetaNote: document.getElementById('crProfileMetaNote'),
     btnAdminRefreshServer: document.getElementById('btnAdminRefreshServer'),
     btnAdminWaConnect:     document.getElementById('btnAdminWaConnect'),
     btnAdminOpenSectionSender: document.getElementById('btnAdminOpenSectionSender'),
@@ -2676,6 +2687,23 @@ function wireEvents() {
     });
   }
   if (dom.btnAdminLogout) dom.btnAdminLogout.addEventListener('click', logoutAdmin);
+  if (dom.btnCrEditProfile) dom.btnCrEditProfile.addEventListener('click', openCrProfileModal);
+  if (dom.btnCloseCrProfileModal) dom.btnCloseCrProfileModal.addEventListener('click', closeCrProfileModal);
+  if (dom.btnCloseCrProfileBottom) dom.btnCloseCrProfileBottom.addEventListener('click', closeCrProfileModal);
+  if (dom.crProfileModal) {
+    dom.crProfileModal.addEventListener('click', e => {
+      if (e.target === dom.crProfileModal) closeCrProfileModal();
+    });
+  }
+  if (dom.crProfilePhotoFileInput) dom.crProfilePhotoFileInput.addEventListener('change', handleCrPhotoUpload);
+  if (dom.btnCrRemovePhoto) {
+    dom.btnCrRemovePhoto.addEventListener('click', () => {
+      _pendingCrPhotoDataUrl = '';
+      if (dom.crProfilePreviewImg) dom.crProfilePreviewImg.src = 'profile.png';
+      if (dom.crProfilePhotoFileInput) dom.crProfilePhotoFileInput.value = '';
+    });
+  }
+  if (dom.crProfileForm) dom.crProfileForm.addEventListener('submit', handleCrProfileSave);
   if (dom.btnAdminChangePin) dom.btnAdminChangePin.addEventListener('click', changeAdminPin);
   if (dom.btnAdminExportCSV) dom.btnAdminExportCSV.addEventListener('click', exportAdminCSV);
   if (dom.btnAdminExportJSON) dom.btnAdminExportJSON.addEventListener('click', exportAdminJSON);
@@ -3012,15 +3040,17 @@ async function triggerGitHubApiPush() {
 const ADMIN_PIN_KEY = 'crazycoding_admin_pin_v2';
 const ADMIN_AUTH_KEY = 'crazycoding_admin_auth';
 const ADMIN_ROLE_KEY = 'crazycoding_admin_role_v1';
+const ADMIN_CR_ID_KEY = 'crazycoding_admin_cr_id_v1';
 const ADMIN_CR_NAME_KEY = 'crazycoding_admin_cr_name_v1';
 const ADMIN_CR_SECTION_KEY = 'crazycoding_admin_cr_section_v1';
 const CR_ADMINS_KEY = 'crazycoding_cr_admins_v2';
 const DEFAULT_ADMIN_PIN = 'Ankush@123';
 const DEFAULT_CR_ADMINS = [
-  { id: 'cr1', name: 'Anshika Katariya', section: 'I', roleLabel: 'Student • CR Admin (Section I)', pin: 'CR1@123' },
-  { id: 'cr2', name: 'Mr. Aryan Katariya', section: 'J', roleLabel: 'Student • CR Admin (Section J)', pin: 'CR2@123' },
-  { id: 'cr3', name: 'Mr. Samarag', section: 'L', roleLabel: 'Student • CR Admin (Section L)', pin: 'CR3@123' }
+  { id: 'cr1', name: 'Anshika Katariya', section: 'I', roleLabel: 'Student • CR Admin (Section I)', pin: 'CR1@123', photo: '' },
+  { id: 'cr2', name: 'Mr. Aryan Katariya', section: 'J', roleLabel: 'Student • CR Admin (Section J)', pin: 'CR2@123', photo: '' },
+  { id: 'cr3', name: 'Mr. Samarag', section: 'L', roleLabel: 'Student • CR Admin (Section L)', pin: 'CR3@123', photo: '' }
 ];
+let _pendingCrPhotoDataUrl = null;
 
 function getAdminPin() {
   return localStorage.getItem(ADMIN_PIN_KEY) || DEFAULT_ADMIN_PIN;
@@ -3037,12 +3067,112 @@ function getCrAdmins() {
           name: String(c.name || DEFAULT_CR_ADMINS[idx].name).trim(),
           section: String(c.section || DEFAULT_CR_ADMINS[idx].section).trim().toUpperCase(),
           roleLabel: String(c.roleLabel || DEFAULT_CR_ADMINS[idx].roleLabel).trim(),
-          pin: String(c.pin || DEFAULT_CR_ADMINS[idx].pin).trim()
+          pin: String(c.pin || DEFAULT_CR_ADMINS[idx].pin).trim(),
+          photo: String(c.photo || '').trim()
         }));
       }
     }
   } catch (e) {}
   return DEFAULT_CR_ADMINS.map(c => Object.assign({}, c));
+}
+
+function getActiveCrRecord() {
+  if (!isAdminAuthenticated() || getAdminRole() !== 'cr') return null;
+  const crId = sessionStorage.getItem(ADMIN_CR_ID_KEY) || '';
+  const crSec = getAdminAllowedSection();
+  const list = getCrAdmins();
+  return list.find(c => (crId && c.id === crId) || c.section === crSec) || null;
+}
+
+function openCrProfileModal() {
+  if (!isAdminAuthenticated() || getAdminRole() !== 'cr') {
+    alert('ℹ️ Yeh option CR Admin ke apna Name aur Photo edit karne ke liye hai.');
+    return;
+  }
+  const cr = getActiveCrRecord();
+  if (!cr) return;
+  _pendingCrPhotoDataUrl = cr.photo || '';
+  if (dom.crProfileNameInput) dom.crProfileNameInput.value = cr.name || '';
+  if (dom.crProfilePreviewImg) dom.crProfilePreviewImg.src = cr.photo || 'profile.png';
+  if (dom.crProfilePhotoFileInput) dom.crProfilePhotoFileInput.value = '';
+  if (dom.crProfileMetaNote) {
+    dom.crProfileMetaNote.textContent = `🔒 Assigned Section: Section ${cr.section} (Read-Only Attempt & Pending Tracker)`;
+  }
+  if (dom.crProfileModal) dom.crProfileModal.classList.add('active', 'open');
+}
+
+function closeCrProfileModal() {
+  if (dom.crProfileModal) dom.crProfileModal.classList.remove('active', 'open');
+}
+
+function handleCrPhotoUpload(e) {
+  const file = e && e.target && e.target.files ? e.target.files[0] : null;
+  if (!file || typeof FileReader === 'undefined') return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const rawDataUrl = String((ev && ev.target && ev.target.result) || '');
+    if (!rawDataUrl) return;
+    if (typeof Image !== 'function' || typeof document === 'undefined' || !document.createElement) {
+      _pendingCrPhotoDataUrl = rawDataUrl;
+      if (dom.crProfilePreviewImg) dom.crProfilePreviewImg.src = rawDataUrl;
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 240;
+        const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((img.width || maxDim) * scale));
+        canvas.height = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const ctx2d = canvas.getContext && canvas.getContext('2d');
+        if (ctx2d) {
+          ctx2d.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          _pendingCrPhotoDataUrl = compressed || rawDataUrl;
+        } else {
+          _pendingCrPhotoDataUrl = rawDataUrl;
+        }
+      } catch (err) {
+        _pendingCrPhotoDataUrl = rawDataUrl;
+      }
+      if (dom.crProfilePreviewImg) dom.crProfilePreviewImg.src = _pendingCrPhotoDataUrl || 'profile.png';
+    };
+    img.onerror = () => {
+      _pendingCrPhotoDataUrl = rawDataUrl;
+      if (dom.crProfilePreviewImg) dom.crProfilePreviewImg.src = rawDataUrl;
+    };
+    img.src = rawDataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleCrProfileSave(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!isAdminAuthenticated() || getAdminRole() !== 'cr') return;
+  const cr = getActiveCrRecord();
+  if (!cr) return;
+  const newName = dom.crProfileNameInput ? dom.crProfileNameInput.value.trim() : '';
+  if (!newName) {
+    alert('⚠️ Please apna Name enter karein!');
+    return;
+  }
+  const list = getCrAdmins();
+  const idx = list.findIndex(c => c.id === cr.id);
+  if (idx === -1) return;
+  list[idx].name = newName;
+  if (_pendingCrPhotoDataUrl !== null) {
+    list[idx].photo = _pendingCrPhotoDataUrl;
+  }
+  try {
+    localStorage.setItem(CR_ADMINS_KEY, JSON.stringify(list));
+  } catch (err) {
+    alert('⚠️ Photo file size bahut bada hai! Chhoti image select karein.');
+    return;
+  }
+  sessionStorage.setItem(ADMIN_CR_NAME_KEY, newName);
+  closeCrProfileModal();
+  applyAdminRoleUi();
 }
 
 function getAdminRole() {
@@ -3072,8 +3202,14 @@ function applyAdminRoleUi() {
     if (isCr) document.body.classList.add('admin-role-cr');
     else document.body.classList.remove('admin-role-cr');
   }
-  const crName = sessionStorage.getItem(ADMIN_CR_NAME_KEY) || 'CR Admin';
-  const crSection = getAdminAllowedSection();
+  const activeCr = isCr ? getActiveCrRecord() : null;
+  const crName = (activeCr && activeCr.name) || sessionStorage.getItem(ADMIN_CR_NAME_KEY) || 'CR Admin';
+  const crSection = (activeCr && activeCr.section) || getAdminAllowedSection();
+  const crPhoto = (activeCr && activeCr.photo) ? activeCr.photo : '';
+  if (dom.adminSidebarAvatarImg) {
+    dom.adminSidebarAvatarImg.src = isCr ? (crPhoto || 'profile.png') : 'profile.png';
+    dom.adminSidebarAvatarImg.alt = isCr ? crName : 'Mr. Ankush';
+  }
   if (dom.adminRoleBadge) {
     if (isCr) {
       dom.adminRoleBadge.textContent = `👁️ Sec ${crSection} • CR Admin`;
@@ -3151,6 +3287,7 @@ function handleAdminLoginSubmit(e) {
   if (entered === superPin) {
     sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
     sessionStorage.setItem(ADMIN_ROLE_KEY, 'super');
+    sessionStorage.removeItem(ADMIN_CR_ID_KEY);
     sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
     sessionStorage.removeItem(ADMIN_CR_SECTION_KEY);
     if (dom.adminSectionFilter) {
@@ -3165,6 +3302,7 @@ function handleAdminLoginSubmit(e) {
   } else if (crMatch) {
     sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
     sessionStorage.setItem(ADMIN_ROLE_KEY, 'cr');
+    sessionStorage.setItem(ADMIN_CR_ID_KEY, crMatch.id);
     sessionStorage.setItem(ADMIN_CR_NAME_KEY, crMatch.name);
     sessionStorage.setItem(ADMIN_CR_SECTION_KEY, crMatch.section);
     closeAdminLogin();
@@ -3184,12 +3322,14 @@ function handleAdminLoginSubmit(e) {
 function logoutAdmin() {
   sessionStorage.removeItem(ADMIN_AUTH_KEY);
   sessionStorage.removeItem(ADMIN_ROLE_KEY);
+  sessionStorage.removeItem(ADMIN_CR_ID_KEY);
   sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
   sessionStorage.removeItem(ADMIN_CR_SECTION_KEY);
   if (dom.adminSectionFilter) {
     dom.adminSectionFilter.disabled = false;
     dom.adminSectionFilter.value = 'ALL';
   }
+  if (typeof closeCrProfileModal === 'function') closeCrProfileModal();
   if (typeof closeAdminDetailModal === 'function') closeAdminDetailModal();
   if (typeof closeAdminWaQrModal === 'function') closeAdminWaQrModal();
   if (typeof document !== 'undefined' && document.body && document.body.classList) {
