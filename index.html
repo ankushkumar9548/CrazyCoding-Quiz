@@ -568,14 +568,36 @@
           </div>
         </div>
 
-        <!-- Separate Top View Switcher: All Quiz Submissions vs Section-Wise Unique Student PDF Sender -->
+        <!-- Separate Top View Switcher: All Submissions | Pending Units Tracker | Section-Wise Sender -->
         <div class="admin-view-mode-bar" role="tablist" aria-label="Admin Dashboard View Mode">
           <button type="button" id="btnAdminTabSubmissions" class="admin-view-tab active" role="tab" aria-selected="true">
-            📋 All Quiz Submissions (<span id="adminTabAllCount">0</span>)
+            📋 Submissions (<span id="adminTabAllCount">0</span>)
+          </button>
+          <button type="button" id="btnAdminTabPendingTracker" class="admin-view-tab" role="tab" aria-selected="false">
+            📌 Pending Units Tracker (<span id="adminTabPendingCount">0</span>)
           </button>
           <button type="button" id="btnAdminTabSectionSender" class="admin-view-tab admin-view-tab-wa super-admin-only" role="tab" aria-selected="false">
             📲 Send Results — Section-Wise Unique Students (<span id="adminTabUniqueCount">0</span>)
           </button>
+        </div>
+
+        <!-- Dedicated Student-Wise & Unit-Wise Pending Quizzes Tracker (Super Admin + CR Admin Section-Locked) -->
+        <div id="adminPendingTrackerPanel" class="admin-section-sender-panel" style="display:none;">
+          <div class="section-sender-header">
+            <div>
+              <h3 class="section-sender-title">📌 Student-Wise &amp; Unit-Wise Pending Quizzes</h3>
+              <p id="adminPendingTrackerSub" class="section-sender-sub">Har student ki subject-wise completed aur pending units list (no duplicate student names).</p>
+            </div>
+            <div class="section-sender-search-wrap">
+              <select id="adminPendingStatusFilter" class="admin-select" title="Filter by pending status">
+                <option value="ALL">All Students</option>
+                <option value="PENDING">⏳ Pending Units Remaining</option>
+                <option value="DONE">✅ All 5 Units Completed</option>
+              </select>
+              <input type="text" id="adminPendingSearch" class="admin-search-input" placeholder="🔍 Filter student name, QUID, subject..." />
+            </div>
+          </div>
+          <div id="adminPendingTrackerBody" class="section-sender-groups"></div>
         </div>
 
         <!-- Dedicated Top Section-Wise Unique Student PDF Sender (Zero Duplicate Names) -->
@@ -656,6 +678,7 @@
                   <th class="super-admin-only">Percentage</th>
                   <th class="super-admin-only" style="text-align:center;">Status</th>
                   <th class="cr-admin-only" style="text-align:center;">Attempt Status</th>
+                  <th class="cr-admin-only">Pending Units (Unit-Wise)</th>
                   <th>Time Taken</th>
                   <th class="super-admin-only" style="text-align:center;">🛡️ Switches</th>
                   <th class="super-admin-only" style="text-align:center;">Action</th>
@@ -674,7 +697,7 @@
             <p style="color:var(--clr-text-muted); margin-bottom:1rem; font-size:0.9rem;">
               Students will take their 50-question quiz and their results will immediately appear in this live table.
             </p>
-            <button id="btnAdminEmptyAddDemo" class="btn btn-primary">➕ Add Demo Student Submission</button>
+            <button id="btnAdminEmptyAddDemo" class="btn btn-primary super-admin-only">➕ Add Demo Student Submission</button>
           </div>
         </div>
         </div>
@@ -1128,6 +1151,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261224"></script>
+  <script src="script.js?v=20261225"></script>
 </body>
 </html>
