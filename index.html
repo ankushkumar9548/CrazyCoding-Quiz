@@ -477,6 +477,8 @@
           </table>
         </div>
 
+        <div id="resultPendingUnitsBox" class="result-pending-units-card" style="display:none;"></div>
+
         <div class="result-actions" style="margin-top:1.25rem; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
           <button id="btnRetry" class="btn btn-primary">🏠 Back to Portal</button>
         </div>
@@ -488,42 +490,49 @@
          SCREEN 4 · PROFESSOR ADMIN DASHBOARD & SPREADSHEET
     ─────────────────────────────────────── -->
     <section id="screen-admin" class="screen">
-      <div class="admin-dashboard-container">
+      <div class="admin-dashboard-container admin-sidebar-layout">
         
-        <!-- Header Card with Instructor & Actions -->
-        <div class="admin-header-card">
-          <div class="admin-header-titles">
+        <!-- Left Sidebar Panel with Instructor Profile & Vertical Controls -->
+        <aside class="admin-sidebar" aria-label="Professor Admin Controls">
+          <div class="admin-sidebar-profile">
             <div class="admin-avatar-wrap">
               <img src="profile.png" alt="Mr. Ankush" class="admin-avatar-img" />
             </div>
             <div class="admin-title-text">
               <h2>
-                CrazyCoding Quiz — Professor Admin Dashboard
+                CrazyCoding Quiz
                 <span class="admin-badge-role">🔒 Professor Only</span>
               </h2>
-              <p>Evaluator: <strong>Mr. Ankush</strong> (Assistant Professor, CSE) | 📞 +91 9568326772</p>
+              <p><strong>Mr. Ankush</strong> (Asst. Prof., CSE)<br>📞 +91 9568326772</p>
             </div>
           </div>
-          
-          <div class="admin-toolbar-actions">
-            <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
-            <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
-            <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+
+          <div class="admin-toolbar-actions admin-sidebar-actions">
+            <div class="admin-sidebar-group-label">WhatsApp &amp; Results</div>
             <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
-            <button id="btnAdminExportJSON" class="btn btn-blue" title="Download all student data as JSON file">💾 Export JSON</button>
+            <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+            <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
+
+            <div class="admin-sidebar-group-label">Data &amp; Export</div>
             <button id="btnAdminExportCSV" class="btn btn-primary" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
+            <button id="btnAdminExportJSON" class="btn btn-blue" title="Download all student data as JSON file">💾 Export JSON</button>
             <button id="btnAdminViewJSON" class="btn btn-outline" title="View & Copy Raw JSON Data">📋 View JSON</button>
             <button id="btnAdminImportJSON" class="btn btn-outline" title="Upload and merge student JSON file">📤 Import JSON</button>
             <input type="file" id="adminJsonFileInput" accept=".json" style="display:none;" />
             <button id="btnAdminPrintSheet" class="btn btn-outline" title="Print this Spreadsheet">🖨️ Print</button>
+
+            <div class="admin-sidebar-group-label">Cloud &amp; Portal</div>
             <button id="btnAdminOpenGitHubModal" class="btn btn-outline" style="border-color:#16a34a; color:#16a34a; font-weight:700;" title="Save & Push all student data directly to GitHub repository">🐙 GitHub Sync</button>
             <button id="btnAdminOpenSyncModal" class="btn btn-outline" title="Google Sheets Online Cloud Sync">🌐 Cloud Sync</button>
             <button id="btnAdminAddDemo" class="btn btn-outline" title="Add Demo Student Row for Preview">➕ Demo</button>
-            <button id="btnAdminClearAll" class="btn btn-danger" title="Clear All Records">🗑️ Clear</button>
+            <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
             <button id="btnAdminChangePin" class="btn btn-outline" title="Change Admin PIN">🔑 PIN</button>
+            <button id="btnAdminClearAll" class="btn btn-danger" title="Clear All Records">🗑️ Clear</button>
             <button id="btnAdminLogout" class="btn btn-danger" title="Lock Dashboard and Return to Student View">🔒 Logout</button>
           </div>
-        </div>
+        </aside>
+
+        <div class="admin-main-content">
 
         <!-- Real-time Stats Cards -->
         <div class="admin-stats-grid">
@@ -656,6 +665,7 @@
             </p>
             <button id="btnAdminEmptyAddDemo" class="btn btn-primary">➕ Add Demo Student Submission</button>
           </div>
+        </div>
         </div>
         </div>
 
@@ -898,6 +908,8 @@
             </table>
           </div>
 
+          <div id="studentResultsPendingBox" class="transcript-pending-box" style="display:none;"></div>
+
           <div class="transcript-footer-sign">
             <div class="transcript-stamp-block">
               <div class="transcript-stamp-seal">OFFICIAL DIGITAL REPORT</div>
@@ -1105,6 +1117,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261221"></script>
+  <script src="script.js?v=20261222"></script>
 </body>
 </html>

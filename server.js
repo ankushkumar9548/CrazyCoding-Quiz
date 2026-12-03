@@ -335,6 +335,39 @@ function buildOfficialResultPdfBuffer(primary, quizzes) {
     drawText('F2', 9.5, 64, y, `AGGREGATE TOTAL (${list.length} Quizzes):`);
     drawText('F2', 9.5, 315, y, `${sumScore} / ${sumMax}`);
     drawText('F2', 9.5, 384, y, `${overallPct}%`);
+    y -= 28;
+  }
+
+  // Pending Units summary per Subject Code
+  const subjUnitMap = new Map();
+  list.forEach(qRow => {
+    const raw = `${qRow.unitLabel || ''} | ${qRow.subject || ''} | ${qRow.subjectFull || ''}`;
+    const cm = String(qRow.subjectCode || '').trim() || ((raw.match(/\b([A-Z]{2,4}\d{4,6})\b/i) || [])[1] || '').toUpperCase();
+    if (!cm) return;
+    if (!subjUnitMap.has(cm)) subjUnitMap.set(cm, new Set());
+    const set = subjUnitMap.get(cm);
+    if (/all\s*units|i\s*[-]\s*v/i.test(raw)) {
+      ['Unit I', 'Unit II', 'Unit III', 'Unit IV', 'Unit V'].forEach(u => set.add(u));
+    } else {
+      if (/\bIII\b/i.test(raw)) set.add('Unit III');
+      if (/\bIV\b/i.test(raw)) set.add('Unit IV');
+      if (/\bII\b/i.test(raw)) set.add('Unit II');
+      if (/\bV\b/i.test(raw)) set.add('Unit V');
+      if (/\bI\b/i.test(raw)) set.add('Unit I');
+    }
+  });
+  if (subjUnitMap.size > 0 && y > 110) {
+    drawText('F2', 10, 34, y, 'PENDING UNITS STATUS (TO COMPLETE):', [0.70, 0.32, 0.04]);
+    y -= 14;
+    const allUnits = ['Unit I', 'Unit II', 'Unit III', 'Unit IV', 'Unit V'];
+    [...subjUnitMap.entries()].slice(0, 4).forEach(([code, doneSet]) => {
+      if (y <= 92) return;
+      const done = allUnits.filter(u => doneSet.has(u));
+      const pend = allUnits.filter(u => !doneSet.has(u));
+      const line = `${code}: Done [${done.length ? done.join(', ') : 'None'}] | ${pend.length ? 'Pending: ' + pend.join(', ') : 'All 5 Units Completed [100%]'}`;
+      drawText('F1', 8.8, 42, y, line.slice(0, 86), pend.length ? [0.55, 0.25, 0.05] : [0.02, 0.47, 0.34]);
+      y -= 13;
+    });
   }
 
   ops.push('0.70 0.75 0.82 RG 0.8 w 34 86 m 561 86 l S');

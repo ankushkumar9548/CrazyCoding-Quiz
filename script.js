@@ -241,6 +241,8 @@ function cacheDom() {
     studentResultsSummary:       document.getElementById('studentResultsSummary'),
     studentResultsTableBody:     document.getElementById('studentResultsTableBody'),
     studentResultsTableFoot:     document.getElementById('studentResultsTableFoot'),
+    studentResultsPendingBox:    document.getElementById('studentResultsPendingBox'),
+    resultPendingUnitsBox:       document.getElementById('resultPendingUnitsBox'),
     btnPrintMyAllResults:        document.getElementById('btnPrintMyAllResults'),
     reviewList:     document.getElementById('reviewList'),
     submitModal:    document.getElementById('submitModal'),
@@ -1851,7 +1853,140 @@ function renderResult(total) {
   }
 
   if (dom.reviewList) dom.reviewList.innerHTML = '';
+  renderResultPendingUnitsBox();
   playQuizSfx('milestone');
+}
+
+function extractUnitKeysFromRecord(row) {
+  const matched = new Set();
+  if (!row) return matched;
+  const hay = [row.unitLabel || '', row.subject || '', row.subjectFull || ''].join(' | ');
+  if (/all\s*units|units?\s*\(?\s*i\s*[-–—]\s*v\s*\)?/i.test(hay)) {
+    ALL_UNIT_KEYS.forEach(k => matched.add(k));
+    return matched;
+  }
+  if (/\bIII\b/i.test(hay) || /\bUnit\s*3\b/i.test(hay)) matched.add('unit3');
+  if (/\bIV\b/i.test(hay) || /\bUnit\s*4\b/i.test(hay)) matched.add('unit4');
+  if (/\bII\b/i.test(hay) || /\bUnit\s*2\b/i.test(hay)) matched.add('unit2');
+  if (/\bV\b/i.test(hay) || /\bUnit\s*5\b/i.test(hay)) matched.add('unit5');
+  if (/\bI\b/i.test(hay) || /\bUnit\s*1\b/i.test(hay)) matched.add('unit1');
+  return matched;
+}
+
+function computePendingUnitsForStudent(records, focusSubjectCode = null) {
+  const bySubject = new Map();
+  (records || []).forEach(row => {
+    if (!row) return;
+    const rawSubj = String(row.subject || row.subjectFull || '').trim();
+    const codeMatch = rawSubj.match(/\b([A-Z]{2,4}\d{4,6})\b/i);
+    const code = String(row.subjectCode || (codeMatch ? codeMatch[1].toUpperCase() : '')).trim().toUpperCase();
+    if (!code) return;
+    if (focusSubjectCode && code !== String(focusSubjectCode).trim().toUpperCase()) return;
+
+    let entry = bySubject.get(code);
+    if (!entry) {
+      const subj = typeof getSubjectByCode === 'function' ? getSubjectByCode(code) : null;
+      entry = {
+        subjectCode: code,
+        subjectTitle: String(row.subjectTitle || (subj ? subj.title : code)).trim(),
+        semester: row.semester || (subj ? subj.semester : ''),
+        subjMeta: subj,
+        doneSet: new Set()
+      };
+      bySubject.set(code, entry);
+    }
+    extractUnitKeysFromRecord(row).forEach(uKey => entry.doneSet.add(uKey));
+  });
+
+  if (focusSubjectCode && !bySubject.has(String(focusSubjectCode).trim().toUpperCase())) {
+    const code = String(focusSubjectCode).trim().toUpperCase();
+    const subj = typeof getSubjectByCode === 'function' ? getSubjectByCode(code) : null;
+    bySubject.set(code, {
+      subjectCode: code,
+      subjectTitle: subj ? subj.title : code,
+      semester: subj ? subj.semester : '',
+      subjMeta: subj,
+      doneSet: new Set()
+    });
+  }
+
+  const summaries = [];
+  bySubject.forEach(entry => {
+    const completedUnits = [];
+    const pendingUnits = [];
+    ALL_UNIT_KEYS.forEach(uKey => {
+      const roman = UNIT_ROMAN[uKey] || uKey;
+      const uMeta = entry.subjMeta && entry.subjMeta.units && entry.subjMeta.units[uKey];
+      const title = uMeta && uMeta.title ? uMeta.title : roman;
+      const info = { key: uKey, roman, title };
+      if (entry.doneSet.has(uKey)) completedUnits.push(info);
+      else pendingUnits.push(info);
+    });
+    summaries.push({
+      subjectCode: entry.subjectCode,
+      subjectTitle: entry.subjectTitle,
+      semester: entry.semester,
+      completedUnits,
+      pendingUnits,
+      totalUnits: ALL_UNIT_KEYS.length,
+      isAllDone: pendingUnits.length === 0
+    });
+  });
+  return summaries;
+}
+
+window.startPendingUnitQuiz = function(subjectCode, unitKey) {
+  const subj = typeof getSubjectByCode === 'function' ? getSubjectByCode(subjectCode) : null;
+  showScreen('details');
+  if (subj && dom.studentSemester) {
+    dom.studentSemester.value = String(subj.semester || 1);
+    if (typeof syncSemQuickStrip === 'function') syncSemQuickStrip();
+    if (typeof populateSubjectDropdown === 'function') populateSubjectDropdown();
+  }
+  if (dom.studentSubject) {
+    dom.studentSubject.value = subjectCode;
+    if (typeof populateUnitDropdown === 'function') populateUnitDropdown();
+  }
+  if (dom.studentUnit && unitKey) {
+    dom.studentUnit.value = unitKey;
+    if (typeof updateUnitPreview === 'function') updateUnitPreview();
+  }
+};
+
+function renderResultPendingUnitsBox() {
+  if (!dom.resultPendingUnitsBox) return;
+  const meta = getSelectedSubjectMeta();
+  const normQuid = String(state.studentQuid || '').trim().toLowerCase();
+  const all = getStoredSubmissions();
+  const studentSubs = normQuid
+    ? all.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid)
+    : all.slice(0, 1);
+  const summaries = computePendingUnitsForStudent(studentSubs, meta.subjectCode);
+  if (!summaries.length) {
+    dom.resultPendingUnitsBox.style.display = 'none';
+    dom.resultPendingUnitsBox.innerHTML = '';
+    return;
+  }
+  const s = summaries[0];
+  const pillClass = s.isAllDone ? 'pending-units-count-pill all-done' : 'pending-units-count-pill';
+  const pillText = s.isAllDone
+    ? `✅ All ${s.totalUnits} Units Completed!`
+    : `⏳ ${s.pendingUnits.length} Unit${s.pendingUnits.length === 1 ? '' : 's'} Pending (${s.completedUnits.length}/${s.totalUnits} Done)`;
+
+  const doneChips = s.completedUnits.map(u => `<span class="done-unit-chip">✅ ${escapeHtml(u.roman)}: ${escapeHtml(u.title)}</span>`).join('');
+  const pendingChips = s.pendingUnits.map(u => `<button type="button" class="pending-unit-chip" title="Click karke yeh pending unit abhi attempt karein" onclick="startPendingUnitQuiz('${escapeHtml(s.subjectCode)}','${escapeHtml(u.key)}')">⏳ ${escapeHtml(u.roman)}: ${escapeHtml(u.title)} →</button>`).join('');
+
+  dom.resultPendingUnitsBox.innerHTML = `
+    <div class="pending-units-head">
+      <div class="pending-units-title">📌 Pending Units — ${escapeHtml(s.subjectCode)} (${escapeHtml(s.subjectTitle)})</div>
+      <span class="${pillClass}">${pillText}</span>
+    </div>
+    <div class="pending-units-chips">
+      ${doneChips}
+      ${pendingChips}
+    </div>
+  `;
+  dom.resultPendingUnitsBox.style.display = 'block';
 }
 
 /** Confetti celebration effect (Pure CSS & JS) */
@@ -3709,6 +3844,29 @@ function renderStudentAllResultsReport(records, quid, _unusedPhone, sheetReadDis
       </tr>
     `;
   }
+  if (dom.studentResultsPendingBox) {
+    const pendingSummaries = computePendingUnitsForStudent(records);
+    if (pendingSummaries.length > 0) {
+      dom.studentResultsPendingBox.innerHTML = `
+        <div class="transcript-pending-title">📌 Subject-Wise Completed &amp; Pending Units Summary</div>
+        <div class="transcript-pending-list">
+          ${pendingSummaries.map(ps => {
+            const doneList = ps.completedUnits.length ? ps.completedUnits.map(u => u.roman).join(', ') : 'None';
+            const pendList = ps.pendingUnits.length ? ps.pendingUnits.map(u => `${u.roman} (${u.title})`).join(', ') : 'All 5 Units Completed ✅';
+            return `<div class="transcript-pending-row">
+              <strong>${escapeHtml(ps.subjectCode)} — ${escapeHtml(ps.subjectTitle)}:</strong>
+              <span style="color:#047857; font-weight:700;">✅ Completed: ${escapeHtml(doneList)}</span> |
+              <span style="color:${ps.pendingUnits.length ? '#b45309' : '#047857'}; font-weight:700;">${ps.pendingUnits.length ? '⏳ Pending to Complete: ' : ''}${escapeHtml(pendList)}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+      dom.studentResultsPendingBox.style.display = 'block';
+    } else {
+      dom.studentResultsPendingBox.style.display = 'none';
+      dom.studentResultsPendingBox.innerHTML = '';
+    }
+  }
 
   if (dom.studentResultsEmptyGuide) dom.studentResultsEmptyGuide.style.display = 'none';
   if (dom.printableStudentTranscript) dom.printableStudentTranscript.style.display = 'block';
@@ -4077,6 +4235,23 @@ function generateStudentResultPdfString(record, allList = null) {
     drawText('F2', 9.5, 64, y, `AGGREGATE TOTAL (${sameStudentQuizzes.length} Quizzes):`);
     drawText('F2', 9.5, 315, y, `${sumScore} / ${sumMax}`);
     drawText('F2', 9.5, 384, y, `${overallPct}%`);
+    y -= 28;
+  }
+
+  const pendingPdfSummaries = computePendingUnitsForStudent(sameStudentQuizzes);
+  if (pendingPdfSummaries.length > 0 && y > 110) {
+    drawText('F2', 10, 34, y, 'PENDING UNITS STATUS (TO COMPLETE):', [0.70, 0.32, 0.04]);
+    y -= 14;
+    pendingPdfSummaries.slice(0, 4).forEach(ps => {
+      if (y <= 92) return;
+      const pendText = ps.pendingUnits.length
+        ? `Pending: ${ps.pendingUnits.map(u => u.roman).join(', ')}`
+        : 'All 5 Units Completed [100%]';
+      const doneText = ps.completedUnits.length ? ps.completedUnits.map(u => u.roman).join(', ') : 'None';
+      const lineStr = pdfSanitizeAscii(`${ps.subjectCode}: Done [${doneText}] | ${pendText}`).slice(0, 86);
+      drawText('F1', 8.8, 42, y, lineStr, ps.pendingUnits.length ? [0.55, 0.25, 0.05] : [0.02, 0.47, 0.34]);
+      y -= 13;
+    });
   }
 
   // Footer signature
