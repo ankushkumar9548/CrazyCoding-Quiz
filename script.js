@@ -276,6 +276,17 @@ function cacheDom() {
     btnAdminGoStudent: document.getElementById('btnAdminGoStudent'),
     btnAdminRefreshServer: document.getElementById('btnAdminRefreshServer'),
     btnAdminWaConnect:     document.getElementById('btnAdminWaConnect'),
+    btnAdminOpenSectionSender: document.getElementById('btnAdminOpenSectionSender'),
+    btnAdminTabSubmissions:    document.getElementById('btnAdminTabSubmissions'),
+    btnAdminTabSectionSender:  document.getElementById('btnAdminTabSectionSender'),
+    adminTabAllCount:          document.getElementById('adminTabAllCount'),
+    adminTabUniqueCount:       document.getElementById('adminTabUniqueCount'),
+    adminSectionSenderPanel:   document.getElementById('adminSectionSenderPanel'),
+    adminSectionSenderSubjectFilter: document.getElementById('adminSectionSenderSubjectFilter'),
+    adminSectionSenderSearch:  document.getElementById('adminSectionSenderSearch'),
+    adminSectionSenderPills:   document.getElementById('adminSectionSenderPills'),
+    adminSectionSenderGroups:  document.getElementById('adminSectionSenderGroups'),
+    adminAllSubmissionsWrap:   document.getElementById('adminAllSubmissionsWrap'),
     adminWaQrModal:        document.getElementById('adminWaQrModal'),
     btnCloseAdminWaQrModal:document.getElementById('btnCloseAdminWaQrModal'),
     btnCloseAdminWaQrBottom:document.getElementById('btnCloseAdminWaQrBottom'),
@@ -772,12 +783,33 @@ function getSelectedSubjectLabel() {
   return prefix;
 }
 
-function getSelectedUnitShortLabel() {
+function getSelectedSubjectMeta() {
   const code = state.selectedSubjectCode || (dom.studentSubject ? dom.studentSubject.value.trim() : '') || 'CS31105';
+  const subj = getSubjectByCode(code);
+  const title = state.selectedSubjectTitle || (subj ? subj.title : 'Front-End Web Development');
+  const semester = (subj && subj.semester) || state.selectedSemester || (dom.studentSemester ? Number(dom.studentSemester.value) : 1) || 1;
   const units = state.selectedUnits || [];
-  if (units.length === ALL_UNIT_KEYS.length) return `${code} • All Units (I–V)`;
-  if (units.length > 0) return `${code} • ${units.map(u => UNIT_ROMAN[u] || u).join(', ')}`;
-  return code;
+  let unitLabel = 'All Units (I–V)';
+  if (units.length === ALL_UNIT_KEYS.length || units.length === 0) {
+    unitLabel = units.length === 0 ? 'General' : 'All Units (I–V)';
+  } else {
+    unitLabel = units.map(u => UNIT_ROMAN[u] || u).join(', ');
+  }
+  const shortLabel = units.length > 0
+    ? `${code} — ${title} • ${unitLabel}`
+    : `${code} — ${title}`;
+  return {
+    semester,
+    subjectCode: code,
+    subjectTitle: title,
+    unitLabel,
+    shortLabel,
+    fullLabel: getSelectedSubjectLabel()
+  };
+}
+
+function getSelectedUnitShortLabel() {
+  return getSelectedSubjectMeta().shortLabel;
 }
 
 function buildPool() {
@@ -2090,6 +2122,7 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
       explanation: q.explanation || ''
     }));
 
+    const subjMeta = getSelectedSubjectMeta();
     const list = JSON.parse(localStorage.getItem('crazycoding_quiz_submissions') || '[]');
     const record = {
       id: Date.now(),
@@ -2103,8 +2136,12 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
       avatar: state.studentAvatar || '\u{1f60e}',
       section: state.studentSection || 'I',
       phone: state.studentPhone || '+91',
-      subject: getSelectedUnitShortLabel(),
-      subjectFull: getSelectedSubjectLabel(),
+      semester: subjMeta.semester,
+      subjectCode: subjMeta.subjectCode,
+      subjectTitle: subjMeta.subjectTitle,
+      unitLabel: subjMeta.unitLabel,
+      subject: subjMeta.shortLabel,
+      subjectFull: subjMeta.fullLabel,
       score: correct,
       total: total,
       incorrect: incorrect,
@@ -2125,14 +2162,16 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
       localStorage.setItem('crazycoding_quiz_submissions', JSON.stringify(compact));
     }
 
-    // Auto-save COMPLETE record (including detailedReview) to live server JSON database
-    try {
-      fetch(`${getLocalApiBase()}/api/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(record)
-      }).catch(() => {});
-    } catch(e) {}
+    // Auto-save COMPLETE record (including detailedReview) to live server JSON database when running via local server
+    if (!isStaticHostedSite()) {
+      try {
+        fetch(`${getLocalApiBase()}/api/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        }).catch(() => {});
+      } catch(e) {}
+    }
   } catch (err) {
     console.warn('Local spreadsheet save error:', err);
   }
@@ -2156,14 +2195,19 @@ function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) 
   }));
   const payloadReview = JSON.stringify(compactReview).length <= 45000 ? compactReview : undefined;
 
+  const subjMeta = getSelectedSubjectMeta();
   const payload = {
     timestamp: new Date().toLocaleString('en-IN'),
     quid: state.studentQuid,
     name: state.studentName,
     section: state.studentSection,
     phone: state.studentPhone,
-    subject: getSelectedUnitShortLabel(),
-    subjectFull: getSelectedSubjectLabel(),
+    semester: subjMeta.semester,
+    subjectCode: subjMeta.subjectCode,
+    subjectTitle: subjMeta.subjectTitle,
+    unitLabel: subjMeta.unitLabel,
+    subject: subjMeta.shortLabel,
+    subjectFull: subjMeta.fullLabel,
     total: total,
     correct: correct,
     incorrect: incorrect,
@@ -2479,6 +2523,26 @@ function wireEvents() {
   if (dom.adminSectionFilter) dom.adminSectionFilter.addEventListener('change', renderAdminDashboard);
   if (dom.adminStatusFilter) dom.adminStatusFilter.addEventListener('change', renderAdminDashboard);
   if (dom.adminSortBy) dom.adminSortBy.addEventListener('change', renderAdminDashboard);
+  if (dom.btnAdminOpenSectionSender) {
+    dom.btnAdminOpenSectionSender.addEventListener('click', () => {
+      setAdminViewMode('section-sender');
+      if (dom.adminSectionSenderPanel && typeof dom.adminSectionSenderPanel.scrollIntoView === 'function') {
+        dom.adminSectionSenderPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+  if (dom.btnAdminTabSectionSender) {
+    dom.btnAdminTabSectionSender.addEventListener('click', () => setAdminViewMode('section-sender'));
+  }
+  if (dom.btnAdminTabSubmissions) {
+    dom.btnAdminTabSubmissions.addEventListener('click', () => setAdminViewMode('submissions'));
+  }
+  if (dom.adminSectionSenderSearch) {
+    dom.adminSectionSenderSearch.addEventListener('input', renderAdminSectionSender);
+  }
+  if (dom.adminSectionSenderSubjectFilter) {
+    dom.adminSectionSenderSubjectFilter.addEventListener('change', renderAdminSectionSender);
+  }
 
   // ─────────────────────────────────────────
   // Admin JSON Viewer Modal
@@ -2666,7 +2730,7 @@ async function triggerServerGitPush() {
   }
 
   try {
-    const res = await fetch('/api/git-push', { method: 'POST' });
+    const res = await fetch(`${getLocalApiBase()}/api/git-push`, { method: 'POST' });
     const data = await res.json();
     if (data.status === 'success') {
       dom.adminGitPushStatus.style.background = '#ecfdf5';
@@ -2873,13 +2937,29 @@ function normalizeCloudRecord(row, fallbackIdx = 0) {
     expandedDetail = undefined;
   }
 
+  const rawSubj = String(row.subject || row.subjectFull || '').trim();
+  const codeMatch = rawSubj.match(/\b([A-Z]{2,4}\d{4,6})\b/i);
+  const resolvedCode = String(row.subjectCode || (codeMatch ? codeMatch[1].toUpperCase() : '')).trim();
+  const catalogSubj = resolvedCode && typeof getSubjectByCode === 'function' ? getSubjectByCode(resolvedCode) : null;
+  const resolvedTitle = String(row.subjectTitle || (catalogSubj ? catalogSubj.title : '')).trim();
+  const resolvedSem = row.semester || (catalogSubj ? catalogSubj.semester : '');
+  let displaySubj = rawSubj;
+  if (resolvedCode && resolvedTitle && displaySubj && !displaySubj.toLowerCase().includes(resolvedTitle.toLowerCase())) {
+    const unitPart = displaySubj.replace(new RegExp('^' + resolvedCode + '\\s*[•\\-—]*\\s*', 'i'), '').trim();
+    displaySubj = unitPart ? `${resolvedCode} — ${resolvedTitle} • ${unitPart}` : `${resolvedCode} — ${resolvedTitle}`;
+  }
+
   return Object.assign({}, row, {
     id: row.id || (Date.parse(row.timestamp) || (1700000000000 + fallbackIdx)),
     quid: String(row.quid !== undefined && row.quid !== null ? row.quid : 'N/A').trim(),
     name: String(row.name || 'Student').trim(),
     section: String(row.section || 'I').trim(),
     phone: String(row.phone || '').trim(),
-    subject: String(row.subject || '').trim(),
+    semester: resolvedSem,
+    subjectCode: resolvedCode,
+    subjectTitle: resolvedTitle,
+    subject: displaySubj,
+    subjectFull: String(row.subjectFull || displaySubj).trim(),
     score: numScore,
     total: numTotal,
     percent: Math.round(pctVal),
@@ -2958,7 +3038,7 @@ function mergeSubmissionLists(lists) {
 let _serverPublicBaseUrl = '';
 
 async function refreshServerPublicBaseUrl() {
-  if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:' || typeof fetch !== 'function') return;
+  if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:' || isStaticHostedSite() || typeof fetch !== 'function') return;
   try {
     const res = await fetch('/api/server-info');
     if (res && res.ok) {
@@ -2970,9 +3050,9 @@ async function refreshServerPublicBaseUrl() {
 
 async function syncSubmissionsFromServer(showFeedback = false) {
   try {
-    const srvPromise = window.location.protocol === 'file:'
-      ? Promise.resolve([])
-      : fetch('/api/submissions').then(r => (r && r.ok ? r.json() : [])).catch(() => []);
+    const srvPromise = typeof fetch === 'function'
+      ? fetch(getSubmissionsFetchUrl()).then(r => (r && r.ok ? r.json() : [])).catch(() => [])
+      : Promise.resolve([]);
     const [srvRes, sheetRes] = await Promise.allSettled([
       srvPromise,
       fetchGoogleSheetRecords(),
@@ -2999,6 +3079,380 @@ async function syncSubmissionsFromServer(showFeedback = false) {
     }
   } catch (e) {
     if (showFeedback) alert('⚠️ Server sync unavailable (using local browser records).');
+  }
+}
+
+const WA_PDF_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour per-student cooldown
+const WA_SENT_STORAGE_KEY = 'crazycoding_wa_sent_1h_v1';
+const _waInFlightKeys = new Set();
+
+function getWaStudentDedupKeys(record, normalizedPhone) {
+  const keys = [];
+  const phone = normalizedPhone || (typeof normalizeWhatsAppDigits === 'function' && record ? normalizeWhatsAppDigits(record.phone) : '');
+  if (phone) keys.push(`phone:${phone}`);
+  const normQuid = String((record && record.quid) || '').trim().toLowerCase();
+  if (normQuid && normQuid !== 'n/a' && normQuid !== 'unknown' && normQuid !== 'result') {
+    keys.push(`quid:${normQuid}`);
+  }
+  return keys;
+}
+
+function loadWaSentCooldownMap() {
+  let raw = {};
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(WA_SENT_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) raw = parsed;
+      }
+    }
+  } catch (e) {}
+  const now = Date.now();
+  const cleaned = {};
+  let changed = false;
+  Object.keys(raw).forEach(k => {
+    const entry = raw[k];
+    const ts = entry && Number(entry.ts);
+    if (ts && (now - ts) < WA_PDF_COOLDOWN_MS) {
+      cleaned[k] = entry;
+    } else {
+      changed = true;
+    }
+  });
+  if (changed && Object.keys(raw).length > 0) {
+    saveWaSentCooldownMap(cleaned);
+  }
+  return cleaned;
+}
+
+function saveWaSentCooldownMap(map) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(WA_SENT_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch (e) {}
+}
+
+function getWaCooldownInfo(record, normalizedPhone) {
+  const keys = getWaStudentDedupKeys(record, normalizedPhone);
+  if (!keys.length) return null;
+  const map = loadWaSentCooldownMap();
+  const now = Date.now();
+  for (const k of keys) {
+    const entry = map[k];
+    if (entry && entry.ts && (now - Number(entry.ts)) < WA_PDF_COOLDOWN_MS) {
+      const remainingMs = WA_PDF_COOLDOWN_MS - (now - Number(entry.ts));
+      const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
+      return {
+        sentAt: Number(entry.ts),
+        remainingMs,
+        remainingMinutes,
+        fileName: entry.fileName || '',
+        to: entry.to || normalizedPhone || ''
+      };
+    }
+  }
+  return null;
+}
+
+function markWaSentCooldown(record, normalizedPhone, sentAt, fileName) {
+  const keys = getWaStudentDedupKeys(record, normalizedPhone);
+  if (!keys.length) return;
+  const map = loadWaSentCooldownMap();
+  const entry = {
+    ts: Number(sentAt) || Date.now(),
+    to: normalizedPhone || '',
+    quid: String((record && record.quid) || '').trim(),
+    name: String((record && record.name) || 'Student').trim(),
+    fileName: fileName || ''
+  };
+  keys.forEach(k => { map[k] = entry; });
+  saveWaSentCooldownMap(map);
+  if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
+  if (typeof renderAdminSectionSender === 'function') renderAdminSectionSender();
+  if (typeof _activeAdminInspectRecord !== 'undefined' && _activeAdminInspectRecord) updateAdminDetailWaButton(_activeAdminInspectRecord);
+}
+
+let _adminViewMode = 'submissions';
+let _activeSenderSectionFilter = 'ALL';
+const _senderStudentCache = new Map();
+
+function setAdminViewMode(mode) {
+  _adminViewMode = mode === 'section-sender' ? 'section-sender' : 'submissions';
+  const isSender = _adminViewMode === 'section-sender';
+  if (dom.btnAdminTabSubmissions) {
+    dom.btnAdminTabSubmissions.classList.toggle('active', !isSender);
+    dom.btnAdminTabSubmissions.setAttribute('aria-selected', !isSender ? 'true' : 'false');
+  }
+  if (dom.btnAdminTabSectionSender) {
+    dom.btnAdminTabSectionSender.classList.toggle('active', isSender);
+    dom.btnAdminTabSectionSender.setAttribute('aria-selected', isSender ? 'true' : 'false');
+  }
+  if (dom.adminSectionSenderPanel) {
+    dom.adminSectionSenderPanel.style.display = isSender ? 'block' : 'none';
+  }
+  if (dom.adminAllSubmissionsWrap) {
+    dom.adminAllSubmissionsWrap.style.display = isSender ? 'none' : 'block';
+  }
+  if (isSender) {
+    renderAdminSectionSender();
+  }
+}
+
+function setAdminSenderSectionFilter(sec) {
+  _activeSenderSectionFilter = sec || 'ALL';
+  renderAdminSectionSender();
+}
+window.setAdminSenderSectionFilter = setAdminSenderSectionFilter;
+
+window.sendSectionStudentResultPdf = function(studentKey) {
+  const entry = _senderStudentCache.get(studentKey);
+  if (!entry || !entry.latestRecord) {
+    alert('\u{26a0}\u{fe0f} Student record nahi mila!');
+    return;
+  }
+  return window.sendAdminResultPdfOnWhatsApp(entry.latestRecord.id, entry.latestRecord, entry.records);
+};
+
+function getUniqueStudentsGroupedBySection(submissions) {
+  const ordered = [...submissions].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  const studentMap = new Map();
+  const quidIndex = new Map();
+  const phoneNameIndex = new Map();
+
+  ordered.forEach(row => {
+    if (!row) return;
+    const normQuid = String(row.quid || '').trim().toLowerCase();
+    const validQuid = normQuid && normQuid !== 'n/a' && normQuid !== 'unknown';
+    const normName = String(row.name || 'Student').trim().toLowerCase().replace(/\s+/g, ' ');
+    const sec = String(row.section || 'Other').trim().toUpperCase() || 'Other';
+    const phone10 = normalizeWhatsAppDigits(row.phone).slice(-10);
+
+    let key = null;
+    if (validQuid && quidIndex.has(normQuid)) {
+      key = quidIndex.get(normQuid);
+    } else if (phone10 && phoneNameIndex.has(`${phone10}|${normName}`)) {
+      key = phoneNameIndex.get(`${phone10}|${normName}`);
+    } else {
+      if (validQuid) key = `quid:${normQuid}`;
+      else if (phone10) key = `phone:${phone10}|${normName}`;
+      else key = `name:${normName}|sec:${sec}`;
+    }
+
+    if (validQuid && !quidIndex.has(normQuid)) quidIndex.set(normQuid, key);
+    if (phone10 && !phoneNameIndex.has(`${phone10}|${normName}`)) phoneNameIndex.set(`${phone10}|${normName}`, key);
+
+    let entry = studentMap.get(key);
+    if (!entry) {
+      entry = {
+        key,
+        section: sec,
+        name: String(row.name || 'Student').trim() || 'Student',
+        quid: row.quid || 'N/A',
+        phone: row.phone || '',
+        avatar: row.avatar || '',
+        nickname: row.nickname || '',
+        latestRecord: row,
+        records: []
+      };
+      studentMap.set(key, entry);
+    }
+    entry.records.push(row);
+    // Keep highest id / latest metadata + valid phone/quid if latest lacked one
+    if ((Number(row.id) || 0) >= (Number(entry.latestRecord.id) || 0)) {
+      entry.latestRecord = row;
+      entry.section = sec;
+      entry.name = String(row.name || entry.name).trim() || entry.name;
+      if (row.phone) entry.phone = row.phone;
+      if (validQuid) entry.quid = row.quid;
+    } else {
+      if (!entry.phone && row.phone) entry.phone = row.phone;
+      if ((!entry.quid || entry.quid === 'N/A') && validQuid) entry.quid = row.quid;
+    }
+  });
+
+  const sections = {};
+  const uniqueStudents = [];
+  studentMap.forEach(entry => {
+    let totalScore = 0;
+    let totalMax = 0;
+    entry.records.forEach(r => {
+      totalScore += Number(r.score) || 0;
+      totalMax += Number(r.total) || QUIZ_QUESTION_LIMIT;
+    });
+    entry.quizzesCount = entry.records.length;
+    entry.totalScore = totalScore;
+    entry.totalMax = totalMax;
+    entry.overallPct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+    uniqueStudents.push(entry);
+    if (!sections[entry.section]) sections[entry.section] = [];
+    sections[entry.section].push(entry);
+  });
+
+  Object.keys(sections).forEach(sec => {
+    sections[sec].sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  return { sections, totalUnique: uniqueStudents.length, uniqueStudents };
+}
+
+function renderAdminSectionSender() {
+  const submissions = getStoredSubmissions();
+  const { sections, totalUnique } = getUniqueStudentsGroupedBySection(submissions);
+
+  if (dom.adminTabAllCount) dom.adminTabAllCount.textContent = submissions.length;
+  if (dom.adminTabUniqueCount) dom.adminTabUniqueCount.textContent = totalUnique;
+
+  _senderStudentCache.clear();
+  Object.keys(sections).forEach(sec => {
+    sections[sec].forEach(st => _senderStudentCache.set(st.key, st));
+  });
+
+  if (!dom.adminSectionSenderPills || !dom.adminSectionSenderGroups) return;
+
+  const sectionKeys = Object.keys(sections).sort();
+  if (_activeSenderSectionFilter !== 'ALL' && !sections[_activeSenderSectionFilter]) {
+    _activeSenderSectionFilter = 'ALL';
+  }
+
+  if (dom.adminSectionSenderSubjectFilter) {
+    const prevVal = dom.adminSectionSenderSubjectFilter.value || 'ALL';
+    const subjSet = new Set();
+    submissions.forEach(s => {
+      const label = String(s.subject || s.subjectFull || '').trim();
+      if (label) subjSet.add(label);
+    });
+    const subjList = [...subjSet].sort((a, b) => a.localeCompare(b));
+    dom.adminSectionSenderSubjectFilter.innerHTML = '<option value="ALL">📚 All Subjects</option>' +
+      subjList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    dom.adminSectionSenderSubjectFilter.value = subjSet.has(prevVal) ? prevVal : 'ALL';
+  }
+  const activeSubjectFilter = dom.adminSectionSenderSubjectFilter ? dom.adminSectionSenderSubjectFilter.value : 'ALL';
+
+  let pillsHtml = `<button type="button" class="section-sender-pill ${_activeSenderSectionFilter === 'ALL' ? 'active' : ''}" onclick="setAdminSenderSectionFilter('ALL')">All Sections (${totalUnique})</button>`;
+  sectionKeys.forEach(sec => {
+    pillsHtml += `<button type="button" class="section-sender-pill ${_activeSenderSectionFilter === sec ? 'active' : ''}" onclick="setAdminSenderSectionFilter('${escapeHtml(sec)}')">Section ${escapeHtml(sec)} (${sections[sec].length})</button>`;
+  });
+  dom.adminSectionSenderPills.innerHTML = pillsHtml;
+
+  const q = dom.adminSectionSenderSearch ? dom.adminSectionSenderSearch.value.trim().toLowerCase() : '';
+  const visibleSectionKeys = _activeSenderSectionFilter === 'ALL' ? sectionKeys : sectionKeys.filter(s => s === _activeSenderSectionFilter);
+
+  const groupsHtml = [];
+  visibleSectionKeys.forEach(sec => {
+    const filteredStudents = sections[sec].filter(st => {
+      const matchesSubject = activeSubjectFilter === 'ALL' || st.records.some(r => String(r.subject || r.subjectFull || '').trim() === activeSubjectFilter);
+      if (!matchesSubject) return false;
+      if (!q) return true;
+      return (st.name || '').toLowerCase().includes(q)
+        || String(st.quid || '').toLowerCase().includes(q)
+        || String(st.phone || '').toLowerCase().includes(q)
+        || st.records.some(r => String(r.subject || r.subjectFull || '').toLowerCase().includes(q));
+    });
+    if (!filteredStudents.length) return;
+
+    const rowsHtml = filteredStudents.map((st, idx) => {
+      const waCooldown = getWaCooldownInfo(st.latestRecord, normalizeWhatsAppDigits(st.phone));
+      const waBtnLabel = waCooldown ? `\u{2705} Sent (${waCooldown.remainingMinutes}m)` : '\u{1f4f2} Send PDF';
+      const waBtnClass = waCooldown ? 'btn-row-wa wa-sent' : 'btn-row-wa';
+      const waBtnTitle = waCooldown
+        ? `1 hour mein pehle hi PDF send ho chuka hai (${waCooldown.remainingMinutes} min baaki)`
+        : 'Combined Official PDF sidha student ke WhatsApp par send karein';
+      const encodedKey = encodeURIComponent(st.key).replace(/'/g, '%27');
+      const isPass = st.overallPct >= 40;
+      const subjectChipsHtml = st.records.map(r => {
+        const sLabel = String(r.subject || r.subjectFull || 'Quiz').trim();
+        const sScore = `${r.score !== undefined ? r.score : 0}/${r.total || QUIZ_QUESTION_LIMIT}`;
+        return `<span class="sender-subject-chip">📚 ${escapeHtml(sLabel)} <strong>(${sScore})</strong></span>`;
+      }).join('');
+
+      return `
+        <tr>
+          <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
+          <td><strong>${escapeHtml(st.name)}</strong>${st.nickname ? `<div class="admin-nickname-badge">${escapeHtml(st.avatar || '\u{1f60e}')} ${escapeHtml(st.nickname)}</div>` : ''}</td>
+          <td><span class="quid-tag">${escapeHtml(st.quid || 'N/A')}</span></td>
+          <td style="font-weight:600; color:${waCooldown ? '#059669' : 'var(--clr-success)'};">${escapeHtml(st.phone || '—')}</td>
+          <td><div class="sender-subject-chips">${subjectChipsHtml}</div></td>
+          <td><span style="font-weight:700; font-size:0.82rem;">${st.quizzesCount} ${st.quizzesCount === 1 ? 'Quiz' : 'Quizzes'}</span></td>
+          <td style="font-weight:700; color:${isPass ? 'var(--clr-success)' : 'var(--clr-danger)'};">${st.totalScore} / ${st.totalMax} (${st.overallPct}%)</td>
+          <td style="text-align:center;">
+            <div class="admin-row-actions">
+              <button type="button" class="btn-row-view" onclick="viewAdminRecord(${Number(st.latestRecord.id) || 0})">👁️ View</button>
+              <button type="button" class="${waBtnClass}" title="${waBtnTitle}" onclick="sendSectionStudentResultPdf(decodeURIComponent('${encodedKey}'))">${waBtnLabel}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    groupsHtml.push(`
+      <div class="section-sender-group-card">
+        <div class="section-sender-group-head">
+          <span>📂 Section ${escapeHtml(sec)}</span>
+          <span class="section-sender-group-badge">${filteredStudents.length} Unique ${filteredStudents.length === 1 ? 'Student' : 'Students'}</span>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-spreadsheet">
+            <thead>
+              <tr>
+                <th style="width:45px; text-align:center;">#</th>
+                <th>Student Name (Unique)</th>
+                <th>Quiz ID (QUID)</th>
+                <th>WhatsApp Phone</th>
+                <th>Subjects Attended</th>
+                <th>Quizzes</th>
+                <th>Combined Score</th>
+                <th style="text-align:center;">Send Result PDF</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `);
+  });
+
+  if (!groupsHtml.length) {
+    dom.adminSectionSenderGroups.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--clr-text-muted); font-weight:600;">Koi matching student nahi mila.</div>`;
+  } else {
+    dom.adminSectionSenderGroups.innerHTML = groupsHtml.join('');
+  }
+}
+
+function syncServerWaSentStudents(sentMap) {
+  if (!sentMap || typeof sentMap !== 'object' || Array.isArray(sentMap)) return;
+  const map = loadWaSentCooldownMap();
+  const now = Date.now();
+  let updated = false;
+  Object.keys(sentMap).forEach(k => {
+    const entry = sentMap[k];
+    const ts = entry && Number(entry.ts);
+    if (ts && (now - ts) < WA_PDF_COOLDOWN_MS) {
+      if (!map[k] || Number(map[k].ts) < ts) {
+        map[k] = entry;
+        updated = true;
+      }
+    }
+  });
+  if (updated) {
+    saveWaSentCooldownMap(map);
+    if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
+    if (_activeAdminInspectRecord) updateAdminDetailWaButton(_activeAdminInspectRecord);
+  }
+}
+
+function updateAdminDetailWaButton(record) {
+  if (!dom.btnAdminDetailWhatsApp || !record) return;
+  const cd = getWaCooldownInfo(record);
+  if (cd) {
+    dom.btnAdminDetailWhatsApp.textContent = `\u{2705} PDF Sent (${cd.remainingMinutes}m left)`;
+    dom.btnAdminDetailWhatsApp.title = `1 hour mein sirf 1 baar allowed hai (${cd.remainingMinutes} min baaki)`;
+    dom.btnAdminDetailWhatsApp.classList.add('wa-sent-locked');
+  } else {
+    dom.btnAdminDetailWhatsApp.textContent = '\u{1f4f2} Send PDF on WhatsApp';
+    dom.btnAdminDetailWhatsApp.title = 'Generate Official PDF & Auto-Send directly to Student WhatsApp';
+    dom.btnAdminDetailWhatsApp.classList.remove('wa-sent-locked');
   }
 }
 
@@ -3078,6 +3532,7 @@ function renderAdminDashboard() {
   if (filtered.length === 0) {
     if (dom.adminEmptyNotice) dom.adminEmptyNotice.style.display = 'block';
     if (dom.adminRecordCountNotice) dom.adminRecordCountNotice.textContent = 'Showing 0 records';
+    if (typeof renderAdminSectionSender === 'function') renderAdminSectionSender();
     return;
   }
 
@@ -3088,6 +3543,12 @@ function renderAdminDashboard() {
     const tr = document.createElement('tr');
     const isPass = row.status === 'PASSED';
     const pctColor = isPass ? 'var(--clr-success)' : 'var(--clr-danger)';
+    const waCooldown = getWaCooldownInfo(row);
+    const waBtnLabel = waCooldown ? `\u{2705} Sent (${waCooldown.remainingMinutes}m)` : '\u{1f4f2} Send';
+    const waBtnClass = waCooldown ? 'btn-row-wa wa-sent' : 'btn-row-wa';
+    const waBtnTitle = waCooldown
+      ? `Is student ko PDF pehle hi send ho chuka hai (${waCooldown.remainingMinutes} min baaki hai 1-hour limit mein)`
+      : 'Send Official PDF directly to Student WhatsApp (1x per hour)';
 
     tr.innerHTML = `
       <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
@@ -3097,8 +3558,8 @@ function renderAdminDashboard() {
       <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
       <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
       <td>
-        <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="Send Official PDF directly to Student WhatsApp" style="background:none; border:none; padding:0; color:var(--clr-success); font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
-          💬 ${escapeHtml(row.phone || '—')}
+        <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="${waBtnTitle}" style="background:none; border:none; padding:0; color:${waCooldown ? '#059669' : 'var(--clr-success)'}; font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
+          ${waCooldown ? '✅' : '💬'} ${escapeHtml(row.phone || '—')}
         </button>
       </td>
       <td style="font-weight:700;">${row.score !== undefined ? row.score : '—'} / ${row.total || QUIZ_QUESTION_LIMIT}</td>
@@ -3125,13 +3586,14 @@ function renderAdminDashboard() {
       <td style="text-align:center;">
         <div class="admin-row-actions">
           <button class="btn-row-view" title="View full submitted quiz data &amp; answers" onclick="viewAdminRecord(${Number(row.id) || 0})">👁️ View</button>
-          <button class="btn-row-wa" title="Download PDF &amp; Open Student WhatsApp Number Directly" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})">📲 Send</button>
+          <button class="${waBtnClass}" title="${waBtnTitle}" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})">${waBtnLabel}</button>
           <button class="btn-row-del" title="Delete record" onclick="deleteAdminRecord(${Number(row.id) || 0})">🗑️</button>
         </div>
       </td>
     `;
     dom.adminTableBody.appendChild(tr);
   });
+  if (typeof renderAdminSectionSender === 'function') renderAdminSectionSender();
 }
 
 let _activeAdminInspectRecord = null;
@@ -3229,7 +3691,7 @@ async function fetchAndRenderStudentResults() {
   setStudentResultsStatus(`\u{23f3} QUID "${rawQuid}" ke sabhi quiz results load ho rahe hain...`, 'loading');
 
   const [srvRes, sheetRes] = await Promise.allSettled([
-    (typeof fetch === 'function' ? fetch('/api/submissions').then(r => (r && r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([])),
+    (typeof fetch === 'function' ? fetch(getSubmissionsFetchUrl()).then(r => (r && r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([])),
     fetchGoogleSheetRecords()
   ]);
   const serverList = srvRes.status === 'fulfilled' && Array.isArray(srvRes.value) ? srvRes.value : [];
@@ -3801,13 +4263,22 @@ window.downloadStudentResultPdf = function(id, directRecord = null) {
 let _waQrPollTimer = null;
 let _pendingWaPdfSend = null;
 
+function isStaticHostedSite() {
+  if (typeof window === 'undefined' || !window.location) return false;
+  const host = String(window.location.hostname || '').toLowerCase();
+  return host.includes('github.io') || host.includes('netlify') || host.includes('vercel') || host.includes('pages.dev');
+}
+
+function getSubmissionsFetchUrl() {
+  if (typeof window === 'undefined' || !window.location) return '/api/submissions';
+  if (window.location.protocol === 'file:') return 'http://localhost:3000/api/submissions';
+  return isStaticHostedSite() ? './students_database.json' : '/api/submissions';
+}
+
 function getLocalApiBase() {
   if (typeof window !== 'undefined' && window.location) {
     if (window.location.protocol === 'file:') return 'http://localhost:3000';
-    const host = String(window.location.hostname || '').toLowerCase();
-    if (!host.includes('github.io') && !host.includes('netlify') && !host.includes('vercel')) {
-      return '';
-    }
+    if (!isStaticHostedSite()) return '';
   }
   return 'http://localhost:3000';
 }
@@ -3838,6 +4309,9 @@ async function refreshAdminWaStatus() {
     const data = await res.json();
     updateAdminWaButtonUi(data);
     renderAdminWaQrModalState(data);
+    if (data && data.sentStudents) {
+      syncServerWaSentStudents(data.sentStudents);
+    }
     return data;
   } catch (e) {
     return null;
@@ -3924,7 +4398,7 @@ async function disconnectAdminWaBridge() {
   await refreshAdminWaStatus();
 }
 
-window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null) {
+window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, explicitAllRecords = null) {
   const all = getStoredSubmissions();
   const record = directRecord || all.find(s => Number(s.id) === Number(id));
   if (!record) {
@@ -3937,11 +4411,26 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null) {
     return;
   }
 
-  const normQuid = String(record.quid || '').trim().toLowerCase();
-  const sameStudentQuizzes = normQuid
-    ? all.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid)
-    : [record];
+  const dedupKeys = getWaStudentDedupKeys(record, waPhone);
+  if (dedupKeys.some(k => _waInFlightKeys.has(k))) {
+    showAdminWaPdfToast(`\u{23f3} ${record.name || 'Student'} (+${waPhone}) ko PDF already send ho raha hai...`);
+    return;
+  }
 
+  const cooldown = getWaCooldownInfo(record, waPhone);
+  if (cooldown) {
+    const msg = `\u{23f3} ${record.name || 'Student'} (+${waPhone}) ko 1 hour mein pehle hi PDF send ho chuka hai! (${cooldown.remainingMinutes} min baad dubara bhej sakte hain.)`;
+    showAdminWaPdfToast(msg);
+    alert(msg);
+    return;
+  }
+
+  const normQuid = String(record.quid || '').trim().toLowerCase();
+  const sameStudentQuizzes = (Array.isArray(explicitAllRecords) && explicitAllRecords.length)
+    ? explicitAllRecords
+    : (normQuid ? all.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid) : [record]);
+
+  dedupKeys.forEach(k => _waInFlightKeys.add(k));
   showAdminWaPdfToast(`\u{23f3} ${record.name || 'Student'} ka PDF banakar WhatsApp (+${waPhone}) par bhej rahe hain...`);
 
   try {
@@ -3952,8 +4441,21 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null) {
     });
     const out = await res.json().catch(() => ({}));
     if (res.ok && out.status === 'sent') {
-      showAdminWaPdfToast(`\u{2705} Official PDF (${out.fileName}) sidha ${record.name || 'Student'} (+${out.to}) ke WhatsApp par SEND ho gaya!`);
+      markWaSentCooldown(record, waPhone, out.sentAt || Date.now(), out.fileName);
+      showAdminWaPdfToast(`\u{2705} Official PDF (${out.fileName}) sidha ${record.name || 'Student'} (+${out.to}) ke WhatsApp par SEND ho gaya! (Next send 1 hour baad allowed hoga)`);
       refreshAdminWaStatus();
+      return;
+    }
+    if (res.ok && out.status === 'already_sent') {
+      markWaSentCooldown(record, waPhone, out.lastSentAt || Date.now(), out.fileName);
+      const mins = out.remainingMinutes || 60;
+      const msg = `\u{23f3} ${record.name || 'Student'} (+${out.to || waPhone}) ko 1 hour mein pehle hi PDF send ho chuka hai! (${mins} min baad dubara bhej sakte hain.)`;
+      showAdminWaPdfToast(msg);
+      alert(msg);
+      return;
+    }
+    if (res.ok && out.status === 'already_sending') {
+      showAdminWaPdfToast(`\u{23f3} ${record.name || 'Student'} (+${waPhone}) ko PDF already send ho raha hai...`);
       return;
     }
     if (out.status === 'needs_qr') {
@@ -3963,7 +4465,39 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null) {
     }
     alert(`\u{274c} WhatsApp PDF send fail: ${out.message || 'Unknown error'}`);
   } catch (err) {
-    alert('\u{274c} Automatic PDF WhatsApp server (http://localhost:3000) se connect nahi ho paya. Please server.js / start_server.bat run karein!');
+    // Cloud / GitHub Pages website fallback when localhost:3000 server bridge is offline
+    try {
+      const pdfBlob = generateStudentResultPdfBlob(record, sameStudentQuizzes);
+      const fileName = getStudentPdfFilename(record);
+      const canNativeFileShare = typeof navigator !== 'undefined'
+        && typeof navigator.share === 'function'
+        && typeof navigator.canShare === 'function'
+        && typeof File === 'function';
+
+      if (canNativeFileShare) {
+        try {
+          const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({ files: [pdfFile], title: fileName });
+            markWaSentCooldown(record, waPhone, Date.now(), fileName);
+            showAdminWaPdfToast(`\u{2705} Official PDF (${fileName}) share panel khul gaya — WhatsApp (+${waPhone}) select karke send karein!`);
+            return;
+          }
+        } catch (shareErr) {}
+      }
+
+      triggerPdfBlobDownload(pdfBlob, fileName);
+      markWaSentCooldown(record, waPhone, Date.now(), fileName);
+      const waChatUrl = `https://wa.me/${waPhone}`;
+      if (typeof window !== 'undefined' && typeof window.open === 'function') {
+        window.open(waChatUrl, '_blank', 'noopener,noreferrer');
+      }
+      showAdminWaPdfToast(`\u{1f4c4} PDF download ho gaya (${fileName}) aur +${waPhone} ki WhatsApp chat khul rahi hai — bas downloaded PDF attach kar dein! (Auto 1-click send ke liye PC par start_server.bat run karein)`);
+    } catch (fallbackErr) {
+      alert('\u{274c} WhatsApp PDF fallback error: ' + (fallbackErr.message || 'Unknown error'));
+    }
+  } finally {
+    dedupKeys.forEach(k => _waInFlightKeys.delete(k));
   }
 };
 
@@ -3976,6 +4510,7 @@ window.viewAdminRecord = function(id) {
     return;
   }
   _activeAdminInspectRecord = record;
+  updateAdminDetailWaButton(record);
 
   if (dom.adminDetailHeaderTitle) {
     const nickBadge = record.nickname ? ` \u2022 ${record.avatar || '\u{1f60e}'} "${record.nickname}"` : '';

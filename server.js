@@ -25,6 +25,87 @@ const PORT = 3000;
 const DATA_FILE = path.join(__dirname, 'students_database.json');
 const WA_AUTH_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'CrazyCodingQuiz_WA_Auth');
 const WA_LINKED_FLAG = path.join(WA_AUTH_DIR, '.wa_linked');
+const WA_SENT_LOG_FILE = path.join(WA_AUTH_DIR, 'wa_sent_history.json');
+const WA_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour per-student duplicate PDF protection
+const waSendingKeys = new Set();
+
+function getWaDedupKeys(digits, quid) {
+  const keys = [];
+  if (digits) keys.push(`phone:${digits}`);
+  const normQuid = String(quid || '').trim().toLowerCase();
+  if (normQuid && normQuid !== 'n/a' && normQuid !== 'unknown' && normQuid !== 'result') {
+    keys.push(`quid:${normQuid}`);
+  }
+  return keys;
+}
+
+function loadWaSentLog() {
+  let raw = {};
+  try {
+    if (fs.existsSync(WA_SENT_LOG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(WA_SENT_LOG_FILE, 'utf8') || '{}');
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) raw = parsed;
+    }
+  } catch (e) {}
+  const now = Date.now();
+  const cleaned = {};
+  let pruned = false;
+  Object.keys(raw).forEach(k => {
+    const entry = raw[k];
+    const ts = entry && Number(entry.ts);
+    if (ts && (now - ts) < WA_COOLDOWN_MS) {
+      cleaned[k] = entry;
+    } else {
+      pruned = true;
+    }
+  });
+  if (pruned && Object.keys(raw).length > 0) {
+    saveWaSentLog(cleaned);
+  }
+  return cleaned;
+}
+
+function saveWaSentLog(logMap) {
+  try {
+    fs.mkdirSync(WA_AUTH_DIR, { recursive: true });
+    fs.writeFileSync(WA_SENT_LOG_FILE, JSON.stringify(logMap, null, 2), 'utf8');
+  } catch (e) {
+    console.warn('[WA SENT LOG] Save warning:', e.message);
+  }
+}
+
+function getWaCooldownState(digits, quid) {
+  const log = loadWaSentLog();
+  const now = Date.now();
+  const keys = getWaDedupKeys(digits, quid);
+  for (const k of keys) {
+    const entry = log[k];
+    if (entry && entry.ts && (now - Number(entry.ts)) < WA_COOLDOWN_MS) {
+      const elapsed = now - Number(entry.ts);
+      const remainingMs = WA_COOLDOWN_MS - elapsed;
+      const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
+      return { blocked: true, entry, remainingMs, remainingMinutes };
+    }
+  }
+  return { blocked: false, log };
+}
+
+function recordWaSent(digits, quid, name, fileName) {
+  const log = loadWaSentLog();
+  const entry = {
+    ts: Date.now(),
+    to: digits,
+    quid: String(quid || '').trim(),
+    name: String(name || 'Student').trim(),
+    fileName
+  };
+  getWaDedupKeys(digits, quid).forEach(k => {
+    log[k] = entry;
+  });
+  saveWaSentLog(log);
+  return entry;
+}
+
 const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwth1hNMrJs12-t9cqvTcgnV9WtiJie2TGSdebFOcwHsuQFpZ5gKba3KnEcTQ-523I/exec';
 
 function findBrowserExecutable() {
@@ -218,13 +299,21 @@ function normalizeServerRecord(row, idx = 0) {
   const total = Number(row.total) || 50;
   let pct = parseFloat(rawPct);
   if (Number.isNaN(pct)) pct = total > 0 ? Math.round((score / total) * 100) : 0;
+  const subjStr = String(row.subject || row.subjectFull || '').trim();
+  const codeMatch = subjStr.match(/\b([A-Z]{2,4}\d{4,6})\b/i);
+  const subjectCode = String(row.subjectCode || (codeMatch ? codeMatch[1].toUpperCase() : '')).trim();
   return Object.assign({}, row, {
     id: row.id || (Date.parse(row.timestamp) || (1700000000000 + idx)),
     quid: String(row.quid !== undefined && row.quid !== null ? row.quid : 'N/A').trim(),
     name: String(row.name || 'Student').trim(),
     section: String(row.section || 'I').trim(),
     phone: String(row.phone || '').trim(),
-    subject: String(row.subject || '').trim(),
+    semester: row.semester ? Number(row.semester) : (row.semester || ''),
+    subjectCode,
+    subjectTitle: String(row.subjectTitle || '').trim(),
+    unitLabel: String(row.unitLabel || '').trim(),
+    subject: subjStr,
+    subjectFull: String(row.subjectFull || subjStr).trim(),
     score,
     total,
     percent: Math.round(pct),
@@ -375,10 +464,11 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  // CORS Headers for cross-origin or local requests
+  // CORS & Private Network Access headers for cross-origin (GitHub Pages -> localhost) requests
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -538,7 +628,11 @@ const server = http.createServer((req, res) => {
   // API 6: GET /api/whatsapp/status
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/whatsapp/status') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify(waState));
+    res.end(JSON.stringify({
+      ...waState,
+      cooldownMs: WA_COOLDOWN_MS,
+      sentStudents: loadWaSentLog()
+    }));
     return;
   }
 
@@ -608,33 +702,73 @@ const server = http.createServer((req, res) => {
           return;
         }
 
-        const allRecords = Array.isArray(payload.allRecords) && payload.allRecords.length
-          ? payload.allRecords.map((r, i) => normalizeServerRecord(r, i)).filter(Boolean)
-          : [primary];
-
-        const pdfBuf = buildOfficialResultPdfBuffer(primary, allRecords);
-        const safeName = String(primary.name || 'Student').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
-        const safeQuid = String(primary.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
-        const fileName = `CrazyCoding_Result_${safeName}_${safeQuid}.pdf`;
-
-        const numObj = await waClient.getNumberId(digits).catch(() => null);
-        if (numObj === null) {
-          // Verify whether getNumberId returned null specifically because not on WhatsApp vs error
-          const fallbackChatId = `${digits}@c.us`;
-          const isReg = await waClient.isRegisteredUser(fallbackChatId).catch(() => true);
-          if (isReg === false) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ status: 'error', message: `Number +${digits} WhatsApp par registered nahi mila.` }));
-            return;
-          }
+        const dedupKeys = getWaDedupKeys(digits, primary.quid);
+        if (dedupKeys.some(k => waSendingKeys.has(k))) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            status: 'already_sending',
+            to: digits,
+            quid: primary.quid || '',
+            message: `${primary.name || 'Student'} (+${digits}) ko PDF abhi send ho raha hai.`
+          }));
+          return;
         }
-        const chatId = numObj && numObj._serialized ? numObj._serialized : `${digits}@c.us`;
-        const media = new MessageMedia('application/pdf', pdfBuf.toString('base64'), fileName);
-        await waClient.sendMessage(chatId, media, { sendMediaAsDocument: true });
 
-        console.log(`[WA PDF SENT] Sent ${fileName} to +${digits}`);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ status: 'sent', to: digits, fileName }));
+        const cooldown = getWaCooldownState(digits, primary.quid);
+        if (cooldown.blocked) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            status: 'already_sent',
+            to: digits,
+            quid: primary.quid || '',
+            lastSentAt: cooldown.entry.ts,
+            remainingMinutes: cooldown.remainingMinutes,
+            fileName: cooldown.entry.fileName || '',
+            message: `${primary.name || 'Student'} (+${digits}) ko 1 hour mein pehle hi PDF send ho chuka hai (${cooldown.remainingMinutes} min baaki).`
+          }));
+          return;
+        }
+
+        dedupKeys.forEach(k => waSendingKeys.add(k));
+        try {
+          const allRecords = Array.isArray(payload.allRecords) && payload.allRecords.length
+            ? payload.allRecords.map((r, i) => normalizeServerRecord(r, i)).filter(Boolean)
+            : [primary];
+
+          const pdfBuf = buildOfficialResultPdfBuffer(primary, allRecords);
+          const safeName = String(primary.name || 'Student').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
+          const safeQuid = String(primary.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
+          const fileName = `CrazyCoding_Result_${safeName}_${safeQuid}.pdf`;
+
+          const numObj = await waClient.getNumberId(digits).catch(() => null);
+          if (numObj === null) {
+            // Verify whether getNumberId returned null specifically because not on WhatsApp vs error
+            const fallbackChatId = `${digits}@c.us`;
+            const isReg = await waClient.isRegisteredUser(fallbackChatId).catch(() => true);
+            if (isReg === false) {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ status: 'error', message: `Number +${digits} WhatsApp par registered nahi mila.` }));
+              return;
+            }
+          }
+          const chatId = numObj && numObj._serialized ? numObj._serialized : `${digits}@c.us`;
+          const media = new MessageMedia('application/pdf', pdfBuf.toString('base64'), fileName);
+          await waClient.sendMessage(chatId, media, { sendMediaAsDocument: true });
+
+          const sentEntry = recordWaSent(digits, primary.quid, primary.name, fileName);
+          console.log(`[WA PDF SENT] Sent ${fileName} to +${digits}`);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            status: 'sent',
+            to: digits,
+            quid: primary.quid || '',
+            fileName,
+            sentAt: sentEntry.ts,
+            remainingMinutes: 60
+          }));
+        } finally {
+          dedupKeys.forEach(k => waSendingKeys.delete(k));
+        }
       } catch (err) {
         console.error('[WA SEND ERROR]', err);
         res.writeHead(500, { 'Content-Type': 'application/json' });

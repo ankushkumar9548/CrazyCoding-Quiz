@@ -851,8 +851,11 @@
 
     async function syncFromServer() {
       if (window.location.protocol === 'file:') return;
+      const host = String(window.location.hostname || '').toLowerCase();
+      const isStaticHost = host.includes('github.io') || host.includes('netlify') || host.includes('vercel') || host.includes('pages.dev');
+      const endpoint = isStaticHost ? './students_database.json' : '/api/submissions';
       try {
-        const res = await fetch('/api/submissions');
+        const res = await fetch(endpoint);
         if (!res.ok) return;
         const serverList = await res.json();
         if (!Array.isArray(serverList) || serverList.length === 0) return;

@@ -61,7 +61,7 @@ function doPost(e) {
     var name = data.name || "Student";
     var section = data.section || "I";
     var phone = data.phone || "";
-    var subject = data.subject || "HTML & CSS";
+    var subject = data.subject || data.subjectFull || (data.subjectCode ? (data.subjectCode + (data.subjectTitle ? " — " + data.subjectTitle : "")) : "Quiz");
     var correct = data.correct !== undefined ? data.correct : 0;
     var total = data.total !== undefined ? data.total : 100;
     var percent = (data.percent !== undefined ? data.percent : Math.round((correct / total) * 100)) + "%";

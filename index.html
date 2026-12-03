@@ -510,6 +510,7 @@
             <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
             <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+            <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
             <button id="btnAdminExportJSON" class="btn btn-blue" title="Download all student data as JSON file">💾 Export JSON</button>
             <button id="btnAdminExportCSV" class="btn btn-primary" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
             <button id="btnAdminViewJSON" class="btn btn-outline" title="View & Copy Raw JSON Data">📋 View JSON</button>
@@ -549,6 +550,35 @@
           </div>
         </div>
 
+        <!-- Separate Top View Switcher: All Quiz Submissions vs Section-Wise Unique Student PDF Sender -->
+        <div class="admin-view-mode-bar" role="tablist" aria-label="Admin Dashboard View Mode">
+          <button type="button" id="btnAdminTabSubmissions" class="admin-view-tab active" role="tab" aria-selected="true">
+            📋 All Quiz Submissions (<span id="adminTabAllCount">0</span>)
+          </button>
+          <button type="button" id="btnAdminTabSectionSender" class="admin-view-tab admin-view-tab-wa" role="tab" aria-selected="false">
+            📲 Send Results — Section-Wise Unique Students (<span id="adminTabUniqueCount">0</span>)
+          </button>
+        </div>
+
+        <!-- Dedicated Top Section-Wise Unique Student PDF Sender (Zero Duplicate Names) -->
+        <div id="adminSectionSenderPanel" class="admin-section-sender-panel" style="display:none;">
+          <div class="section-sender-header">
+            <div>
+              <h3 class="section-sender-title">📲 Section-Wise Result PDF Sender (No Repeat Student Names)</h3>
+              <p class="section-sender-sub">Har section ke unique students sirf 1 baar dikhenge — click karte hi sabhi quizzes ka combined Official PDF sidha WhatsApp par send hoga (1 hour duplicate protection active).</p>
+            </div>
+            <div class="section-sender-search-wrap">
+              <select id="adminSectionSenderSubjectFilter" class="admin-select" title="Filter unique students by attended Subject">
+                <option value="ALL">📚 All Subjects</option>
+              </select>
+              <input type="text" id="adminSectionSenderSearch" class="admin-search-input" placeholder="🔍 Filter student name, QUID, phone, subject..." />
+            </div>
+          </div>
+          <div id="adminSectionSenderPills" class="section-sender-pills"></div>
+          <div id="adminSectionSenderGroups" class="section-sender-groups"></div>
+        </div>
+
+        <div id="adminAllSubmissionsWrap">
         <!-- Search & Filter Controls -->
         <div class="admin-filter-card">
           <div class="admin-filter-group">
@@ -627,6 +657,7 @@
             </p>
             <button id="btnAdminEmptyAddDemo" class="btn btn-primary">➕ Add Demo Student Submission</button>
           </div>
+        </div>
         </div>
 
       </div>
@@ -1065,6 +1096,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261215"></script>
+  <script src="script.js?v=20261219"></script>
 </body>
 </html>
