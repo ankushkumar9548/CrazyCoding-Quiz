@@ -3100,8 +3100,6 @@ async function syncSubmissionsFromServer(showFeedback = false) {
   }
 }
 
-const WA_PDF_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour per-student cooldown
-const WA_SENT_STORAGE_KEY = 'crazycoding_wa_sent_1h_v1';
 const _waInFlightKeys = new Set();
 
 function getWaStudentDedupKeys(record, normalizedPhone) {
@@ -3113,83 +3111,6 @@ function getWaStudentDedupKeys(record, normalizedPhone) {
     keys.push(`quid:${normQuid}`);
   }
   return keys;
-}
-
-function loadWaSentCooldownMap() {
-  let raw = {};
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const saved = localStorage.getItem(WA_SENT_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) raw = parsed;
-      }
-    }
-  } catch (e) {}
-  const now = Date.now();
-  const cleaned = {};
-  let changed = false;
-  Object.keys(raw).forEach(k => {
-    const entry = raw[k];
-    const ts = entry && Number(entry.ts);
-    if (ts && (now - ts) < WA_PDF_COOLDOWN_MS) {
-      cleaned[k] = entry;
-    } else {
-      changed = true;
-    }
-  });
-  if (changed && Object.keys(raw).length > 0) {
-    saveWaSentCooldownMap(cleaned);
-  }
-  return cleaned;
-}
-
-function saveWaSentCooldownMap(map) {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(WA_SENT_STORAGE_KEY, JSON.stringify(map));
-    }
-  } catch (e) {}
-}
-
-function getWaCooldownInfo(record, normalizedPhone) {
-  const keys = getWaStudentDedupKeys(record, normalizedPhone);
-  if (!keys.length) return null;
-  const map = loadWaSentCooldownMap();
-  const now = Date.now();
-  for (const k of keys) {
-    const entry = map[k];
-    if (entry && entry.ts && (now - Number(entry.ts)) < WA_PDF_COOLDOWN_MS) {
-      const remainingMs = WA_PDF_COOLDOWN_MS - (now - Number(entry.ts));
-      const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
-      return {
-        sentAt: Number(entry.ts),
-        remainingMs,
-        remainingMinutes,
-        fileName: entry.fileName || '',
-        to: entry.to || normalizedPhone || ''
-      };
-    }
-  }
-  return null;
-}
-
-function markWaSentCooldown(record, normalizedPhone, sentAt, fileName) {
-  const keys = getWaStudentDedupKeys(record, normalizedPhone);
-  if (!keys.length) return;
-  const map = loadWaSentCooldownMap();
-  const entry = {
-    ts: Number(sentAt) || Date.now(),
-    to: normalizedPhone || '',
-    quid: String((record && record.quid) || '').trim(),
-    name: String((record && record.name) || 'Student').trim(),
-    fileName: fileName || ''
-  };
-  keys.forEach(k => { map[k] = entry; });
-  saveWaSentCooldownMap(map);
-  if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
-  if (typeof renderAdminSectionSender === 'function') renderAdminSectionSender();
-  if (typeof _activeAdminInspectRecord !== 'undefined' && _activeAdminInspectRecord) updateAdminDetailWaButton(_activeAdminInspectRecord);
 }
 
 let _adminViewMode = 'submissions';
@@ -3371,12 +3292,9 @@ function renderAdminSectionSender() {
     if (!filteredStudents.length) return;
 
     const rowsHtml = filteredStudents.map((st, idx) => {
-      const waCooldown = getWaCooldownInfo(st.latestRecord, normalizeWhatsAppDigits(st.phone));
-      const waBtnLabel = waCooldown ? `\u{2705} Sent (${waCooldown.remainingMinutes}m)` : '\u{1f4f2} Send PDF';
-      const waBtnClass = waCooldown ? 'btn-row-wa wa-sent' : 'btn-row-wa';
-      const waBtnTitle = waCooldown
-        ? `1 hour mein pehle hi PDF send ho chuka hai (${waCooldown.remainingMinutes} min baaki)`
-        : 'Combined Official PDF sidha student ke WhatsApp par send karein';
+      const waBtnLabel = '\u{1f4f2} Send PDF';
+      const waBtnClass = 'btn-row-wa';
+      const waBtnTitle = 'Combined Official PDF sidha student ke WhatsApp par send karein';
       const encodedKey = encodeURIComponent(st.key).replace(/'/g, '%27');
       const isPass = st.overallPct >= 40;
       const subjectChipsHtml = st.records.map(r => {
@@ -3390,7 +3308,7 @@ function renderAdminSectionSender() {
           <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
           <td><strong>${escapeHtml(st.name)}</strong>${st.nickname ? `<div class="admin-nickname-badge">${escapeHtml(st.avatar || '\u{1f60e}')} ${escapeHtml(st.nickname)}</div>` : ''}</td>
           <td><span class="quid-tag">${escapeHtml(st.quid || 'N/A')}</span></td>
-          <td style="font-weight:600; color:${waCooldown ? '#059669' : 'var(--clr-success)'};">${escapeHtml(st.phone || '—')}</td>
+          <td style="font-weight:600; color:var(--clr-success);">${escapeHtml(st.phone || '—')}</td>
           <td><div class="sender-subject-chips">${subjectChipsHtml}</div></td>
           <td><span style="font-weight:700; font-size:0.82rem;">${st.quizzesCount} ${st.quizzesCount === 1 ? 'Quiz' : 'Quizzes'}</span></td>
           <td style="font-weight:700; color:${isPass ? 'var(--clr-success)' : 'var(--clr-danger)'};">${st.totalScore} / ${st.totalMax} (${st.overallPct}%)</td>
@@ -3438,40 +3356,11 @@ function renderAdminSectionSender() {
   }
 }
 
-function syncServerWaSentStudents(sentMap) {
-  if (!sentMap || typeof sentMap !== 'object' || Array.isArray(sentMap)) return;
-  const map = loadWaSentCooldownMap();
-  const now = Date.now();
-  let updated = false;
-  Object.keys(sentMap).forEach(k => {
-    const entry = sentMap[k];
-    const ts = entry && Number(entry.ts);
-    if (ts && (now - ts) < WA_PDF_COOLDOWN_MS) {
-      if (!map[k] || Number(map[k].ts) < ts) {
-        map[k] = entry;
-        updated = true;
-      }
-    }
-  });
-  if (updated) {
-    saveWaSentCooldownMap(map);
-    if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
-    if (_activeAdminInspectRecord) updateAdminDetailWaButton(_activeAdminInspectRecord);
-  }
-}
-
 function updateAdminDetailWaButton(record) {
   if (!dom.btnAdminDetailWhatsApp || !record) return;
-  const cd = getWaCooldownInfo(record);
-  if (cd) {
-    dom.btnAdminDetailWhatsApp.textContent = `\u{2705} PDF Sent (${cd.remainingMinutes}m left)`;
-    dom.btnAdminDetailWhatsApp.title = `1 hour mein sirf 1 baar allowed hai (${cd.remainingMinutes} min baaki)`;
-    dom.btnAdminDetailWhatsApp.classList.add('wa-sent-locked');
-  } else {
-    dom.btnAdminDetailWhatsApp.textContent = '\u{1f4f2} Send PDF on WhatsApp';
-    dom.btnAdminDetailWhatsApp.title = 'Generate Official PDF & Auto-Send directly to Student WhatsApp';
-    dom.btnAdminDetailWhatsApp.classList.remove('wa-sent-locked');
-  }
+  dom.btnAdminDetailWhatsApp.textContent = '\u{1f4c4}\u{1f4f2} Send PDF on WhatsApp';
+  dom.btnAdminDetailWhatsApp.title = 'Generate Official PDF & Auto-Send directly to Student WhatsApp';
+  dom.btnAdminDetailWhatsApp.classList.remove('wa-sent-locked');
 }
 
 function renderAdminDashboard() {
@@ -3561,12 +3450,9 @@ function renderAdminDashboard() {
     const tr = document.createElement('tr');
     const isPass = row.status === 'PASSED';
     const pctColor = isPass ? 'var(--clr-success)' : 'var(--clr-danger)';
-    const waCooldown = getWaCooldownInfo(row);
-    const waBtnLabel = waCooldown ? `\u{2705} Sent (${waCooldown.remainingMinutes}m)` : '\u{1f4f2} Send';
-    const waBtnClass = waCooldown ? 'btn-row-wa wa-sent' : 'btn-row-wa';
-    const waBtnTitle = waCooldown
-      ? `Is student ko PDF pehle hi send ho chuka hai (${waCooldown.remainingMinutes} min baaki hai 1-hour limit mein)`
-      : 'Send Official PDF directly to Student WhatsApp (1x per hour)';
+    const waBtnLabel = '\u{1f4f2} Send';
+    const waBtnClass = 'btn-row-wa';
+    const waBtnTitle = 'Send Official PDF directly to Student WhatsApp';
 
     tr.innerHTML = `
       <td style="text-align:center; font-weight:700; color:var(--clr-text-muted);">${idx + 1}</td>
@@ -3576,8 +3462,8 @@ function renderAdminDashboard() {
       <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
       <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
       <td>
-        <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="${waBtnTitle}" style="background:none; border:none; padding:0; color:${waCooldown ? '#059669' : 'var(--clr-success)'}; font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
-          ${waCooldown ? '✅' : '💬'} ${escapeHtml(row.phone || '—')}
+        <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="${waBtnTitle}" style="background:none; border:none; padding:0; color:var(--clr-success); font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
+          💬 ${escapeHtml(row.phone || '—')}
         </button>
       </td>
       <td style="font-weight:700;">${row.score !== undefined ? row.score : '—'} / ${row.total || QUIZ_QUESTION_LIMIT}</td>
@@ -4406,9 +4292,6 @@ async function refreshAdminWaStatus() {
     const data = await res.json();
     updateAdminWaButtonUi(data);
     renderAdminWaQrModalState(data);
-    if (data && data.sentStudents) {
-      syncServerWaSentStudents(data.sentStudents);
-    }
     return data;
   } catch (e) {
     if (isStaticHostedSite()) {
@@ -4536,14 +4419,6 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, ex
     return;
   }
 
-  const cooldown = getWaCooldownInfo(record, waPhone);
-  if (cooldown) {
-    const msg = `\u{23f3} ${record.name || 'Student'} (+${waPhone}) ko 1 hour mein pehle hi PDF send ho chuka hai! (${cooldown.remainingMinutes} min baad dubara bhej sakte hain.)`;
-    showAdminWaPdfToast(msg);
-    alert(msg);
-    return;
-  }
-
   const normQuid = String(record.quid || '').trim().toLowerCase();
   const sameStudentQuizzes = (Array.isArray(explicitAllRecords) && explicitAllRecords.length)
     ? explicitAllRecords
@@ -4560,17 +4435,8 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, ex
     });
     const out = await res.json().catch(() => ({}));
     if (res.ok && out.status === 'sent') {
-      markWaSentCooldown(record, waPhone, out.sentAt || Date.now(), out.fileName);
-      showAdminWaPdfToast(`\u{2705} Official PDF (${out.fileName}) sidha ${record.name || 'Student'} (+${out.to}) ke WhatsApp par SEND ho gaya! (Next send 1 hour baad allowed hoga)`);
+      showAdminWaPdfToast(`\u{2705} Official PDF (${out.fileName}) sidha ${record.name || 'Student'} (+${out.to}) ke WhatsApp par SEND ho gaya!`);
       refreshAdminWaStatus();
-      return;
-    }
-    if (res.ok && out.status === 'already_sent') {
-      markWaSentCooldown(record, waPhone, out.lastSentAt || Date.now(), out.fileName);
-      const mins = out.remainingMinutes || 60;
-      const msg = `\u{23f3} ${record.name || 'Student'} (+${out.to || waPhone}) ko 1 hour mein pehle hi PDF send ho chuka hai! (${mins} min baad dubara bhej sakte hain.)`;
-      showAdminWaPdfToast(msg);
-      alert(msg);
       return;
     }
     if (res.ok && out.status === 'already_sending') {
@@ -4598,7 +4464,6 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, ex
           const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
           if (navigator.canShare({ files: [pdfFile] })) {
             await navigator.share({ files: [pdfFile], title: fileName });
-            markWaSentCooldown(record, waPhone, Date.now(), fileName);
             showAdminWaPdfToast(`\u{2705} Official PDF (${fileName}) share panel khul gaya — WhatsApp (+${waPhone}) select karke send karein!`);
             return;
           }
@@ -4606,7 +4471,6 @@ window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null, ex
       }
 
       triggerPdfBlobDownload(pdfBlob, fileName);
-      markWaSentCooldown(record, waPhone, Date.now(), fileName);
       const waChatUrl = `https://wa.me/${waPhone}`;
       if (typeof window !== 'undefined' && typeof window.open === 'function') {
         window.open(waChatUrl, '_blank', 'noopener,noreferrer');

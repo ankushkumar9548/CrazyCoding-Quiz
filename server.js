@@ -25,8 +25,6 @@ const PORT = Number(process.env.PORT) || 3000;
 const DATA_FILE = path.join(__dirname, 'students_database.json');
 const WA_AUTH_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'CrazyCodingQuiz_WA_Auth');
 const WA_LINKED_FLAG = path.join(WA_AUTH_DIR, '.wa_linked');
-const WA_SENT_LOG_FILE = path.join(WA_AUTH_DIR, 'wa_sent_history.json');
-const WA_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour per-student duplicate PDF protection
 const waSendingKeys = new Set();
 
 function getWaDedupKeys(digits, quid) {
@@ -37,73 +35,6 @@ function getWaDedupKeys(digits, quid) {
     keys.push(`quid:${normQuid}`);
   }
   return keys;
-}
-
-function loadWaSentLog() {
-  let raw = {};
-  try {
-    if (fs.existsSync(WA_SENT_LOG_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(WA_SENT_LOG_FILE, 'utf8') || '{}');
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) raw = parsed;
-    }
-  } catch (e) {}
-  const now = Date.now();
-  const cleaned = {};
-  let pruned = false;
-  Object.keys(raw).forEach(k => {
-    const entry = raw[k];
-    const ts = entry && Number(entry.ts);
-    if (ts && (now - ts) < WA_COOLDOWN_MS) {
-      cleaned[k] = entry;
-    } else {
-      pruned = true;
-    }
-  });
-  if (pruned && Object.keys(raw).length > 0) {
-    saveWaSentLog(cleaned);
-  }
-  return cleaned;
-}
-
-function saveWaSentLog(logMap) {
-  try {
-    fs.mkdirSync(WA_AUTH_DIR, { recursive: true });
-    fs.writeFileSync(WA_SENT_LOG_FILE, JSON.stringify(logMap, null, 2), 'utf8');
-  } catch (e) {
-    console.warn('[WA SENT LOG] Save warning:', e.message);
-  }
-}
-
-function getWaCooldownState(digits, quid) {
-  const log = loadWaSentLog();
-  const now = Date.now();
-  const keys = getWaDedupKeys(digits, quid);
-  for (const k of keys) {
-    const entry = log[k];
-    if (entry && entry.ts && (now - Number(entry.ts)) < WA_COOLDOWN_MS) {
-      const elapsed = now - Number(entry.ts);
-      const remainingMs = WA_COOLDOWN_MS - elapsed;
-      const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
-      return { blocked: true, entry, remainingMs, remainingMinutes };
-    }
-  }
-  return { blocked: false, log };
-}
-
-function recordWaSent(digits, quid, name, fileName) {
-  const log = loadWaSentLog();
-  const entry = {
-    ts: Date.now(),
-    to: digits,
-    quid: String(quid || '').trim(),
-    name: String(name || 'Student').trim(),
-    fileName
-  };
-  getWaDedupKeys(digits, quid).forEach(k => {
-    log[k] = entry;
-  });
-  saveWaSentLog(log);
-  return entry;
 }
 
 const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwth1hNMrJs12-t9cqvTcgnV9WtiJie2TGSdebFOcwHsuQFpZ5gKba3KnEcTQ-523I/exec';
@@ -636,11 +567,7 @@ const server = http.createServer((req, res) => {
   // API 6: GET /api/whatsapp/status
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/whatsapp/status') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({
-      ...waState,
-      cooldownMs: WA_COOLDOWN_MS,
-      sentStudents: loadWaSentLog()
-    }));
+    res.end(JSON.stringify(waState));
     return;
   }
 
@@ -722,21 +649,6 @@ const server = http.createServer((req, res) => {
           return;
         }
 
-        const cooldown = getWaCooldownState(digits, primary.quid);
-        if (cooldown.blocked) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            status: 'already_sent',
-            to: digits,
-            quid: primary.quid || '',
-            lastSentAt: cooldown.entry.ts,
-            remainingMinutes: cooldown.remainingMinutes,
-            fileName: cooldown.entry.fileName || '',
-            message: `${primary.name || 'Student'} (+${digits}) ko 1 hour mein pehle hi PDF send ho chuka hai (${cooldown.remainingMinutes} min baaki).`
-          }));
-          return;
-        }
-
         dedupKeys.forEach(k => waSendingKeys.add(k));
         try {
           const allRecords = Array.isArray(payload.allRecords) && payload.allRecords.length
@@ -763,16 +675,13 @@ const server = http.createServer((req, res) => {
           const media = new MessageMedia('application/pdf', pdfBuf.toString('base64'), fileName);
           await waClient.sendMessage(chatId, media, { sendMediaAsDocument: true });
 
-          const sentEntry = recordWaSent(digits, primary.quid, primary.name, fileName);
           console.log(`[WA PDF SENT] Sent ${fileName} to +${digits}`);
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({
             status: 'sent',
             to: digits,
             quid: primary.quid || '',
-            fileName,
-            sentAt: sentEntry.ts,
-            remainingMinutes: 60
+            fileName
           }));
         } finally {
           dedupKeys.forEach(k => waSendingKeys.delete(k));
