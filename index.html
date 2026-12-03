@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261205" />
+  <link rel="stylesheet" href="style.css?v=20261210" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
 </head>
 <body>
@@ -102,7 +102,7 @@
             <div class="mentor-bar-info">
               <div class="mentor-bar-name">Mr. Ankush <span class="verified-tick" title="Faculty Verified">✓</span></div>
               <div class="mentor-bar-role">Asst. Professor • Dept. of CSE</div>
-              <div class="mentor-bar-sub">Quantum University • Batch 2026–30</div>
+              <div class="mentor-bar-sub">and Founder CrazyCoding</div>
             </div>
           </div>
 
@@ -222,30 +222,6 @@
                   <option value="L">Section L</option>
                 </select>
                 <span class="field-error" id="sectionError"></span>
-              </div>
-            </div>
-
-            <!-- Row 2B: Funny Quiz Avatar & Nickname (Just for Fun!) -->
-            <div class="fun-identity-box" id="funIdentityBox">
-              <div class="fun-identity-head">
-                <label for="studentNickname">🎭 Funny Quiz Nickname &amp; Avatar <span class="fun-opt-badge">Maza Mode ✨</span></label>
-                <span class="fun-identity-hint">Admin ko aapka real Name + QUID dikhega, screen par aapka Funny Title!</span>
-              </div>
-              <div class="fun-identity-controls">
-                <div class="fun-avatar-strip" id="funAvatarStrip" role="group" aria-label="Choose Quiz Avatar">
-                  <button type="button" class="fun-avatar-chip active" data-avatar="😎" title="Cool Swag">😎</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="👾" title="Arcade Gamer">👾</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="🧠" title="Big Brain">🧠</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="🥷" title="Code Ninja">🥷</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="☕" title="Chai Coder">☕</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="🦁" title="Sher Mode">🦁</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="🚀" title="Rocket Speed">🚀</button>
-                  <button type="button" class="fun-avatar-chip" data-avatar="🤡" title="Backbencher Vibe">🤡</button>
-                </div>
-                <div class="fun-nickname-row">
-                  <input type="text" id="studentNickname" maxlength="32" placeholder="e.g. Chai Peeke Topper (ya Dice dabao!)" autocomplete="off" />
-                  <button type="button" id="btnRollFunnyName" class="btn-roll-funny" title="Generate Random Funny Name">🎲 Funny Name</button>
-                </div>
               </div>
             </div>
 
@@ -442,8 +418,15 @@
           </div>
         </div>
 
-        <!-- Question navigator -->
+        <!-- Question navigator & Animated Student Name Hype Card -->
         <aside class="question-nav" aria-label="Question navigator">
+          <div id="quizSideNameCard" class="quiz-side-name-card" aria-live="polite">
+            <div class="quiz-side-name-top">
+              <span class="quiz-side-live-dot"></span>
+              <span id="quizSideStudentName" class="quiz-side-student-name">Student</span>
+            </div>
+            <div id="quizSideHypeTitle" class="quiz-side-hype-title">✨ Super Excellent!</div>
+          </div>
           <h3>Question Navigator</h3>
           <div id="navGrid" class="nav-grid"></div>
           <div class="nav-legend">
@@ -526,6 +509,7 @@
           <div class="admin-toolbar-actions">
             <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
+            <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
             <button id="btnAdminExportJSON" class="btn btn-blue" title="Download all student data as JSON file">💾 Export JSON</button>
             <button id="btnAdminExportCSV" class="btn btn-primary" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
             <button id="btnAdminViewJSON" class="btn btn-outline" title="View & Copy Raw JSON Data">📋 View JSON</button>
@@ -741,10 +725,38 @@
       </div>
       <div class="modal-footer" style="padding:0.85rem 1.25rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button id="btnAdminDetailWhatsApp" class="btn btn-sm btn-whatsapp-cta">📄📲 Send PDF on WhatsApp</button>
+          <button id="btnAdminDetailPdf" class="btn btn-sm btn-secondary">📄 Download PDF</button>
           <button id="btnAdminDetailCsv" class="btn btn-primary btn-sm">📥 Export Answer Sheet (CSV)</button>
           <button id="btnAdminDetailPrint" class="btn btn-secondary btn-sm">🖨️ Print Paper</button>
         </div>
         <button id="btnCloseAdminDetailModalBottom" class="btn btn-outline btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       WHATSAPP AUTO-PDF QR CONNECT MODAL (ADMIN ONLY)
+  ════════════════════════════════════════════════ -->
+  <div id="adminWaQrModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminWaQrTitle">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #064e3b, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="adminWaQrTitle" style="font-size:1.08rem; font-weight:800; margin:0;">📱 WhatsApp Auto-PDF Bridge (1-Time QR)</h3>
+        <button id="btnCloseAdminWaQrModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.25rem; text-align:center;">
+        <div id="adminWaQrStatus" class="wa-qr-status-pill">⏳ Connecting WhatsApp engine...</div>
+        <div id="adminWaQrBox" class="wa-qr-image-box" style="display:none;">
+          <img id="adminWaQrImage" alt="Scan WhatsApp QR Code" />
+        </div>
+        <div id="adminWaQrHelp" style="font-size:0.84rem; color:var(--clr-text-muted); line-height:1.5; margin-top:0.75rem;">
+          Apne phone mein <strong>WhatsApp → Linked Devices → Link a Device</strong> kholkar QR scan karein.<br>
+          Ek baar scan hone ke baad har student ko <strong>1 click mein ONLY PDF</strong> automatic send hoga!
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
+        <button id="btnAdminWaLogout" class="btn btn-outline btn-sm" style="display:none;">🔌 Disconnect</button>
+        <button id="btnCloseAdminWaQrBottom" class="btn btn-secondary btn-sm" style="margin-left:auto;">Close</button>
       </div>
     </div>
   </div>
@@ -803,8 +815,8 @@
           <div class="guide-step-card">
             <div class="guide-step-num">3</div>
             <div class="guide-step-icon">🖨️</div>
-            <h4>Print / Save PDF</h4>
-            <p>1 click mein clean official marksheet print karein ya PDF / CSV save karein.</p>
+            <h4>Only PDF Print / Save</h4>
+            <p>1 click mein clean official marksheet PDF mein print ya save karein.</p>
           </div>
         </div>
 
@@ -862,8 +874,7 @@
 
       <div class="modal-footer student-results-modal-foot">
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <button type="button" id="btnPrintMyAllResults" class="btn btn-primary btn-sm" disabled>🖨️ Print / Save All Results PDF</button>
-          <button type="button" id="btnCsvMyAllResults" class="btn btn-secondary btn-sm" disabled>📥 Download CSV</button>
+          <button type="button" id="btnPrintMyAllResults" class="btn btn-primary btn-sm" disabled>🖨️ Print / Save Result PDF</button>
         </div>
         <button type="button" id="btnCloseStudentResultsBottom" class="btn btn-outline btn-sm">Close</button>
       </div>
@@ -1054,6 +1065,6 @@
   <script src="bank_sem5_6.js"></script>
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
-  <script src="script.js?v=20261205"></script>
+  <script src="script.js?v=20261215"></script>
 </body>
 </html>

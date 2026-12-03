@@ -68,8 +68,14 @@ function doPost(e) {
     var status = data.status || (correct >= 40 ? "PASSED" : "FAILED");
     var timeTaken = data.timeTaken || "N/A";
     var tabSwitches = data.tabSwitches !== undefined ? data.tabSwitches : 0;
+    var xp = data.xp !== undefined ? Number(data.xp) || 0 : 0;
+    var detailJson = "";
+    if (Array.isArray(data.detailedReview)) {
+      detailJson = JSON.stringify(data.detailedReview);
+      if (detailJson.length > 48000) detailJson = "";
+    }
 
-    // Row append karein
+    // Row append karein (Col 13 = XP, Col 14 = Detailed Q&A JSON)
     sheet.appendRow([
       timestamp,
       quid,
@@ -82,7 +88,9 @@ function doPost(e) {
       percent,
       status,
       timeTaken,
-      tabSwitches
+      tabSwitches,
+      xp,
+      detailJson
     ]);
 
     var lastRow = sheet.getLastRow();
@@ -139,14 +147,22 @@ function doGet(e) {
     if (lastRow <= 1) {
       return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
     }
-    var rawRows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
-    var dispRows = sheet.getRange(2, 1, lastRow - 1, 12).getDisplayValues();
+    var maxCols = Math.max(12, Math.min(14, sheet.getLastColumn()));
+    var rawRows = sheet.getRange(2, 1, lastRow - 1, maxCols).getValues();
+    var dispRows = sheet.getRange(2, 1, lastRow - 1, maxCols).getDisplayValues();
     var reqQuid = (e && e.parameter && e.parameter.quid) ? String(e.parameter.quid).trim().toLowerCase() : "";
     var results = [];
     for (var i = 0; i < rawRows.length; i++) {
       var qVal = String(dispRows[i][1] || rawRows[i][1] || "").trim();
       if (reqQuid && qVal.toLowerCase() !== reqQuid) continue;
       var rawPct = String(dispRows[i][8] || rawRows[i][8] || "0").replace("%", "").trim();
+      var parsedDetail = undefined;
+      if (maxCols >= 14 && rawRows[i][13]) {
+        try {
+          var tmp = JSON.parse(String(rawRows[i][13]));
+          if (Array.isArray(tmp) && tmp.length > 0) parsedDetail = tmp;
+        } catch (errParse) {}
+      }
       results.push({
         timestamp: dispRows[i][0] || String(rawRows[i][0] || ""),
         quid: qVal,
@@ -160,6 +176,8 @@ function doGet(e) {
         status: String(dispRows[i][9] || rawRows[i][9] || "").trim(),
         timeTaken: dispRows[i][10] || String(rawRows[i][10] || ""),
         tabSwitches: Number(rawRows[i][11]) || Number(dispRows[i][11]) || 0,
+        xp: maxCols >= 13 ? (Number(rawRows[i][12]) || 0) : 0,
+        detailedReview: parsedDetail,
         source: "google_sheet"
       });
     }

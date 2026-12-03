@@ -144,9 +144,9 @@ function cacheDom() {
 
     detailsForm:         document.getElementById('detailsForm'),
     studentName:         document.getElementById('studentName'),
-    studentNickname:     document.getElementById('studentNickname'),
-    btnRollFunnyName:    document.getElementById('btnRollFunnyName'),
-    funAvatarStrip:      document.getElementById('funAvatarStrip'),
+    quizSideNameCard:    document.getElementById('quizSideNameCard'),
+    quizSideStudentName: document.getElementById('quizSideStudentName'),
+    quizSideHypeTitle:   document.getElementById('quizSideHypeTitle'),
     studentPhone:        document.getElementById('studentPhone'),
     studentQuid:         document.getElementById('studentQuid'),
     studentSection:      document.getElementById('studentSection'),
@@ -242,7 +242,6 @@ function cacheDom() {
     studentResultsTableBody:     document.getElementById('studentResultsTableBody'),
     studentResultsTableFoot:     document.getElementById('studentResultsTableFoot'),
     btnPrintMyAllResults:        document.getElementById('btnPrintMyAllResults'),
-    btnCsvMyAllResults:          document.getElementById('btnCsvMyAllResults'),
     reviewList:     document.getElementById('reviewList'),
     submitModal:    document.getElementById('submitModal'),
     modalBody:      document.getElementById('modalBody'),
@@ -276,6 +275,14 @@ function cacheDom() {
 
     btnAdminGoStudent: document.getElementById('btnAdminGoStudent'),
     btnAdminRefreshServer: document.getElementById('btnAdminRefreshServer'),
+    btnAdminWaConnect:     document.getElementById('btnAdminWaConnect'),
+    adminWaQrModal:        document.getElementById('adminWaQrModal'),
+    btnCloseAdminWaQrModal:document.getElementById('btnCloseAdminWaQrModal'),
+    btnCloseAdminWaQrBottom:document.getElementById('btnCloseAdminWaQrBottom'),
+    adminWaQrStatus:       document.getElementById('adminWaQrStatus'),
+    adminWaQrBox:          document.getElementById('adminWaQrBox'),
+    adminWaQrImage:        document.getElementById('adminWaQrImage'),
+    btnAdminWaLogout:      document.getElementById('btnAdminWaLogout'),
     btnAdminExportJSON:document.getElementById('btnAdminExportJSON'),
     btnAdminExportCSV: document.getElementById('btnAdminExportCSV'),
     btnAdminViewJSON:  document.getElementById('btnAdminViewJSON'),
@@ -298,6 +305,8 @@ function cacheDom() {
     btnCloseAdminDetailModalBottom: document.getElementById('btnCloseAdminDetailModalBottom'),
     btnAdminDetailCsv:            document.getElementById('btnAdminDetailCsv'),
     btnAdminDetailPrint:          document.getElementById('btnAdminDetailPrint'),
+    btnAdminDetailWhatsApp:       document.getElementById('btnAdminDetailWhatsApp'),
+    btnAdminDetailPdf:            document.getElementById('btnAdminDetailPdf'),
 
     adminStatTotal:    document.getElementById('adminStatTotal'),
     adminStatPassed:   document.getElementById('adminStatPassed'),
@@ -360,6 +369,10 @@ function formatTime(secs) {
 }
 
 function showScreen(name) {
+  if (name === 'admin' && !isAdminAuthenticated()) {
+    openAdminLogin();
+    return;
+  }
   Object.entries(dom.screens).forEach(([key, el]) => {
     if (el) el.classList.toggle('active', key === name);
   });
@@ -512,8 +525,8 @@ function handleDetailsSubmit(e) {
   else if (rawPhone.length === 11 && rawPhone.startsWith('0')) rawPhone = rawPhone.slice(1);
 
   state.studentName     = dom.studentName ? dom.studentName.value.trim() : 'Student';
-  state.studentNickname = (dom.studentNickname && dom.studentNickname.value.trim()) ? dom.studentNickname.value.trim() : pickRandomFunnyNickname();
-  state.studentAvatar   = getSelectedFunAvatar();
+  state.studentNickname = '';
+  state.studentAvatar   = '\u{1f60e}';
   state.studentPhone    = '+91' + rawPhone;
   state.studentQuid     = (dom.studentQuid && dom.studentQuid.value.trim()) ? dom.studentQuid.value.trim() : 'QUID-101';
   state.studentSection  = dom.studentSection ? dom.studentSection.value.trim() : 'I';
@@ -989,7 +1002,7 @@ function resumeActiveQuizSession() {
     if (!raw) return;
     const s = _ccqSecure.unsealSession(raw);
     state.studentName = s.studentName || '';
-    state.studentNickname = s.studentNickname || pickRandomFunnyNickname();
+    state.studentNickname = '';
     state.studentAvatar = s.studentAvatar || '\u{1f60e}';
     state.studentPhone = s.studentPhone || '';
     state.studentQuid = s.studentQuid || '';
@@ -1028,6 +1041,7 @@ function resumeActiveQuizSession() {
     buildNavGrid();
     updateVibeHud(false);
     updateGameHud(false);
+    startNameHypeAnimation();
     renderQuestion();
     startTimer();
     showScreen('quiz');
@@ -1103,8 +1117,6 @@ function startQuiz() {
   state.celebratedMilestones = {};
   state.xp             = 0;
   state.combo          = 0;
-  if (!state.studentNickname) state.studentNickname = pickRandomFunnyNickname();
-  if (!state.studentAvatar) state.studentAvatar = getSelectedFunAvatar();
 
   dom.quizMetaName.textContent = formatQuizMetaIdentity();
   if (dom.quizMetaTopic) {
@@ -1115,6 +1127,7 @@ function startQuiz() {
   buildNavGrid();
   updateVibeHud(false);
   updateGameHud(false);
+  startNameHypeAnimation();
   renderQuestion();
   startTimer();
   showScreen('quiz');
@@ -1362,68 +1375,87 @@ function renderQuestion() {
   updateNavGrid();
 }
 
-const FUNNY_QUIZ_NICKNAMES = [
-  'BugSlayer 404',
-  'Chai Peeke Topper',
-  'Last-Bench Genius',
-  'Ctrl+C Ninja',
-  'StackOverflow Paglu',
-  'Semicolon Survivor',
-  'Backbencher CEO',
-  'WiFi Chor Pro',
-  'Midnight Maggi Coder',
-  'Zero Attendance Hero',
-  'Viva Survivor',
-  'Runtime Terror',
-  'Biryani-Fueled Dev',
-  'No-Sleep Compiler'
+const STUDENT_HYPE_TITLES = [
+  'Super Excellent! \u{2728}',
+  'Next Level Vibes! \u{1f680}',
+  'Genius Mode ON! \u{1f9e0}',
+  'On Fire Today! \u{1f525}',
+  'Unstoppable Speed! \u{26a1}',
+  'Future Topper! \u{1f451}',
+  'Sharp Focus Locked! \u{1f3af}',
+  'Boss Mode Active! \u{1f60e}'
 ];
 
 let _funMemeHideTimer = null;
 let _lastFunMemeIdx = -1;
-
-function pickRandomFunnyNickname() {
-  return FUNNY_QUIZ_NICKNAMES[Math.floor(Math.random() * FUNNY_QUIZ_NICKNAMES.length)];
-}
-
-function getSelectedFunAvatar() {
-  if (dom.funAvatarStrip && typeof dom.funAvatarStrip.querySelector === 'function') {
-    const activeChip = dom.funAvatarStrip.querySelector('.fun-avatar-chip.active');
-    if (activeChip) return activeChip.getAttribute('data-avatar') || '\u{1f60e}';
-  }
-  return state.studentAvatar || '\u{1f60e}';
-}
+let _nameHypeTimer = null;
+let _nameHypeIdx = 0;
 
 function formatQuizMetaIdentity() {
-  const av = state.studentAvatar || '\u{1f60e}';
   const name = state.studentName || 'Student';
-  const nick = state.studentNickname ? ` ("${state.studentNickname}")` : '';
-  return `${av} ${name}${nick} | Sec: ${state.studentSection}`;
+  return `\u{1f464} ${name} | Sec: ${state.studentSection}`;
+}
+
+function cycleNameHypeTitle(forcePop = true) {
+  const fullName = (state.studentName || 'Student').trim() || 'Student';
+  const firstName = fullName.split(/\s+/)[0];
+  if (dom.quizSideStudentName) {
+    dom.quizSideStudentName.textContent = `${fullName} \u2022 Sec ${state.studentSection || 'I'}`;
+  }
+  const titleText = STUDENT_HYPE_TITLES[_nameHypeIdx % STUDENT_HYPE_TITLES.length];
+  _nameHypeIdx = (_nameHypeIdx + 1) % STUDENT_HYPE_TITLES.length;
+
+  if (dom.quizSideHypeTitle) {
+    dom.quizSideHypeTitle.textContent = `${firstName} \u2014 ${titleText}`;
+    if (forcePop) {
+      dom.quizSideHypeTitle.classList.remove('hype-pop');
+      void dom.quizSideHypeTitle.offsetWidth;
+      dom.quizSideHypeTitle.classList.add('hype-pop');
+    }
+  }
+}
+
+function startNameHypeAnimation() {
+  stopNameHypeAnimation();
+  _nameHypeIdx = 0;
+  cycleNameHypeTitle(true);
+  _nameHypeTimer = setInterval(() => {
+    if (!state.isQuizActive) {
+      stopNameHypeAnimation();
+      return;
+    }
+    cycleNameHypeTitle(true);
+  }, 3200);
+  if (_nameHypeTimer && typeof _nameHypeTimer.unref === 'function') {
+    _nameHypeTimer.unref();
+  }
+}
+
+function stopNameHypeAnimation() {
+  if (_nameHypeTimer) {
+    clearInterval(_nameHypeTimer);
+    _nameHypeTimer = null;
+  }
 }
 
 function showFunnyMemePopup(triggerType = 'streak', xpGain = 50) {
   if (!dom.funMemeToast) return;
   const fullName = (state.studentName || 'Student').trim() || 'Student';
   const firstName = fullName.split(/\s+/)[0];
-  const nick = state.studentNickname || 'Quiz Warrior';
-  const av = state.studentAvatar || '\u{1f60e}';
   const answered = state.userAnswers ? state.userAnswers.filter(a => a !== null).length : 0;
 
   const memePool = [
-    `\u{2615} ${firstName} ne chai pi ke option lock kiya hai \u2014 full respect!`,
-    `\u{26a1} ${av} ${firstName} (${nick}): "Mujhe sab aata hai, bas thoda yaad karne do!"`,
-    `\u{1f525} Arey ${fullName}! Itni speed mein toh Compiler bhi sharma jaye! (+${xpGain} XP)`,
-    `\u{1f9e0} ${firstName}'s Brain Cell #1 & #2 just shook hands!`,
-    `\u{1f680} ${nick} mode ON \u2014 ${firstName} aaj kisi ke haath nahi aane wala!`,
-    `\u{1f440} Prof. Ankush watching ${firstName} click options like a Pro Gamer!`,
-    `\u{1f4bb} ${firstName}: "Bug nahi, feature hai bhai!" (${answered} locked!)`,
-    `\u{1f355} ${nick} energy! ${firstName}, submit ke baad party pakki!`,
-    `\u{1f451} "${fullName}" aka ${nick} = Official Backbench Legend!`
+    `\u{2728} ${firstName} \u2014 Super Excellent! Keep going!`,
+    `\u{1f525} ${fullName} ne option lock kiya hai \u2014 full confidence!`,
+    `\u{26a1} Arey ${firstName}! Itni speed mein toh Compiler bhi sharma jaye! (+${xpGain} XP)`,
+    `\u{1f9e0} ${firstName}'s Genius Mode ON \u2014 agla question bhi pakka!`,
+    `\u{1f680} Next Level ${firstName}! ${answered} questions locked!`,
+    `\u{1f451} "${fullName}" = Pure Topper Energy!`
   ];
   if (triggerType === 'start') {
-    memePool.unshift(`\u{1f3ae} Swagat hai ${av} ${fullName} urf "${nick}" ka! Let's cook!`);
+    memePool.unshift(`\u{1f3ae} Swagat hai ${fullName}! Super Excellent start karein!`);
   } else if (triggerType === 'fast') {
-    memePool.unshift(`\u{26a1} Bullet speed ${firstName}! ${nick} ne aankh jhapakte hi lock kar diya!`);
+    memePool.unshift(`\u{26a1} Bullet speed ${firstName}! Super Excellent pick!`);
   }
 
   let pick = Math.floor(Math.random() * memePool.length);
@@ -1466,7 +1498,7 @@ function updateGameHud(shouldBounce = false) {
 function triggerRoundStartSplash(totalQs) {
   if (!dom.gameRoundBanner) return;
   const core = dom.gameRoundBanner.querySelector ? dom.gameRoundBanner.querySelector('.round-banner-core') : null;
-  const who = state.studentNickname ? `${state.studentAvatar || '\u{1f60e}'} ${state.studentNickname.toUpperCase()}` : (state.studentName || 'PLAYER').toUpperCase();
+  const who = (state.studentName || 'PLAYER').toUpperCase();
   if (core) core.textContent = `\u{2694}\u{fe0f} ${who} IN THE ARENA \u2022 ${totalQs} MCQs \u2022 LET'S COOK!`;
   dom.gameRoundBanner.classList.remove('hidden', 'play-splash');
   void dom.gameRoundBanner.offsetWidth;
@@ -1580,6 +1612,7 @@ function selectOption(i, clickEvt = null) {
 
   updateVibeHud(wasUnanswered);
   updateGameHud(wasUnanswered);
+  if (wasUnanswered) cycleNameHypeTitle(true);
   updateStats();
   updateNavGrid();
   saveActiveQuizSession();
@@ -1712,6 +1745,7 @@ function hideSubmitModal() {
 ════════════════════════════════════════════════════════════ */
 function submitQuiz(autoSubmit = false) {
   clearTimeout(_autoNextTimer);
+  stopNameHypeAnimation();
   state.isQuizActive = false;
   clearInterval(state.timerInterval);
   hideSubmitModal();
@@ -2093,7 +2127,7 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
 
     // Auto-save COMPLETE record (including detailedReview) to live server JSON database
     try {
-      fetch('/api/submit', {
+      fetch(`${getLocalApiBase()}/api/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(record)
@@ -2112,6 +2146,16 @@ function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) 
   const sheetUrl = localStorage.getItem('crazycoding_google_sheet_url') || GOOGLE_SHEET_WEBAPP_URL;
   if (!sheetUrl) return; // Silent if URL not configured yet
 
+  const compactReview = (state.questions || []).map((q, i) => ({
+    qNo: i + 1,
+    q: q.q,
+    o: Array.isArray(q.options) ? q.options.slice() : [],
+    c: q.correct,
+    u: state.userAnswers[i] !== undefined ? state.userAnswers[i] : null,
+    e: q.explanation || ''
+  }));
+  const payloadReview = JSON.stringify(compactReview).length <= 45000 ? compactReview : undefined;
+
   const payload = {
     timestamp: new Date().toLocaleString('en-IN'),
     quid: state.studentQuid,
@@ -2119,6 +2163,7 @@ function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) 
     section: state.studentSection,
     phone: state.studentPhone,
     subject: getSelectedUnitShortLabel(),
+    subjectFull: getSelectedSubjectLabel(),
     total: total,
     correct: correct,
     incorrect: incorrect,
@@ -2126,7 +2171,9 @@ function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) 
     percent: pct,
     status: passed ? 'PASSED' : 'FAILED',
     timeTaken: formatTime(state.timeTakenSec),
-    tabSwitches: state.tabSwitchCount || 0
+    tabSwitches: state.tabSwitchCount || 0,
+    xp: state.xp || 0,
+    detailedReview: payloadReview
   };
 
   try {
@@ -2222,42 +2269,14 @@ function wireEvents() {
   if (dom.studentName) {
     dom.studentName.addEventListener('input', updateLiveSessionTerminal);
   }
-  if (dom.studentNickname) {
-    dom.studentNickname.addEventListener('input', updateLiveSessionTerminal);
-  }
-  if (dom.btnRollFunnyName && dom.studentNickname) {
-    dom.btnRollFunnyName.addEventListener('click', () => {
-      unlockQuizAudio();
-      const current = dom.studentNickname.value.trim();
-      let next = pickRandomFunnyNickname();
-      if (FUNNY_QUIZ_NICKNAMES.length > 1 && next === current) {
-        next = pickRandomFunnyNickname();
-      }
-      dom.studentNickname.value = next;
-      state.studentNickname = next;
-      playQuizSfx('select', 3);
-      updateLiveSessionTerminal();
-    });
-  }
-  if (dom.funAvatarStrip) {
-    dom.funAvatarStrip.addEventListener('click', e => {
-      const chip = e.target && e.target.closest ? e.target.closest('.fun-avatar-chip') : null;
-      if (!chip) return;
-      unlockQuizAudio();
-      dom.funAvatarStrip.querySelectorAll('.fun-avatar-chip').forEach(b => b.classList.remove('active'));
-      chip.classList.add('active');
-      state.studentAvatar = chip.getAttribute('data-avatar') || '\u{1f60e}';
-      playQuizSfx('nav');
-      updateLiveSessionTerminal();
-    });
-  }
   if (dom.quizMetaName) {
     dom.quizMetaName.style.cursor = 'pointer';
-    dom.quizMetaName.title = 'Tap for a Funny Hype Meme!';
+    dom.quizMetaName.title = 'Tap for a Hype Boost!';
     dom.quizMetaName.addEventListener('click', () => {
       if (!state.isQuizActive) return;
       unlockQuizAudio();
       playQuizSfx('select', 5);
+      cycleNameHypeTitle(true);
       showFunnyMemePopup('streak', 50);
     });
   }
@@ -2372,9 +2391,6 @@ function wireEvents() {
   if (dom.btnPrintMyAllResults) {
     dom.btnPrintMyAllResults.addEventListener('click', printStudentAllResults);
   }
-  if (dom.btnCsvMyAllResults) {
-    dom.btnCsvMyAllResults.addEventListener('click', exportStudentAllResultsCSV);
-  }
 
   // ─────────────────────────────────────────
   // Admin Login & Navigation
@@ -2401,6 +2417,15 @@ function wireEvents() {
   // ─────────────────────────────────────────
   if (dom.btnAdminGoStudent) dom.btnAdminGoStudent.addEventListener('click', () => showScreen('details'));
   if (dom.btnAdminRefreshServer) dom.btnAdminRefreshServer.addEventListener('click', () => syncSubmissionsFromServer(true));
+  if (dom.btnAdminWaConnect) dom.btnAdminWaConnect.addEventListener('click', openAdminWaQrModal);
+  if (dom.btnCloseAdminWaQrModal) dom.btnCloseAdminWaQrModal.addEventListener('click', closeAdminWaQrModal);
+  if (dom.btnCloseAdminWaQrBottom) dom.btnCloseAdminWaQrBottom.addEventListener('click', closeAdminWaQrModal);
+  if (dom.adminWaQrModal) {
+    dom.adminWaQrModal.addEventListener('click', e => {
+      if (e.target === dom.adminWaQrModal) closeAdminWaQrModal();
+    });
+  }
+  if (dom.btnAdminWaLogout) dom.btnAdminWaLogout.addEventListener('click', disconnectAdminWaBridge);
   if (dom.btnCloseAdminDetailModal) dom.btnCloseAdminDetailModal.addEventListener('click', closeAdminDetailModal);
   if (dom.btnCloseAdminDetailModalBottom) dom.btnCloseAdminDetailModalBottom.addEventListener('click', closeAdminDetailModal);
   if (dom.adminStudentDetailModal) {
@@ -2424,6 +2449,16 @@ function wireEvents() {
   }
   if (dom.btnAdminDetailPrint) {
     dom.btnAdminDetailPrint.addEventListener('click', printAdminDetailPaper);
+  }
+  if (dom.btnAdminDetailWhatsApp) {
+    dom.btnAdminDetailWhatsApp.addEventListener('click', () => {
+      if (_activeAdminInspectRecord) sendAdminResultWhatsApp(_activeAdminInspectRecord.id, _activeAdminInspectRecord);
+    });
+  }
+  if (dom.btnAdminDetailPdf) {
+    dom.btnAdminDetailPdf.addEventListener('click', () => {
+      if (_activeAdminInspectRecord) downloadStudentResultPdf(_activeAdminInspectRecord.id, _activeAdminInspectRecord);
+    });
   }
   if (dom.btnAdminLogout) dom.btnAdminLogout.addEventListener('click', logoutAdmin);
   if (dom.btnAdminChangePin) dom.btnAdminChangePin.addEventListener('click', changeAdminPin);
@@ -2786,19 +2821,19 @@ function logoutAdmin() {
 }
 
 function changeAdminPin() {
-  const current = prompt('Apna current Admin PIN enter karein:');
+  const current = prompt('Apna current Admin Password enter karein:');
   if (current === null) return;
   if (current !== getAdminPin()) {
-    alert('❌ Current PIN galat hai!');
+    alert('❌ Current Password galat hai!');
     return;
   }
-  const newPin = prompt('Naya 4-digit PIN enter karein:');
+  const newPin = prompt('Naya Admin Password enter karein (min 4 characters):');
   if (!newPin || newPin.trim().length < 4) {
-    alert('❌ PIN kam se kam 4 characters ka hona chahiye!');
+    alert('❌ Password kam se kam 4 characters ka hona chahiye!');
     return;
   }
   localStorage.setItem(ADMIN_PIN_KEY, newPin.trim());
-  alert('✅ Admin PIN successfully change ho gaya hai! Naya PIN yaad rakhein.');
+  alert('✅ Admin Password successfully change ho gaya hai! Naya Password yaad rakhein.');
 }
 
 function getStoredSubmissions() {
@@ -2821,6 +2856,23 @@ function normalizeCloudRecord(row, fallbackIdx = 0) {
   const numTotal = Number(row.total) || QUIZ_QUESTION_LIMIT;
   let pctVal = parseFloat(rawPct);
   if (Number.isNaN(pctVal)) pctVal = numTotal > 0 ? Math.round((numScore / numTotal) * 100) : 0;
+  let expandedDetail = row.detailedReview;
+  if (typeof expandedDetail === 'string') {
+    try { expandedDetail = JSON.parse(expandedDetail); } catch (e) { expandedDetail = undefined; }
+  }
+  if (Array.isArray(expandedDetail)) {
+    expandedDetail = expandedDetail.map((item, qi) => ({
+      qNo: item.qNo || qi + 1,
+      q: item.q || '',
+      options: Array.isArray(item.options) ? item.options : (Array.isArray(item.o) ? item.o : []),
+      correct: item.correct !== undefined ? item.correct : item.c,
+      userAns: item.userAns !== undefined ? item.userAns : (item.u !== undefined ? item.u : null),
+      explanation: item.explanation !== undefined ? item.explanation : (item.e || '')
+    }));
+  } else {
+    expandedDetail = undefined;
+  }
+
   return Object.assign({}, row, {
     id: row.id || (Date.parse(row.timestamp) || (1700000000000 + fallbackIdx)),
     quid: String(row.quid !== undefined && row.quid !== null ? row.quid : 'N/A').trim(),
@@ -2833,7 +2885,9 @@ function normalizeCloudRecord(row, fallbackIdx = 0) {
     percent: Math.round(pctVal),
     status: String(row.status || (Math.round(pctVal) >= 40 ? 'PASSED' : 'FAILED')).trim(),
     timeTaken: String(row.timeTaken || '\u2014').trim(),
-    tabSwitches: Number(row.tabSwitches) || 0
+    tabSwitches: Number(row.tabSwitches) || 0,
+    xp: Number(row.xp) || 0,
+    detailedReview: expandedDetail
   });
 }
 
@@ -2901,24 +2955,47 @@ function mergeSubmissionLists(lists) {
   return merged;
 }
 
-async function syncSubmissionsFromServer(showFeedback = false) {
-  if (window.location.protocol === 'file:') return;
+let _serverPublicBaseUrl = '';
+
+async function refreshServerPublicBaseUrl() {
+  if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:' || typeof fetch !== 'function') return;
   try {
+    const res = await fetch('/api/server-info');
+    if (res && res.ok) {
+      const info = await res.json();
+      if (info && info.publicBaseUrl) _serverPublicBaseUrl = info.publicBaseUrl;
+    }
+  } catch (e) {}
+}
+
+async function syncSubmissionsFromServer(showFeedback = false) {
+  try {
+    const srvPromise = window.location.protocol === 'file:'
+      ? Promise.resolve([])
+      : fetch('/api/submissions').then(r => (r && r.ok ? r.json() : [])).catch(() => []);
     const [srvRes, sheetRes] = await Promise.allSettled([
-      fetch('/api/submissions').then(r => (r && r.ok ? r.json() : [])).catch(() => []),
-      fetchGoogleSheetRecords()
+      srvPromise,
+      fetchGoogleSheetRecords(),
+      refreshServerPublicBaseUrl()
     ]);
     const serverList = srvRes.status === 'fulfilled' && Array.isArray(srvRes.value) ? srvRes.value : [];
-    const sheetList = sheetRes.status === 'fulfilled' && sheetRes.value && Array.isArray(sheetRes.value.records) ? sheetRes.value.records : [];
+    const sheetInfo = sheetRes.status === 'fulfilled' && sheetRes.value ? sheetRes.value : { records: [], legacyGetOnly: false };
+    const sheetList = Array.isArray(sheetInfo.records) ? sheetInfo.records : [];
     const localList = getStoredSubmissions();
     const combined = mergeSubmissionLists([localList, serverList, sheetList]);
 
-    if (combined.length > localList.length || serverList.some(it => Array.isArray(it.detailedReview))) {
+    if (combined.length > 0 && (combined.length !== localList.length || sheetList.length > 0 || serverList.some(it => Array.isArray(it.detailedReview)))) {
       saveStoredSubmissions(combined);
+    } else {
+      renderAdminDashboard();
     }
+    refreshAdminWaStatus();
     if (showFeedback) {
       renderAdminDashboard();
-      alert(`✅ Live sync complete! Total ${getStoredSubmissions().length} submissions loaded.`);
+      const sheetNote = sheetInfo.legacyGetOnly
+        ? '\n⚠️ Google Sheet read API abhi enabled nahi hai (sirf local/server rows sync hui).'
+        : (sheetList.length > 0 ? `\n🌐 Google Sheet se ${sheetList.length} records synced!` : '');
+      alert(`✅ Live sync complete! Total ${getStoredSubmissions().length} submissions dashboard mein loaded hain.${sheetNote}`);
     }
   } catch (e) {
     if (showFeedback) alert('⚠️ Server sync unavailable (using local browser records).');
@@ -3020,9 +3097,9 @@ function renderAdminDashboard() {
       <td style="text-align:center;"><span class="section-tag sec-${escapeHtml(row.section || 'I')}">Section ${escapeHtml(row.section || 'I')}</span></td>
       <td style="font-size:0.82rem; font-weight:600;">${escapeHtml(row.subject || 'CS31105 • Front-End Web Dev')}</td>
       <td>
-        <a href="https://wa.me/${(row.phone || '').replace(/\D/g, '')}" target="_blank" style="color:var(--clr-success); text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+        <button type="button" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})" title="Send Official PDF directly to Student WhatsApp" style="background:none; border:none; padding:0; color:var(--clr-success); font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.86rem;">
           💬 ${escapeHtml(row.phone || '—')}
-        </a>
+        </button>
       </td>
       <td style="font-weight:700;">${row.score !== undefined ? row.score : '—'} / ${row.total || QUIZ_QUESTION_LIMIT}</td>
       <td>
@@ -3048,6 +3125,7 @@ function renderAdminDashboard() {
       <td style="text-align:center;">
         <div class="admin-row-actions">
           <button class="btn-row-view" title="View full submitted quiz data &amp; answers" onclick="viewAdminRecord(${Number(row.id) || 0})">👁️ View</button>
+          <button class="btn-row-wa" title="Download PDF &amp; Open Student WhatsApp Number Directly" onclick="sendAdminResultPdfOnWhatsApp(${Number(row.id) || 0})">📲 Send</button>
           <button class="btn-row-del" title="Delete record" onclick="deleteAdminRecord(${Number(row.id) || 0})">🗑️</button>
         </div>
       </td>
@@ -3128,7 +3206,6 @@ function openStudentResultsModal(prefill = true) {
     if (dom.printableStudentTranscript) dom.printableStudentTranscript.style.display = 'none';
     if (dom.studentResultsEmptyGuide) dom.studentResultsEmptyGuide.style.display = 'grid';
     if (dom.btnPrintMyAllResults) dom.btnPrintMyAllResults.disabled = true;
-    if (dom.btnCsvMyAllResults) dom.btnCsvMyAllResults.disabled = true;
     setStudentResultsStatus('\u{1f4cb} Sirf apna Quiz ID (QUID) enter karke "Show All My Results" dabaye (e.g. 26010539).', 'info');
   }
 }
@@ -3146,7 +3223,6 @@ async function fetchAndRenderStudentResults() {
     if (dom.printableStudentTranscript) dom.printableStudentTranscript.style.display = 'none';
     if (dom.studentResultsEmptyGuide) dom.studentResultsEmptyGuide.style.display = 'grid';
     if (dom.btnPrintMyAllResults) dom.btnPrintMyAllResults.disabled = true;
-    if (dom.btnCsvMyAllResults) dom.btnCsvMyAllResults.disabled = true;
     return;
   }
 
@@ -3186,7 +3262,6 @@ function renderStudentAllResultsReport(records, quid, _unusedPhone, sheetReadDis
     if (dom.printableStudentTranscript) dom.printableStudentTranscript.style.display = 'none';
     if (dom.studentResultsEmptyGuide) dom.studentResultsEmptyGuide.style.display = 'grid';
     if (dom.btnPrintMyAllResults) dom.btnPrintMyAllResults.disabled = true;
-    if (dom.btnCsvMyAllResults) dom.btnCsvMyAllResults.disabled = true;
     setStudentResultsStatus(
       sheetReadDisabled
         ? `\u{274c} QUID "${quid}" local database mein nahi mila aur Google Sheet Web App READ mode par nahi hai.`
@@ -3272,7 +3347,6 @@ function renderStudentAllResultsReport(records, quid, _unusedPhone, sheetReadDis
   if (dom.studentResultsEmptyGuide) dom.studentResultsEmptyGuide.style.display = 'none';
   if (dom.printableStudentTranscript) dom.printableStudentTranscript.style.display = 'block';
   if (dom.btnPrintMyAllResults) dom.btnPrintMyAllResults.disabled = false;
-  if (dom.btnCsvMyAllResults) dom.btnCsvMyAllResults.disabled = false;
 }
 
 function printStudentAllResults() {
@@ -3283,60 +3357,71 @@ function printStudentAllResults() {
   triggerScopedPrint('printing-student-results');
 }
 
-function exportStudentAllResultsCSV() {
-  if (!_activeStudentTranscriptRecords || _activeStudentTranscriptRecords.length === 0) return;
-  const rows = [
-    ['S.No', 'Timestamp', 'QUID', 'Student Name', 'Nickname', 'Section', 'Phone', 'Subject', 'Score', 'Total', 'Percentage', 'Status', 'Time Taken', 'XP', 'Tab Switches']
-  ];
-  let sumScore = 0;
-  let sumTotal = 0;
-  _activeStudentTranscriptRecords.forEach((r, idx) => {
-    const score = Number(r.score) || 0;
-    const total = Number(r.total) || QUIZ_QUESTION_LIMIT;
-    sumScore += score;
-    sumTotal += total;
-    rows.push([
-      idx + 1,
-      `"${(r.timestamp || '').replace(/"/g, '""')}"`,
-      `"${(r.quid || '').replace(/"/g, '""')}"`,
-      `"${(r.name || '').replace(/"/g, '""')}"`,
-      `"${(r.nickname || '').replace(/"/g, '""')}"`,
-      `"${(r.section || '').replace(/"/g, '""')}"`,
-      `"${(r.phone || '').replace(/"/g, '""')}"`,
-      `"${(r.subjectFull || r.subject || '').replace(/"/g, '""')}"`,
-      score,
-      total,
-      `"${r.percent !== undefined ? r.percent : (r.pct || 0)}%"`,
-      `"${r.status || ''}"`,
-      `"${(r.timeTaken || '').replace(/"/g, '""')}"`,
-      Number(r.xp) || 0,
-      Number(r.tabSwitches) || 0
-    ]);
-  });
-  const overallPct = sumTotal > 0 ? Math.round((sumScore / sumTotal) * 100) : 0;
-  rows.push([]);
-  rows.push(['TOTAL / OVERALL', '', `"${_activeStudentTranscriptMeta.quid}"`, '', '', '', '', `${_activeStudentTranscriptRecords.length} Quizzes`, sumScore, sumTotal, `"${overallPct}%"`, '', '', '', '']);
-
-  const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `CrazyCoding_MyAllResults_${(_activeStudentTranscriptMeta.quid || 'Student').replace(/\s+/g, '_')}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 function renderAdminDetailQuestions(record, filterMode = 'all') {
   if (!dom.adminDetailQuestions) return;
   const list = Array.isArray(record.detailedReview) ? record.detailedReview : [];
   dom.adminDetailQuestions.innerHTML = '';
 
+  let correctCnt = 0;
+  let wrongCnt = 0;
+  let skippedCnt = 0;
+  list.forEach(item => {
+    const isSkipped = item.userAns === null || item.userAns === undefined;
+    if (isSkipped) skippedCnt++;
+    else if (item.userAns === item.correct) correctCnt++;
+    else wrongCnt++;
+  });
+
+  if (dom.adminDetailFilters) {
+    dom.adminDetailFilters.style.display = list.length > 0 ? 'flex' : 'none';
+    if (list.length > 0) {
+      dom.adminDetailFilters.querySelectorAll('.detail-filter-chip').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (f === 'all') btn.textContent = `All (${list.length})`;
+        else if (f === 'correct') btn.textContent = `\u2705 Correct (${correctCnt})`;
+        else if (f === 'wrong') btn.textContent = `\u274c Wrong (${wrongCnt})`;
+        else if (f === 'skipped') btn.textContent = `\u2b1c Unattempted (${skippedCnt})`;
+      });
+    }
+  }
+
   if (list.length === 0) {
-    dom.adminDetailQuestions.innerHTML =
-      `<div class="alert alert-info" style="margin:0;">ℹ️ Is submission mein question-by-question snapshot available nahi hai (purana ya demo record). Sabhi naye student attempts ka poora 50-question breakdown yahan automatically save hota hai.</div>`;
+    const score = Number(record.score) || 0;
+    const total = Number(record.total) || QUIZ_QUESTION_LIMIT;
+    const pct = record.percent !== undefined ? record.percent : (record.pct || 0);
+    const wrongOrSkip = Math.max(0, total - score);
+    const allSubs = getStoredSubmissions();
+    const normQuid = String(record.quid || '').trim().toLowerCase();
+    const sameQuizzes = normQuid
+      ? allSubs.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid)
+      : [record];
+    const quizRowsHtml = sameQuizzes.map((qRow, idx) => `
+      <tr>
+        <td style="text-align:center; font-weight:700;">${idx + 1}</td>
+        <td>${escapeHtml(qRow.timestamp || '\u2014')}</td>
+        <td><strong>${escapeHtml(qRow.subjectFull || qRow.subject || 'Quiz')}</strong></td>
+        <td><strong>${qRow.score ?? 0} / ${qRow.total || QUIZ_QUESTION_LIMIT}</strong></td>
+        <td>${qRow.percent ?? qRow.pct ?? 0}%</td>
+        <td>${qRow.status === 'PASSED' ? '\u2705 PASSED' : '\u274c FAILED'}</td>
+      </tr>
+    `).join('');
+
+    dom.adminDetailQuestions.innerHTML = `
+      <div class="admin-detail-meta-grid" style="margin-bottom:0.85rem;">
+        <div class="detail-meta-box"><small>\u2705 Correct Answers</small><strong style="color:#10b981;">${score} / ${total}</strong></div>
+        <div class="detail-meta-box"><small>\u274c Wrong / Unattempted</small><strong style="color:#ef4444;">${wrongOrSkip} Qs</strong></div>
+        <div class="detail-meta-box"><small>\u{1f4c8} Accuracy</small><strong>${pct}% (${escapeHtml(record.status || 'PASSED')})</strong></div>
+        <div class="detail-meta-box"><small>\u{1f4da} Total Attempts by QUID</small><strong>${sameQuizzes.length} Quiz(zes)</strong></div>
+      </div>
+      <div class="transcript-table-wrap" style="margin-bottom:0.85rem;">
+        <table class="admin-data-table transcript-table">
+          <thead><tr><th>#</th><th>Date &amp; Time</th><th>Subject</th><th>Score</th><th>%</th><th>Status</th></tr></thead>
+          <tbody>${quizRowsHtml}</tbody>
+        </table>
+      </div>
+      <div class="alert alert-info" style="margin:0;">
+        \u{2139}\u{fe0f} <strong>Note:</strong> Ye submission purane Google Sheet sync format (12 summary columns) se aaya hai, isliye is attempt ke 50 individual questions cloud sheet mein store nahi the. Updated <code>GoogleSheet_Code.gs</code> deploy hone ke baad sabhi naye student attempts ka poora 50-question breakdown bhi yahan live dikhega.
+      </div>`;
     return;
   }
 
@@ -3457,6 +3542,432 @@ function exportStudentDetailCSV(record) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+function normalizeWhatsAppDigits(rawPhone) {
+  let digits = String(rawPhone || '').replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
+  else if (digits.length === 10) digits = '91' + digits;
+  return digits.length >= 10 ? digits : '';
+}
+
+function buildStudentResultPdfLink(record) {
+  const quidParam = encodeURIComponent(String(record.quid || '').trim());
+  const idParam = encodeURIComponent(String(record.id || '').trim());
+  const query = quidParam ? `quid=${quidParam}` : `id=${idParam}`;
+  if (_serverPublicBaseUrl) {
+    return `${_serverPublicBaseUrl}/api/result-pdf?${query}`;
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const host = String(window.location.hostname || '').toLowerCase();
+    const isLocalNode = window.location.protocol === 'http:' && !host.includes('github.io') && !host.includes('netlify') && !host.includes('vercel');
+    if (isLocalNode && window.location.origin) {
+      return `${window.location.origin}/api/result-pdf?${query}`;
+    }
+    if (window.location.origin && window.location.origin !== 'null') {
+      return `${window.location.origin}${window.location.pathname || '/'}?resultPdf=${quidParam || idParam}`;
+    }
+  }
+  return `http://localhost:3000/api/result-pdf?${query}`;
+}
+
+function buildStudentWhatsAppMessage(record) {
+  const pdfLink = buildStudentResultPdfLink(record);
+  const name = record.name || 'Student';
+  const quid = record.quid || 'N/A';
+  return [
+    `\u{1f4c4} *CrazyCoding Official Result PDF \u2014 ${name} (QUID: ${quid})*`,
+    'Tap link to view & download your PDF Report Card:',
+    pdfLink
+  ].join('\n');
+}
+
+function buildStudentWhatsAppUrl(record, allList = null) {
+  const waPhone = normalizeWhatsAppDigits(record.phone);
+  const msg = buildStudentWhatsAppMessage(record, allList);
+  return waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : '#';
+}
+
+function pdfSanitizeAscii(str) {
+  return String(str || '')
+    .replace(/[\u2013\u2014\u2022]/g, '-')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pdfEscapeText(str) {
+  return pdfSanitizeAscii(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+function pdfWrapLine(str, maxLen = 78) {
+  const clean = pdfSanitizeAscii(str);
+  if (clean.length <= maxLen) return [clean];
+  const words = clean.split(' ');
+  const out = [];
+  let cur = '';
+  words.forEach(w => {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= maxLen) cur += ' ' + w;
+    else { out.push(cur); cur = w; }
+  });
+  if (cur) out.push(cur);
+  return out.length ? out : [clean.slice(0, maxLen)];
+}
+
+function generateStudentResultPdfString(record, allList = null) {
+  const all = Array.isArray(allList) ? allList : getStoredSubmissions();
+  const score = record.score !== undefined ? record.score : 0;
+  const total = record.total || QUIZ_QUESTION_LIMIT;
+  const pct = record.percent !== undefined ? record.percent : (record.pct || 0);
+  const isPass = record.status === 'PASSED';
+
+  const normQuid = String(record.quid || '').trim().toLowerCase();
+  const sameStudentQuizzes = normQuid
+    ? all.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid)
+    : [record];
+
+  const ops = [];
+  const drawText = (font, size, x, y, text, rgb = [0.06, 0.09, 0.16]) => {
+    ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg`);
+    ops.push(`BT /${font} ${size} Tf ${x} ${y} Td (${pdfEscapeText(text)}) Tj ET`);
+  };
+
+  // Outer page border
+  ops.push('0.78 0.82 0.88 RG 1.2 w 24 24 547 794 re S');
+  ops.push('0.90 0.92 0.96 RG 0.6 w 28 28 539 786 re S');
+
+  // Official Header Banner
+  ops.push('0.06 0.09 0.22 rg 34 720 527 86 re f');
+  ops.push('0.06 0.72 0.51 rg 34 716 527 4 re f');
+  drawText('F2', 11, 50, 782, 'CRAZYCODING QUIZ PRACTICE - B.TECH CSE', [0.58, 0.77, 0.99]);
+  drawText('F2', 17, 50, 758, 'OFFICIAL STUDENT RESULT REPORT CARD', [1, 1, 1]);
+  drawText('F1', 10, 50, 736, 'Evaluated by: Mr. Ankush (Assistant Professor, Dept. of CSE)', [0.85, 0.89, 0.95]);
+  drawText('F1', 9, 415, 736, 'Date: ' + new Date().toLocaleDateString('en-IN'), [0.85, 0.89, 0.95]);
+
+  // Student Profile Box
+  ops.push('0.96 0.97 0.99 rg 34 612 527 92 re f');
+  ops.push('0.80 0.84 0.92 RG 0.8 w 34 612 527 92 re S');
+  drawText('F2', 12, 48, 684, 'STUDENT DETAILS & LATEST ATTEMPT');
+  drawText('F1', 10.5, 48, 664, `Student Name : ${record.name || 'Student'}`);
+  drawText('F1', 10.5, 340, 664, `Quiz ID (QUID): ${record.quid || 'N/A'}`);
+  drawText('F1', 10.5, 48, 646, `Section      : Section ${record.section || 'I'}`);
+  drawText('F1', 10.5, 340, 646, `WhatsApp     : ${record.phone || 'N/A'}`);
+  drawText('F1', 10.5, 48, 626, `Submitted On : ${record.timestamp || '-'}`);
+
+  // Score Summary Box
+  ops.push('0.93 0.95 1.00 rg 34 510 527 90 re f');
+  ops.push('0.50 0.55 0.92 RG 1 w 34 510 527 90 re S');
+  const subjLines = pdfWrapLine(`Subject: ${record.subjectFull || record.subject || 'Quiz'}`, 78);
+  drawText('F2', 11, 48, 580, subjLines[0]);
+  if (subjLines[1]) drawText('F1', 10, 48, 565, subjLines[1]);
+
+  drawText('F2', 15, 48, 540, `SCORE: ${score} / ${total}  (${pct}%)`, isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
+  drawText('F2', 13, 340, 540, `STATUS: ${isPass ? '[PASSED]' : '[FAILED]'}`, isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
+  drawText('F1', 10, 48, 520, `Time Taken: ${record.timeTaken || '-'}   |   Tab Switches Logged: ${record.tabSwitches || 0}`);
+
+  // All Quizzes History Table (same QUID)
+  let y = 478;
+  drawText('F2', 11.5, 34, y, `ALL ATTEMPTED QUIZZES RECORD (${sameStudentQuizzes.length} Attempt${sameStudentQuizzes.length === 1 ? '' : 's'})`);
+  y -= 18;
+  ops.push(`0.12 0.16 0.25 rg 34 ${y - 4} 527 20 re f`);
+  drawText('F2', 9, 42, y + 2, '#', [1, 1, 1]);
+  drawText('F2', 9, 64, y + 2, 'SUBJECT / UNIT', [1, 1, 1]);
+  drawText('F2', 9, 315, y + 2, 'SCORE', [1, 1, 1]);
+  drawText('F2', 9, 380, y + 2, 'PERCENT', [1, 1, 1]);
+  drawText('F2', 9, 438, y + 2, 'STATUS', [1, 1, 1]);
+  drawText('F2', 9, 502, y + 2, 'TIME', [1, 1, 1]);
+  y -= 22;
+
+  let sumScore = 0;
+  let sumMax = 0;
+  sameStudentQuizzes.slice(0, 12).forEach((qRow, idx) => {
+    const qScore = Number(qRow.score) || 0;
+    const qTot = Number(qRow.total) || QUIZ_QUESTION_LIMIT;
+    const qPct = qRow.percent !== undefined ? qRow.percent : (qRow.pct || 0);
+    const qPass = qRow.status === 'PASSED';
+    sumScore += qScore;
+    sumMax += qTot;
+    if (idx % 2 === 1) {
+      ops.push(`0.97 0.98 0.99 rg 34 ${y - 4} 527 18 re f`);
+    }
+    const subjText = pdfSanitizeAscii(qRow.subject || 'Quiz').slice(0, 42);
+    drawText('F1', 9, 42, y, String(idx + 1));
+    drawText('F1', 9, 64, y, subjText);
+    drawText('F2', 9, 315, y, `${qScore} / ${qTot}`);
+    drawText('F1', 9, 384, y, `${qPct}%`);
+    drawText('F2', 9, 438, y, qPass ? 'PASSED' : 'FAILED', qPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
+    drawText('F1', 9, 502, y, String(qRow.timeTaken || '-').slice(0, 10));
+    ops.push(`0.88 0.91 0.95 RG 0.5 w 34 ${y - 5} m 561 ${y - 5} l S`);
+    y -= 20;
+  });
+
+  if (sameStudentQuizzes.length > 0 && y > 95) {
+    const overallPct = sumMax > 0 ? Math.round((sumScore / sumMax) * 100) : 0;
+    ops.push(`0.93 0.95 1.00 rg 34 ${y - 6} 527 22 re f`);
+    drawText('F2', 9.5, 64, y, `AGGREGATE TOTAL (${sameStudentQuizzes.length} Quizzes):`);
+    drawText('F2', 9.5, 315, y, `${sumScore} / ${sumMax}`);
+    drawText('F2', 9.5, 384, y, `${overallPct}%`);
+  }
+
+  // Footer signature
+  ops.push('0.70 0.75 0.82 RG 0.8 w 34 86 m 561 86 l S');
+  drawText('F1', 9, 44, 62, 'Verified Digital Result Report - CrazyCoding CSE Quiz Portal');
+  ops.push('0.20 0.25 0.33 RG 1 w 395 66 m 548 66 l S');
+  drawText('F2', 10, 428, 72, 'Mr. Ankush');
+  drawText('F1', 8.5, 396, 54, 'Assistant Professor, Dept. of CSE');
+
+  const streamContent = ops.join('\n') + '\n';
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
+    `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}endstream\nendobj\n`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n'
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach(obj => {
+    offsets.push(pdf.length);
+    pdf += obj;
+  });
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+  return pdf;
+}
+
+function generateStudentResultPdfBlob(record, allList = null) {
+  const pdfStr = generateStudentResultPdfString(record, allList);
+  const bytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) {
+    bytes[i] = pdfStr.charCodeAt(i) & 0xff;
+  }
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
+function getStudentPdfFilename(record) {
+  const safeName = String(record.name || 'Student').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
+  const safeQuid = String(record.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
+  return `CrazyCoding_Result_${safeName}_${safeQuid}.pdf`;
+}
+
+function triggerPdfBlobDownload(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  if (typeof a.click === 'function') a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function showAdminWaPdfToast(msg) {
+  if (typeof document === 'undefined' || !document.body) return;
+  const existing = document.getElementById('adminWaPdfToast');
+  if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+  const el = document.createElement('div');
+  el.id = 'adminWaPdfToast';
+  el.className = 'admin-wa-pdf-toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, 6000);
+}
+
+window.downloadStudentResultPdf = function(id, directRecord = null) {
+  const all = getStoredSubmissions();
+  const record = directRecord || all.find(s => Number(s.id) === Number(id));
+  if (!record) {
+    alert('\u{26a0}\u{fe0f} Student record nahi mila!');
+    return null;
+  }
+  const blob = generateStudentResultPdfBlob(record, all);
+  const fileName = getStudentPdfFilename(record);
+  triggerPdfBlobDownload(blob, fileName);
+  return { blob, fileName };
+};
+
+let _waQrPollTimer = null;
+let _pendingWaPdfSend = null;
+
+function getLocalApiBase() {
+  if (typeof window !== 'undefined' && window.location) {
+    if (window.location.protocol === 'file:') return 'http://localhost:3000';
+    const host = String(window.location.hostname || '').toLowerCase();
+    if (!host.includes('github.io') && !host.includes('netlify') && !host.includes('vercel')) {
+      return '';
+    }
+  }
+  return 'http://localhost:3000';
+}
+
+function updateAdminWaButtonUi(waData) {
+  if (!dom.btnAdminWaConnect) return;
+  const st = waData && waData.status ? waData.status : 'disconnected';
+  if (st === 'ready') {
+    dom.btnAdminWaConnect.textContent = `\u{1f7e2} WA Connected${waData.phoneName ? ' (' + waData.phoneName.split(' ')[0] + ')' : ''}`;
+    dom.btnAdminWaConnect.classList.add('wa-ready');
+  } else if (st === 'qr') {
+    dom.btnAdminWaConnect.textContent = '\u{1f4f7} Scan WhatsApp QR';
+    dom.btnAdminWaConnect.classList.remove('wa-ready');
+  } else if (st === 'initializing') {
+    dom.btnAdminWaConnect.textContent = '\u{23f3} WA Connecting...';
+    dom.btnAdminWaConnect.classList.remove('wa-ready');
+  } else {
+    dom.btnAdminWaConnect.textContent = '\u{1f4f1} Connect WhatsApp';
+    dom.btnAdminWaConnect.classList.remove('wa-ready');
+  }
+}
+
+async function refreshAdminWaStatus() {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const res = await fetch(`${getLocalApiBase()}/api/whatsapp/status`);
+    if (!res || !res.ok) return null;
+    const data = await res.json();
+    updateAdminWaButtonUi(data);
+    renderAdminWaQrModalState(data);
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+function renderAdminWaQrModalState(data) {
+  if (!data || !dom.adminWaQrModal) return;
+  if (dom.adminWaQrStatus) {
+    if (data.status === 'ready') {
+      dom.adminWaQrStatus.textContent = `\u{2705} WhatsApp Connected! (${data.phoneName || ''} +${data.phoneNumber || ''})`;
+    } else if (data.status === 'qr') {
+      dom.adminWaQrStatus.textContent = '\u{1f4f7} Neeche wala QR Code apne WhatsApp se scan karein!';
+    } else if (data.status === 'error') {
+      dom.adminWaQrStatus.textContent = `\u{274c} ${data.lastError || 'Connection error. Dubara try karein.'}`;
+    } else {
+      dom.adminWaQrStatus.textContent = '\u{23f3} WhatsApp Web QR load ho raha hai (5-10 sec)...';
+    }
+  }
+  if (dom.adminWaQrBox && dom.adminWaQrImage) {
+    if (data.status === 'qr' && data.qrDataUrl) {
+      dom.adminWaQrImage.src = data.qrDataUrl;
+      dom.adminWaQrBox.style.display = 'flex';
+    } else {
+      dom.adminWaQrBox.style.display = 'none';
+    }
+  }
+  if (dom.btnAdminWaLogout) {
+    dom.btnAdminWaLogout.style.display = data.status === 'ready' ? 'inline-flex' : 'none';
+  }
+  if (data.status === 'ready') {
+    stopAdminWaQrPoll();
+    if (_pendingWaPdfSend) {
+      const pending = _pendingWaPdfSend;
+      _pendingWaPdfSend = null;
+      closeAdminWaQrModal();
+      window.sendAdminResultPdfOnWhatsApp(pending.id, pending.record);
+    }
+  }
+}
+
+function stopAdminWaQrPoll() {
+  if (_waQrPollTimer) {
+    clearInterval(_waQrPollTimer);
+    _waQrPollTimer = null;
+  }
+}
+
+async function openAdminWaQrModal() {
+  if (dom.adminWaQrModal) dom.adminWaQrModal.classList.add('active', 'open');
+  try {
+    const res = await fetch(`${getLocalApiBase()}/api/whatsapp/connect`, { method: 'POST' });
+    if (res && res.ok) {
+      const data = await res.json();
+      updateAdminWaButtonUi(data);
+      renderAdminWaQrModalState(data);
+    }
+  } catch (e) {
+    if (dom.adminWaQrStatus) {
+      dom.adminWaQrStatus.textContent = '\u{274c} Local server (port 3000) chal nahi raha. start_server.bat ya node server.js start karein.';
+    }
+    return;
+  }
+  stopAdminWaQrPoll();
+  _waQrPollTimer = setInterval(async () => {
+    if (!dom.adminWaQrModal || !dom.adminWaQrModal.classList.contains('open')) {
+      stopAdminWaQrPoll();
+      return;
+    }
+    await refreshAdminWaStatus();
+  }, 2000);
+  if (_waQrPollTimer && typeof _waQrPollTimer.unref === 'function') _waQrPollTimer.unref();
+}
+
+function closeAdminWaQrModal() {
+  stopAdminWaQrPoll();
+  if (dom.adminWaQrModal) dom.adminWaQrModal.classList.remove('active', 'open');
+}
+
+async function disconnectAdminWaBridge() {
+  try {
+    await fetch(`${getLocalApiBase()}/api/whatsapp/logout`, { method: 'POST' });
+  } catch (e) {}
+  await refreshAdminWaStatus();
+}
+
+window.sendAdminResultPdfOnWhatsApp = async function(id, directRecord = null) {
+  const all = getStoredSubmissions();
+  const record = directRecord || all.find(s => Number(s.id) === Number(id));
+  if (!record) {
+    alert('\u{26a0}\u{fe0f} Student record nahi mila!');
+    return;
+  }
+  const waPhone = normalizeWhatsAppDigits(record.phone);
+  if (!waPhone) {
+    alert('\u{26a0}\u{fe0f} Is student ka valid 10-digit WhatsApp number saved nahi hai!');
+    return;
+  }
+
+  const normQuid = String(record.quid || '').trim().toLowerCase();
+  const sameStudentQuizzes = normQuid
+    ? all.filter(s => String(s.quid || '').trim().toLowerCase() === normQuid)
+    : [record];
+
+  showAdminWaPdfToast(`\u{23f3} ${record.name || 'Student'} ka PDF banakar WhatsApp (+${waPhone}) par bhej rahe hain...`);
+
+  try {
+    const res = await fetch(`${getLocalApiBase()}/api/whatsapp/send-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ record, allRecords: sameStudentQuizzes })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.ok && out.status === 'sent') {
+      showAdminWaPdfToast(`\u{2705} Official PDF (${out.fileName}) sidha ${record.name || 'Student'} (+${out.to}) ke WhatsApp par SEND ho gaya!`);
+      refreshAdminWaStatus();
+      return;
+    }
+    if (out.status === 'needs_qr') {
+      _pendingWaPdfSend = { id, record };
+      openAdminWaQrModal();
+      return;
+    }
+    alert(`\u{274c} WhatsApp PDF send fail: ${out.message || 'Unknown error'}`);
+  } catch (err) {
+    alert('\u{274c} Automatic PDF WhatsApp server (http://localhost:3000) se connect nahi ho paya. Please server.js / start_server.bat run karein!');
+  }
+};
+
+window.sendAdminResultWhatsApp = window.sendAdminResultPdfOnWhatsApp;
 
 window.viewAdminRecord = function(id) {
   const record = getStoredSubmissions().find(s => Number(s.id) === Number(id));
@@ -3676,9 +4187,7 @@ function updateLiveSessionTerminal() {
   const codeEl = document.getElementById('liveSessionCode');
   if (!codeEl) return;
   const nameVal = dom.studentName && dom.studentName.value.trim() ? dom.studentName.value.trim() : 'Future Developer';
-  const nickVal = dom.studentNickname && dom.studentNickname.value.trim() ? dom.studentNickname.value.trim() : '';
-  const avVal   = getSelectedFunAvatar();
-  const displayStudent = nickVal ? `${avVal} ${nameVal} ("${nickVal}")` : `${avVal} ${nameVal}`;
+  const displayStudent = nameVal;
   const secVal  = dom.studentSection && dom.studentSection.value ? `Sec ${dom.studentSection.value}` : 'Any Sec';
   const semVal  = dom.studentSemester && dom.studentSemester.value !== 'ALL' ? `Semester ${dom.studentSemester.value}` : 'All Sem (1-8)';
   const subjCode = dom.studentSubject ? dom.studentSubject.value : '';
@@ -3755,5 +4264,17 @@ document.addEventListener('DOMContentLoaded', () => {
   updateLiveSessionTerminal();
   wireEvents();
   checkActiveQuizSession();
+  refreshServerPublicBaseUrl();
   showScreen('details');
+
+  // Direct PDF link support (?resultPdf=QUID)
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const sharedQuid = (params.get('resultPdf') || '').trim();
+    if (sharedQuid) {
+      openStudentResultsModal(false);
+      if (dom.myResultsQuidInput) dom.myResultsQuidInput.value = sharedQuid;
+      fetchAndRenderStudentResults();
+    }
+  } catch (e) {}
 });
