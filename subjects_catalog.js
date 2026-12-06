@@ -15,7 +15,9 @@
     DS:   'CSE (Hons) AI & Data Science',
     FSD:  'CSE (Hons) Full Stack Development',
     CTIS: 'CSE (Hons) Cloud Computing & Virtualization',
-    AIR:  'CSE (Hons) AI & Robotics'
+    AIR:  'CSE (Hons) AI & Robotics',
+    CBSE: 'CBSE Board (Class 10 & 12)',
+    UP:   'UP Board (Class 10 & 12)'
   };
 
   function makeCourse(code, title, semester, tracks, u1, u2, u3, u4, u5) {
@@ -1147,6 +1149,266 @@
       ['Endpoint Challenges & Incident Response', 'Mobile/virtualization/data/device challenges, IR detection, evidence collection & forensics'],
       ['Monitoring Endpoint Security', 'Anomaly detection, threat intel, log analysis, AV/EDR, key retrieval, endpoint ports'],
       ['Endpoint Security Lifecycle Management', 'Policies, measuring effectiveness, continuous improvement, change control']
+    ),
+
+    // ════════════════════ CLASS 10 — CBSE BOARD ════════════════════
+    makeCourse('CBSE10_MATH', 'Class 10 Mathematics (CBSE)', 10, ['CBSE'],
+      ['Number Systems & Algebra', 'Euclid division, Fundamental Theorem of Arithmetic, polynomials, linear equations, quadratic equations, AP'],
+      ['Coordinate Geometry & Triangles', 'Distance & section formula, similar triangles, BPT (Thales), Pythagoras theorem'],
+      ['Trigonometry & Heights/Distances', 'Trigonometric ratios, identities, complementary angles, angles of elevation & depression'],
+      ['Circles, Areas & Mensuration', 'Tangents to a circle, area of sector & segment, surface area & volume of frustum/combinations'],
+      ['Statistics & Probability', 'Mean (direct/assumed/step-deviation), median, mode, empirical probability']
+    ),
+    makeCourse('CBSE10_SCI', 'Class 10 Science (CBSE)', 10, ['CBSE'],
+      ['Chemical Reactions, Acids & Metals', 'Balancing equations, types of reactions, pH scale, salts, reactivity series, metallurgy'],
+      ['Carbon Compounds & Periodic Classification', 'Covalent bonding, homologous series, functional groups, ethanol, ethanoic acid, soaps & detergents'],
+      ['Life Processes, Control & Reproduction', 'Nutrition, respiration, transport, excretion, nervous system, hormones, reproduction, heredity'],
+      ['Light, Human Eye & Optics', 'Reflection, refraction, mirror/lens formulas, power of lens, dispersion, scattering of light'],
+      ['Electricity, Magnetism & Environment', 'Ohm law, series/parallel resistors, Joule heating, magnetic field, Fleming rules, ozone & ecosystems']
+    ),
+    makeCourse('CBSE10_SST', 'Class 10 Social Science (CBSE)', 10, ['CBSE'],
+      ['History: Nationalism & Global World', 'French Revolution, Nationalism in Europe & India, Non-Cooperation, Civil Disobedience, Print Culture'],
+      ['Geography: Resources & Agriculture', 'Soil types, forest & wildlife, water resources, cropping patterns, minerals, manufacturing industries'],
+      ['Civics: Power Sharing & Federalism', 'Power sharing, federalism, gender/caste/religion, political parties, outcomes of democracy'],
+      ['Economics: Development & Sectors', 'Per capita income, HDI, primary/secondary/tertiary sectors, money & credit, globalization'],
+      ['Lifelines of Economy & Consumer Rights', 'Transport & communication, international trade, COPRA, consumer awareness']
+    ),
+    makeCourse('CBSE10_ENG', 'Class 10 English (CBSE)', 10, ['CBSE'],
+      ['First Flight — Prose', 'A Letter to God, Nelson Mandela, Two Stories About Flying, Anne Frank, Glimpses of India, Madam Rides the Bus'],
+      ['First Flight — Poetry', 'Dust of Snow, Fire and Ice, A Tiger in the Zoo, Amanda, The Trees, Fog, For Anne Gregory'],
+      ['Footprints Without Feet', 'A Triumph of Surgery, The Thief Story, Midnight Visitor, Question of Trust, Bholi, The Necklace'],
+      ['English Grammar', 'Tenses, modals, subject-verb concord, determiners, reported speech, active/passive voice'],
+      ['Reading & Writing Skills', 'Unseen comprehension, formal letters, analytical paragraphs, editing & omission']
+    ),
+    makeCourse('CBSE10_HIN', 'Class 10 Hindi (CBSE)', 10, ['CBSE'],
+      ['क्षितिज / स्पर्श — गद्य खंड', 'नेताजी का चश्मा, बालगोबिन भगत, लखनवी अंदाज़, बड़े भाई साहब, डायरी का एक पन्ना'],
+      ['क्षितिज / स्पर्श — काव्य खंड', 'सूरदास के पद, राम-लक्ष्मण-परशुराम संवाद, उत्साह, अट नहीं रही, कबीर की साखी, मीरा के पद'],
+      ['कृतिका / संचयन — पूरक पुस्तक', 'माता का अँचल, साना-साना हाथ जोड़ि, हरिहर काका, सपनों के से दिन, टोपी शुक्ला'],
+      ['व्याकरण (वाक्य, वाच्य, पद परिचय, रस/अलंकार)', 'रचना के आधार पर वाक्य भेद, वाच्य परिवर्तन, पद परिचय, अलंकार व समास'],
+      ['अपठित बोध व लेखन कौशल', 'अपठित गद्यांश/पद्यांश, औपचारिक/अनौपचारिक पत्र, विज्ञापन व संदेश लेखन']
+    ),
+    makeCourse('CBSE10_CS', 'Class 10 Computer / IT 402 (CBSE)', 10, ['CBSE'],
+      ['Networking & Internet Basics', 'WWW, HTTP/HTTPS, TCP/IP, URL, DNS, web browsers, email protocols, e-learning & e-banking'],
+      ['HTML5 & Web Designing', 'HTML tags, headings, lists, tables, forms, hyperlinks, images, audio/video, CSS basics'],
+      ['Cyber Ethics & Digital Safety', 'Netiquette, plagiarism, IPR, copyright, software licenses, phishing, malware, firewalls'],
+      ['Office Productivity & Spreadsheets', 'Word styles/templates, mail merge, Calc formulas, cell referencing, charts, macros, Goal Seek'],
+      ['Relational Database (DBMS / SQL)', 'Tables, primary/foreign key, data types, forms, queries, reports, SQL SELECT/INSERT/UPDATE']
+    ),
+    makeCourse('CBSE10_SANS', 'Class 10 Sanskrit (CBSE)', 10, ['CBSE'],
+      ['शेमुषी — पाठ बोध (गद्य व नाट्यांश)', 'शुचिपर्यावरणम्, बुद्धिर्बलवती सदा, शिशुलालनम्, जननी तुल्यवत्सला, सौहार्दं प्रकृतेः शोभा'],
+      ['शेमुषी — पद्य व सूक्तयः', 'सुभाषितानि, विचित्रः साक्षी, सूक्तयः, अन्योक्तयः'],
+      ['सन्धि व समास प्रकरण', 'स्वर, व्यंजन, विसर्ग सन्धि; तत्पुरुष, कर्मधारय, बहुव्रीहि, द्वन्द्व, अव्ययीभाव समास'],
+      ['प्रत्यय, उपसर्ग व अव्यय', 'तव्यत्, अनीयर्, क्त्वा, ल्यप्, तुमुन्, मतुप्, ठक्, टाप्, ङीप् प्रत्यय एवं अव्यय पद'],
+      ['वाच्य परिवर्तन, समय व अनुवाद', 'कर्तृवाच्य-कर्मवाच्य, घटिका समय ज्ञान, अशुद्धि संशोधन, संस्कृत अनुवाद']
+    ),
+
+    // ════════════════════ CLASS 10 — UP BOARD ════════════════════
+    makeCourse('UP10_MATH', 'Class 10 Mathematics — गणित (UP Board)', 10, ['UP'],
+      ['संख्या पद्धति व बीजगणित', 'वास्तविक संख्याएँ, बहुपद, दो चर वाले रैखिक समीकरण, द्विघात समीकरण, समान्तर श्रेढ़ियाँ'],
+      ['निर्देशांक ज्यामिति व त्रिभुज', 'दूरी सूत्र, विभाजन सूत्र, समरूप त्रिभुज, थेल्स प्रमेय, पाइथागोरस प्रमेय'],
+      ['त्रिकोणमिति व ऊँचाई-दूरी', 'त्रिकोणमितीय अनुपात, सर्वसमिकाएँ, पूरक कोण, उन्नयन व अवनमन कोण'],
+      ['वृत्त, रचनाएँ व क्षेत्रमिति', 'स्पर्श रेखा प्रमेय, वृत्त से संबंधित क्षेत्रफल, पृष्ठीय क्षेत्रफल एवं आयतन (शंकु, बेलन, गोला)'],
+      ['सांख्यिकी व प्रायिकता', 'माध्य, माध्यिका, बहुलक, संचयी बारंबारता वक्र, प्रायिकता']
+    ),
+    makeCourse('UP10_SCI', 'Class 10 Science — विज्ञान (UP Board)', 10, ['UP'],
+      ['रासायनिक अभिक्रियाएँ, अम्ल-क्षार व धातु', 'संतुलित समीकरण, ऑक्सीकरण-अपचयन, pH मान, बेकिंग सोडा, विरंजक चूर्ण, धातु-अधातु'],
+      ['कार्बनिक रसायन व आवर्त सारणी', 'सहसंयोजी आबंध, IUPAC नामकरण, एथेनॉल, एथेनॉइक अम्ल, साबुन व अपमार्जक'],
+      ['जैव प्रक्रम, नियंत्रण व आनुवंशिकता', 'पोषण, श्वसन, परिवहन, उत्सर्जन, तंत्रिका तंत्र, पादप हार्मोन, मेंडल के नियम'],
+      ['प्रकाश, मानव नेत्र व विद्युत', 'दर्पण व लेंस सूत्र, अपवर्तन, निकट/दूर दृष्टि दोष, ओम का नियम, प्रतिरोधों का संयोजन'],
+      ['विद्युत धारा का चुम्बकीय प्रभाव व पर्यावरण', 'फ्लेमिंग के नियम, विद्युत मोटर/जनित्र, ऊर्जा के स्रोत, ओजोन परत, खाद्य श्रृंखला']
+    ),
+    makeCourse('UP10_SST', 'Class 10 Social Science — सामाजिक विज्ञान (UP Board)', 10, ['UP'],
+      ['इतिहास: यूरोप व भारत में राष्ट्रवाद', 'फ्रांसीसी क्रांति, इटली-जर्मनी एकीकरण, असहयोग व सविनय अवज्ञा आंदोलन, मुद्रण संस्कृति'],
+      ['भूगोल: संसाधन, कृषि व उद्योग', 'मृदा के प्रकार, वन एवं वन्य जीव, जल संसाधन, फसलें, खनिज व विनिर्माण उद्योग'],
+      ['नागरिक शास्त्र: सत्ता की साझेदारी व लोकतंत्र', 'संघवाद, लोकतंत्र और विविधता, राजनीतिक दल, लोकतंत्र के परिणाम'],
+      ['अर्थशास्त्र: विकास व भारतीय अर्थव्यवस्था', 'राष्ट्रीय आय, अर्थव्यवस्था के क्षेत्रक, मुद्रा और साख, वैश्वीकरण'],
+      ['उपभोक्ता अधिकार व राष्ट्रीय अर्थव्यवस्था की रेखाएँ', 'परिवहन, संचार, अंतर्राष्ट्रीय व्यापार, उपभोक्ता संरक्षण अधिनियम']
+    ),
+    makeCourse('UP10_HIN', 'Class 10 Hindi — हिन्दी (UP Board)', 10, ['UP'],
+      ['हिन्दी गद्य का विकास व गद्य खंड', 'मित्रता (रामचन्द्र शुक्ल), ममता, क्या लिखूँ, भारतीय संस्कृति, अजन्ता, ईर्ष्या तू न गई'],
+      ['हिन्दी पद्य का विकास व काव्य खंड', 'सूरदास के पद, तुलसीदास (धनुष भंग/वन पथ पर), रसखान, बिहारी, सुभद्रा कुमारी चौहान'],
+      ['संस्कृत परिचायिका व खण्डकाव्य', 'वाराणसी, देशभक्तः चन्द्रशेखरः, भारतीय संस्कृतिः, प्रबुद्धो ग्रामीणः'],
+      ['काव्य सौन्दर्य के तत्व (रस, छन्द, अलंकार)', 'हास्य व करुण रस; उपमा, रूपक, उत्प्रेक्षा अलंकार; रोला व सोरठा छन्द'],
+      ['व्याकरण: उपसर्ग, प्रत्यय, समास, तत्सम-तद्भव', 'उपसर्ग-प्रत्यय, द्वन्द्व/द्विगु/कर्मधारय समास, पर्यायवाची, संधि, शब्द रूप व धातु रूप']
+    ),
+    makeCourse('UP10_ENG', 'Class 10 English (UP Board)', 10, ['UP'],
+      ['Prose (First Flight)', 'A Letter to God, Nelson Mandela, From the Diary of Anne Frank, Glimpses of India, Madam Rides the Bus'],
+      ['Poetry (First Flight)', 'Dust of Snow, Fire and Ice, A Tiger in the Zoo, Amanda, The Trees, Fog'],
+      ['Supplementary Reader (Footprints)', 'A Triumph of Surgery, The Thief Story, Footprints Without Feet, The Necklace, Bholi'],
+      ['English Grammar & Parts of Speech', 'Parts of speech, tenses, passive voice, indirect narration, articles, prepositions'],
+      ['Translation, Reordering & Comprehension', 'Sentence reordering, spelling correction, unseen passage, letter & essay writing']
+    ),
+    makeCourse('UP10_COMP', 'Class 10 Computer — कंप्यूटर (UP Board)', 10, ['UP'],
+      ['प्राथमिक संचार व नेटवर्किंग', 'संचार के माध्यम, प्रोटोकॉल (TCP/IP, HTTP), LAN/MAN/WAN, टोपोलॉजी, मॉडेम'],
+      ['इंटरनेट एवं वेब टेक्नोलॉजी', 'वेब ब्राउज़र, सर्च इंजन, HTML टैग्स, ई-मेल, ई-कॉमर्स, साइबर सुरक्षा'],
+      ['लिनक्स ऑपरेटिंग सिस्टम', 'Linux कर्नल व शेल, डायरेक्टरी संरचना, ls/cd/mkdir/rm/chmod कमांड्स, vi एडिटर'],
+      ['C प्रोग्रामिंग के मूल सिद्धांत', 'C डेटा टाइप, ऑपरेटर्स, if-else, switch, loops (for, while, do-while)'],
+      ['ऐरे, फंक्शन व बाइनरी संख्या प्रणाली', '1D/2D Arrays, Functions, बाइनरी-डेसिमल रूपांतरण, लॉजिक गेट्स (AND, OR, NOT)']
+    ),
+
+    // ════════════════════ CLASS 12 — CBSE BOARD ════════════════════
+    makeCourse('CBSE12_PHY', 'Class 12 Physics (CBSE)', 12, ['CBSE'],
+      ['Electrostatics & Capacitance', 'Coulomb law, Gauss theorem, electric dipole, potential, equipotential surfaces, capacitors'],
+      ['Current Electricity & Magnetism', 'Ohm law, Kirchhoff rules, Wheatstone bridge, Biot-Savart, Ampere law, moving coil galvanometer'],
+      ['EMI, Alternating Current & EM Waves', 'Faraday/Lenz law, self & mutual inductance, LCR circuit, transformer, Maxwell displacement current'],
+      ['Ray Optics & Wave Optics', 'Snell law, TIR, prism, lens maker formula, Huygens principle, Young double slit, diffraction'],
+      ['Dual Nature, Atoms, Nuclei & Semiconductors', 'Photoelectric effect, Bohr model, binding energy, p-n junction diode, rectifier, Zener diode']
+    ),
+    makeCourse('CBSE12_CHEM', 'Class 12 Chemistry (CBSE)', 12, ['CBSE'],
+      ['Solutions & Electrochemistry', 'Raoult law, colligative properties, Van’t Hoff factor, Nernst equation, Kohlrausch law, batteries'],
+      ['Chemical Kinetics & d/f-Block Elements', 'Order & molecularity, Arrhenius equation, half-life, transition metals, lanthanoid contraction'],
+      ['Coordination Compounds', 'Werner theory, IUPAC naming, CFT, isomerism, VBT, magnetic moment'],
+      ['Haloalkanes, Alcohols, Aldehydes & Amines', 'SN1/SN2 mechanisms, Williamson synthesis, Aldol, Cannizzaro, Hoffmann bromamide, diazonium salts'],
+      ['Biomolecules', 'Carbohydrates (glucose/sucrose), amino acids, proteins, enzymes, vitamins, DNA & RNA']
+    ),
+    makeCourse('CBSE12_MATH', 'Class 12 Mathematics (CBSE)', 12, ['CBSE'],
+      ['Relations, Functions & Inverse Trig', 'Equivalence relations, one-one/onto functions, principal value branches of inverse trig functions'],
+      ['Matrices & Determinants', 'Matrix operations, transpose, symmetric/skew-symmetric, adjoint, inverse, system of linear equations'],
+      ['Continuity, Differentiation & Applications', 'Chain rule, LMVT/Rolle theorem, rate of change, increasing/decreasing, maxima & minima'],
+      ['Integrals, Differential Equations', 'Integration by parts/partial fractions, definite integrals, area under curves, order/degree, linear DE'],
+      ['Vectors, 3D Geometry, LPP & Probability', 'Dot/cross product, direction cosines, shortest distance, Bayes theorem, random variables']
+    ),
+    makeCourse('CBSE12_BIO', 'Class 12 Biology (CBSE)', 12, ['CBSE'],
+      ['Reproduction in Plants & Humans', 'Pollination, double fertilization, gametogenesis, menstrual cycle, ART (IVF, ZIFT, GIFT)'],
+      ['Genetics & Molecular Basis of Inheritance', 'Mendelian disorders, DNA replication, transcription, genetic code, lac operon, Human Genome Project'],
+      ['Evolution & Human Health', 'Hardy-Weinberg principle, adaptive radiation, immunity, AIDS, cancer, microbes in welfare'],
+      ['Biotechnology & Its Applications', 'Restriction enzymes, PCR, gel electrophoresis, Bt cotton, gene therapy, ELISA'],
+      ['Organisms, Ecosystems & Biodiversity', 'Population interactions, ecological pyramids, biodiversity conservation, IUCN Red List']
+    ),
+    makeCourse('CBSE12_CS', 'Class 12 Computer Science (CBSE)', 12, ['CBSE'],
+      ['Python Functions & File Handling', 'Scope, mutable/immutable args, text/binary/CSV files, pickle module, seek/tell'],
+      ['Data Structures: Stack & Exception Handling', 'Stack operations (push/pop/peek), infix/postfix, try-except-finally, raise'],
+      ['Computer Networks & Security', 'Topologies, switching, TCP/IP, HTTP/FTP/SMTP/POP3, DNS, MAC/IP, firewall & cyber threats'],
+      ['Relational Database & SQL', 'Keys, degree/cardinality, DDL/DML, WHERE, GROUP BY, HAVING, ORDER BY, joins, aggregate functions'],
+      ['Python-MySQL Connectivity', 'mysql.connector, connect(), cursor(), execute(), fetchone(), fetchall(), commit()']
+    ),
+    makeCourse('CBSE12_ENG', 'Class 12 English Core (CBSE)', 12, ['CBSE'],
+      ['Flamingo — Prose', 'The Last Lesson, Lost Spring, Deep Water, The Rattrap, Indigo, Poets and Pancakes, Going Places'],
+      ['Flamingo — Poetry', 'My Mother at Sixty-Six, Keeping Quiet, A Thing of Beauty, A Roadside Stand, Aunt Jennifer Tigers'],
+      ['Vistas — Supplementary', 'The Third Level, The Tiger King, Journey to the End of the Earth, The Enemy, On the Face of It'],
+      ['Reading & Comprehension Skills', 'Unseen factual/discursive passages, case-based passages, note making & inference'],
+      ['Creative Writing Skills', 'Notice, formal/informal invitations, letter to editor, job application, article & report writing']
+    ),
+    makeCourse('CBSE12_HIN', 'Class 12 Hindi Core (CBSE)', 12, ['CBSE'],
+      ['आरोह — काव्य खंड', 'आत्मपरिचय, पतंग, कविता के बहाने, कैमरे में बंद अपाहिज, उषा, बादल राग, कवितावली'],
+      ['आरोह — गद्य खंड', 'भक्तिन, बाजार दर्शन, काले मेघा पानी दे, पहलवान की ढोलक, श्रम विभाजन और जाति प्रथा'],
+      ['वितान — पूरक पाठ्यपुस्तक', 'सिल्वर वैडिंग, जूझ, अतीत में दबे पाँव'],
+      ['अभिव्यक्ति और माध्यम', 'जनसंचार माध्यम, पत्रकारिता के विविध आयाम, फीचर, आलेख, कहानी/नाटक रूपांतरण'],
+      ['व्याकरण व रचनात्मक लेखन', 'अप्रत्याशित विषयों पर लेखन, अपठित गद्यांश/काव्यांश, रस, अलंकार व शब्द शक्ति']
+    ),
+    makeCourse('CBSE12_ACC', 'Class 12 Accountancy (CBSE)', 12, ['CBSE'],
+      ['Accounting for Partnership Firms', 'Partnership deed, P&L Appropriation, goodwill valuation, reconstitution, sacrifice/gaining ratio'],
+      ['Admission, Retirement & Death of Partner', 'Revaluation account, hidden goodwill, retiring partner loan, executor account, dissolution'],
+      ['Accounting for Share Capital & Debentures', 'Issue at par/premium, forfeiture & reissue of shares, issue & redemption of debentures'],
+      ['Financial Statement Analysis', 'Comparative & common-size statements, accounting ratios (liquidity, solvency, profitability)'],
+      ['Cash Flow Statement (AS-3)', 'Operating, investing & financing activities, treatment of depreciation, dividend & tax']
+    ),
+    makeCourse('CBSE12_BST', 'Class 12 Business Studies (CBSE)', 12, ['CBSE'],
+      ['Nature, Principles & Business Environment', 'Management levels, Fayol 14 principles, Taylor scientific management, PESTLE dimensions'],
+      ['Planning, Organising & Staffing', 'Planning process, types of plans, delegation vs decentralisation, recruitment & selection'],
+      ['Directing & Controlling', 'Maslow hierarchy, leadership styles, communication barriers, controlling process'],
+      ['Financial Management & Markets', 'Capital structure, trading on equity, SEBI functions, money market vs capital market'],
+      ['Marketing & Consumer Protection', '4 Ps of marketing, branding, packaging, labelling, Consumer Protection Act 2019 (3-tier redressal)']
+    ),
+    makeCourse('CBSE12_ECO', 'Class 12 Economics (CBSE)', 12, ['CBSE'],
+      ['National Income & Related Aggregates', 'GDP/GNP/NNP, value-added/income/expenditure methods, real vs nominal GDP'],
+      ['Money, Banking & Income Determination', 'Money multiplier, RBI monetary policy tools (CRR, SLR, Repo), MPC/MPS, AD-AS equilibrium'],
+      ['Government Budget & Balance of Payments', 'Revenue vs capital budget, fiscal/primary deficit, BoP current & capital account, exchange rate'],
+      ['Indian Economy (1947–1991 & Reforms)', 'Five-year plans, Green Revolution, LPG reforms 1991, demonetization & GST'],
+      ['Human Capital, Rural Dev & Sustainable Dev', 'Human capital formation, rural credit (NABARD), organic farming, India-China-Pakistan comparison']
+    ),
+    makeCourse('CBSE12_HIST', 'Class 12 History (CBSE)', 12, ['CBSE'],
+      ['Bricks, Beads & Kings (Harappan & Early States)', 'Harappan script/town planning, Mahajanapadas, Ashokan edicts, Mauryan administration'],
+      ['Kinship, Caste & Thinkers (Mahabharata & Buddhism)', 'Varna system, Manusmriti, Jainism, Buddhism, Sanchi Stupa, Puranic Hinduism'],
+      ['Bhakti-Sufi Traditions & Vijayanagara', 'Alvars/Nayanars, Kabir, Guru Nanak, Chishti silsila, Krishnadeva Raya, Hampi'],
+      ['Mughal Chronicles & Colonialism', 'Ain-i-Akbari, Zamindari, Permanent Settlement, Santhal rebellion, Revolt of 1857'],
+      ['Mahatma Gandhi & Framing the Constitution', 'Dandi March, Quit India, Cabinet Mission, Constituent Assembly debates']
+    ),
+    makeCourse('CBSE12_POL', 'Class 12 Political Science (CBSE)', 12, ['CBSE'],
+      ['End of Bipolarity & Contemporary Power Centres', 'USSR disintegration, shock therapy, EU, ASEAN, China rise, India-China relations'],
+      ['South Asia, UN & Global Security', 'SAARC, India-Pakistan/Bangladesh, UN Security Council, traditional vs non-traditional security'],
+      ['Environment, Globalization & Nation Building', 'Kyoto/Paris accords, globalization impacts, partition, integration of princely states'],
+      ['Era of One-Party Dominance & Planned Dev', 'Congress system, Election Commission, Planning Commission, Green Revolution, 1975 Emergency'],
+      ['Regional Aspirations & Recent Indian Politics', 'Punjab/Kashmir/North-East accords, coalition era, Mandal Commission, 1991 reforms']
+    ),
+    makeCourse('CBSE12_GEO', 'Class 12 Geography (CBSE)', 12, ['CBSE'],
+      ['Human Geography: Nature & Population', 'Determinism vs possibilism, demographic transition, population density, sex ratio, literacy'],
+      ['Human Development & Economic Activities', 'HDI pillars, primary/secondary/tertiary/quaternary activities, shifting cultivation, IT hubs'],
+      ['Transport, Communication & Trade', 'Trans-continental railways, Suez/Panama canals, WTO, international trade ports'],
+      ['India: People, Resources & Agriculture', 'Migration, smart cities, land use, cropping seasons, irrigation, mineral belts'],
+      ['India: Industries, Transport & Planning', 'Iron-steel/cotton/IT industries, Golden Quadrilateral, NITI Aayog, sustainable development']
+    ),
+
+    // ════════════════════ CLASS 12 — UP BOARD ════════════════════
+    makeCourse('UP12_PHY', 'Class 12 Physics — भौतिक विज्ञान (UP Board)', 12, ['UP'],
+      ['स्थिरवैद्युतिकी एवं धारिता', 'कूलॉम नियम, गॉस की प्रमेय, वैद्युत द्विध्रुव, विभव, समान्तर प्लेट संधारित्र'],
+      ['वैद्युत धारा एवं गतिमान आवेश', 'ओम नियम, किरचॉफ के नियम, व्हीटस्टोन सेतु, बायो-सावर्ट नियम, ऐम्पियर का परिपथीय नियम'],
+      ['वैद्युतचुम्बकीय प्रेरण, प्रत्यावर्ती धारा व तरंगें', 'फैराडे व लेन्ज नियम, स्वप्रेरण, LCR परिपथ, ट्रांसफार्मर, मैक्सवेल समीकरण'],
+      ['किरण एवं तरंग प्रकाशिकी', 'स्नेल नियम, पूर्ण आन्तरिक परावर्तन, लेंस मेकर सूत्र, हाइगेंस सिद्धांत, यंग का द्वि-स्लिट प्रयोग'],
+      ['आधुनिक भौतिकी व अर्धचालक इलेक्ट्रॉनिकी', 'प्रकाश-वैद्युत प्रभाव, बोर मॉडल, नाभिकीय बंधन ऊर्जा, p-n संधि डायोड, दिष्टकारी, लॉजिक गेट']
+    ),
+    makeCourse('UP12_CHEM', 'Class 12 Chemistry — रसायन विज्ञान (UP Board)', 12, ['UP'],
+      ['विलयन एवं वैद्युत रसायन', 'राउल्ट नियम, अणुसंख्य गुणधर्म, वांट हॉफ गुणांक, नर्नस्ट समीकरण, कोलराउश नियम'],
+      ['रासायनिक बलगतिकी एवं d/f-ब्लॉक तत्व', 'अभिक्रिया की कोटि व आण्विकता, अर्ध-आयु, आरेनियस समीकरण, संक्रमण तत्व, लैंथेनॉइड संकुचन'],
+      ['उपसहसंयोजन यौगिक', 'वर्नर सिद्धांत, IUPAC नामकरण, समावयवता, VBT व क्रिस्टल क्षेत्र सिद्धांत (CFT)'],
+      ['हैलोएल्केन, ऐल्कोहॉल, ऐल्डिहाइड व ऐमीन', 'SN1/SN2 अभिक्रिया, विलियमसन संश्लेषण, ऐल्डॉल, कैनिजारो, हॉफमैन ब्रोमामाइड अभिक्रिया'],
+      ['जैव अणु (Biomolecules)', 'ग्लूकोज व फ्रक्टोज, प्रोटीन, पेप्टाइड आबंध, एंजाइम, विटामिन, DNA एवं RNA']
+    ),
+    makeCourse('UP12_MATH', 'Class 12 Mathematics — गणित (UP Board)', 12, ['UP'],
+      ['सम्बन्ध, फलन एवं प्रतिलोम त्रिकोणमितीय फलन', 'तुल्यता सम्बन्ध, एकैकी व आच्छादक फलन, प्रतिलोम त्रिकोणमितीय मुख्य मान'],
+      ['आव्यूह एवं सारणिक', 'आव्यूह संक्रियाएँ, परिवर्त, सममित/विषम सममित आव्यूह, सहखण्डज, व्युत्क्रम आव्यूह'],
+      ['सातत्य, अवकलनीयता व अवकलज के अनुप्रयोग', 'श्रृंखला नियम, रोले व माध्यमान प्रमेय, वर्धमान/ह्रासमान फलन, उच्चिष्ठ व निम्निष्ठ'],
+      ['समाकलन व अवकल समीकरण', 'खण्डशः समाकलन, आंशिक भिन्न, निश्चित समाकलन के गुणधर्म, वक्रों का क्षेत्रफल, रैखिक अवकल समीकरण'],
+      ['सदिश, त्रिविमीय ज्यामिति, LPP व प्रायिकता', 'अदिश/सदिश गुणनफल, दिक्-कोज्याएँ, न्यूनतम दूरी, बेज़ प्रमेय, सप्रतिबंध प्रायिकता']
+    ),
+    makeCourse('UP12_BIO', 'Class 12 Biology — जीव विज्ञान (UP Board)', 12, ['UP'],
+      ['पुष्पी पादपों व मानव में जनन', 'परागण, द्विनिषेचन, युग्मकजनन, आर्तव चक्र, सहायक जनन प्रौद्योगिकी (IVF)'],
+      ['वंशागति का आण्विक आधार व आनुवंशिकी', 'मेंडल के नियम, आनुवंशिक विकार, DNA प्रतिकृति, अनुलेखन, आनुवंशिक कूट, लैक ओपेरॉन'],
+      ['विकास, मानव स्वास्थ्य एवं रोग', 'हार्डी-वीनबर्ग सिद्धांत, प्रतिरक्षा, एड्स, कैंसर, मानव कल्याण में सूक्ष्मजीव'],
+      ['जैव प्रौद्योगिकी एवं उसके अनुप्रयोग', 'प्रतिबंधन एंजाइम, PCR, जेल इलेक्ट्रोफोरेसिस, Bt कपास, जीन चिकित्सा'],
+      ['पारिस्थितिकी, समष्टि एवं जैव विविधता', 'समष्टि पारस्परिक क्रियाएँ, पारिस्थितिक पिरामिड, जैव विविधता संरक्षण, रेड डेटा बुक']
+    ),
+    makeCourse('UP12_ENG', 'Class 12 English (UP Board)', 12, ['UP'],
+      ['Flamingo — Prose', 'The Last Lesson, Lost Spring, Deep Water, The Rattrap, Indigo'],
+      ['Flamingo — Poetry', 'My Mother at Sixty-Six, Keeping Quiet, A Thing of Beauty, A Roadside Stand, Aunt Jennifer Tigers'],
+      ['Vistas — Supplementary', 'The Third Level, The Tiger King, Journey to the End of the Earth, The Enemy, On the Face of It'],
+      ['Vocabulary & Grammar', 'Synonyms, antonyms, idioms/phrases, one-word substitution, homophones, narration, synthesis'],
+      ['Transformation, Syntax & Composition', 'Active/passive, degree of comparison, syntax correction, unseen passage, article & letter writing']
+    ),
+    makeCourse('UP12_HIN', 'Class 12 Hindi — सामान्य हिन्दी (UP Board)', 12, ['UP'],
+      ['हिन्दी गद्य साहित्य व गद्य खंड', 'राष्ट्र का स्वरूप (वासुदेवशरण अग्रवाल), अशोक के फूल, भाषा और आधुनिकता, हम और हमारा आदर्श'],
+      ['हिन्दी पद्य साहित्य व काव्य खंड', 'पवन दूतिका (हरिऔध), कैकेयी का अनुताप (मैथिलीशरण गुप्त), श्रद्धा-मनु (जयशंकर प्रसाद), नौका विहार'],
+      ['कथा साहित्य व खण्डकाव्य', 'ध्रुवयात्रा, पंचलाइट, बहादुर, लाटी; प्रमुख खण्डकाव्य'],
+      ['संस्कृत दिग्दर्शिका', 'भोजस्यौदार्यम्, संस्कृतभाषायाः महत्त्वम्, आत्मज्ञ एव सर्वज्ञः, जातककथा, सुभाषितरत्नानि'],
+      ['व्याकरण, रस, छन्द, अलंकार व मुहावरे', 'शृंगार/वीर/शान्त रस, यमक/श्लेष/उपमा अलंकार, दोहा/चौपाई/सोरठा छन्द, संधि, विभक्ति']
+    ),
+    makeCourse('UP12_COMP', 'Class 12 Computer — कंप्यूटर (UP Board)', 12, ['UP'],
+      ['ऑब्जेक्ट ओरिएंटेड प्रोग्रामिंग (C++ / Python)', 'OOP सिद्धांत, क्लास, ऑब्जेक्ट, इनहेरिटेंस, पॉलीमॉर्फिज्म, एनकैप्सुलेशन'],
+      ['डेटा संरचना (Data Structures)', 'ऐरे, स्टैक (LIFO), क्यू (FIFO), लिंक्ड लिस्ट, बाइनरी ट्री, सॉर्टिंग व सर्चिंग'],
+      ['बूलियन बीजगणित व लॉजिक गेट्स', 'बूलियन नियम, डी-मॉर्गन प्रमेय, K-Map, AND/OR/NOT/NAND/NOR/XOR गेट्स'],
+      ['डेटाबेस प्रबंधन प्रणाली (DBMS & SQL)', 'रिलेशनल मॉडल, प्राइमरी/फॉरेन की, नॉर्मलाइज़ेशन, SQL SELECT/INSERT/UPDATE/DELETE'],
+      ['नेटवर्किंग, इंटरनेट व साइबर सुरक्षा', 'OSI मॉडल, TCP/IP, HTTP/FTP/SMTP, क्रिप्टोग्राफी, फ़ायरवॉल, साइबर कानून (IT Act)']
+    ),
+    makeCourse('UP12_COMM', 'Class 12 Commerce — बहीखाता तथा लेखाशास्त्र (UP Board)', 12, ['UP'],
+      ['साझेदारी खाते — सामान्य व प्रवेश', 'साझेदारी संलेख, लाभ-हानि नियोजन खाता, ख्याति का मूल्यांकन, नए साझेदार का प्रवेश'],
+      ['साझेदार का अवकाश ग्रहण, मृत्यु व विघटन', 'पुनर्मूल्यांकन खाता, अवकाश ग्रहण ऋण खाता, फर्म का विघटन, वसूली खाता'],
+      ['अंश पूँजी एवं ऋणपत्रों का निर्गमन', 'समतुल्य/प्रीमियम पर निर्गमन, अंशों का हरण व पुनर्निर्गमन, ऋणपत्रों का शोधन'],
+      ['वित्तीय विवरण एवं अनुपात विश्लेषण', 'तुलनात्मक व समरूप विवरण, तरलता, शोधन क्षमता एवं लाभदायकता अनुपात'],
+      ['रोकड़ प्रवाह विवरण (AS-3)', 'संचालन, विनियोजन एवं वित्तीय क्रियाओं से रोकड़ प्रवाह']
+    ),
+    makeCourse('UP12_ECO', 'Class 12 Economics — अर्थशास्त्र (UP Board)', 12, ['UP'],
+      ['व्यष्टि अर्थशास्त्र: उपभोक्ता व्यवहार व माँग', 'सीमान्त उपयोगिता ह्रास नियम, उदासीनता वक्र, माँग का नियम व लोच'],
+      ['उत्पादन, लागत एवं बाज़ार के रूप', 'परिवर्तनशील अनुपात नियम, AC/MC वक्र, पूर्ण प्रतियोगिता, एकाधिकार, अल्पाधिकार'],
+      ['समष्टि अर्थशास्त्र: राष्ट्रीय आय व मुद्रा', 'GDP/NNP, राष्ट्रीय आय मापन की विधियाँ, मुद्रा के कार्य, RBI की साख नियंत्रण नीतियाँ'],
+      ['आय का निर्धारण एवं सरकारी बजट', 'समग्र माँग व पूर्ति, गुणक (Multiplier), राजस्व व पूँजीगत बजट, राजकोषीय घाटा'],
+      ['भुगतान संतुलन एवं विदेशी विनिमय दर', 'चालू व पूँजी खाता, स्थिर व लोचदार विनिमय दर, अवमूल्यन']
+    ),
+    makeCourse('UP12_HIST', 'Class 12 History & Civics — इतिहास एवं नागरिकशास्त्र (UP Board)', 12, ['UP'],
+      ['हड़प्पा सभ्यता से मौर्य साम्राज्य तक', 'सिन्धु घाटी सभ्यता, महाजनपद, अशोक के अभिलेख, मौर्य व गुप्त शासन'],
+      ['भक्ति-सूफी परंपरा व मुगल साम्राज्य', 'कबीर, गुरुनानक, अकबर की नीतियाँ, आइने-अकबरी, विजयनगर साम्राज्य'],
+      ['औपनिवेशिक शासन, 1857 व स्वतंत्रता संग्राम', 'स्थायी बंदोबस्त, 1857 की क्रांति, गाँधीजी के आंदोलन, भारतीय संविधान निर्माण'],
+      ['समकालीन विश्व राजनीति', 'शीत युद्ध का अंत, एकध्रुवीयता, संयुक्त राष्ट्र संघ, दक्षिण एशिया व भारत'],
+      ['स्वतंत्र भारत में राजनीति', 'राष्ट्र निर्माण की चुनौतियाँ, नियोजित विकास, आपातकाल 1975, गठबंधन राजनीति']
     )
   ];
 

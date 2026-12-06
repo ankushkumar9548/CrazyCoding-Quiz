@@ -672,12 +672,13 @@ function populateSubjectDropdown() {
     const totalQ = getSubjectTotalQuestions(subj.code);
     const opt = document.createElement('option');
     opt.value = subj.code;
+    const levelLabel = (subj.semester === 10 || subj.semester === 12) ? `Class ${subj.semester}` : `Sem ${subj.semester}`;
     if (totalQ > 0) {
       liveCount++;
-      opt.textContent = `✅ Sem ${subj.semester} • ${subj.code} — ${subj.title} (${totalQ} MCQs)`;
+      opt.textContent = `✅ ${levelLabel} • ${subj.code} — ${subj.title} (${totalQ} MCQs)`;
     } else {
       soonCount++;
-      opt.textContent = `⏳ Sem ${subj.semester} • ${subj.code} — ${subj.title} (Coming Soon)`;
+      opt.textContent = `⏳ ${levelLabel} • ${subj.code} — ${subj.title} (Coming Soon)`;
       opt.disabled = true;
     }
     dom.studentSubject.appendChild(opt);
@@ -2497,6 +2498,15 @@ function wireEvents() {
   }
   if (dom.studentSemester) {
     dom.studentSemester.addEventListener('change', () => {
+      const sv = dom.studentSemester.value;
+      if (dom.studentTrack) {
+        const tv = dom.studentTrack.value;
+        if ((sv === '10' || sv === '12') && tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP') {
+          dom.studentTrack.value = 'ALL';
+        } else if (sv !== 'ALL' && sv !== '10' && sv !== '12' && (tv === 'CBSE' || tv === 'UP')) {
+          dom.studentTrack.value = 'ALL';
+        }
+      }
       syncSemQuickStrip();
       populateSubjectDropdown();
       updateLiveSessionTerminal();
@@ -2504,6 +2514,17 @@ function wireEvents() {
   }
   if (dom.studentTrack) {
     dom.studentTrack.addEventListener('change', () => {
+      const tv = dom.studentTrack.value;
+      if (dom.studentSemester) {
+        const sv = dom.studentSemester.value;
+        if ((tv === 'CBSE' || tv === 'UP') && sv !== 'ALL' && sv !== '10' && sv !== '12') {
+          dom.studentSemester.value = 'ALL';
+          syncSemQuickStrip();
+        } else if (tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP' && (sv === '10' || sv === '12')) {
+          dom.studentSemester.value = 'ALL';
+          syncSemQuickStrip();
+        }
+      }
       populateSubjectDropdown();
       updateLiveSessionTerminal();
     });
@@ -2528,7 +2549,16 @@ function wireEvents() {
     semStrip.addEventListener('click', e => {
       const btn = e.target && e.target.closest ? e.target.closest('.sem-chip') : null;
       if (!btn || !dom.studentSemester) return;
-      dom.studentSemester.value = btn.getAttribute('data-sem') || 'ALL';
+      const sv = btn.getAttribute('data-sem') || 'ALL';
+      dom.studentSemester.value = sv;
+      if (dom.studentTrack) {
+        const tv = dom.studentTrack.value;
+        if ((sv === '10' || sv === '12') && tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP') {
+          dom.studentTrack.value = 'ALL';
+        } else if (sv !== 'ALL' && sv !== '10' && sv !== '12' && (tv === 'CBSE' || tv === 'UP')) {
+          dom.studentTrack.value = 'ALL';
+        }
+      }
       syncSemQuickStrip();
       populateSubjectDropdown();
       updateLiveSessionTerminal();
@@ -5388,7 +5418,10 @@ function updateLiveSessionTerminal() {
   const nameVal = dom.studentName && dom.studentName.value.trim() ? dom.studentName.value.trim() : 'Future Developer';
   const displayStudent = nameVal;
   const secVal  = dom.studentSection && dom.studentSection.value ? `Sec ${dom.studentSection.value}` : 'Any Sec';
-  const semVal  = dom.studentSemester && dom.studentSemester.value !== 'ALL' ? `Semester ${dom.studentSemester.value}` : 'All Sem (1-8)';
+  const rawSem = dom.studentSemester ? dom.studentSemester.value : 'ALL';
+  const semVal = rawSem === 'ALL'
+    ? 'All (Sem 1-8 & 10/12)'
+    : ((rawSem === '10' || rawSem === '12') ? `Class ${rawSem}` : `Semester ${rawSem}`);
   const subjCode = dom.studentSubject ? dom.studentSubject.value : '';
   const subjMeta = subjCode && typeof getCatalogEntry === 'function' ? getCatalogEntry(subjCode) : null;
   const subjLabel = subjMeta ? `${subjMeta.code} • ${subjMeta.title.slice(0, 26)}` : 'Select a Subject...';
