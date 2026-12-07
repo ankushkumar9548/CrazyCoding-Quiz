@@ -517,6 +517,7 @@
             <div class="admin-sidebar-group-label super-admin-only">WhatsApp &amp; Results</div>
             <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
             <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+            <button id="btnAdminOpenReminders" class="btn btn-outline super-admin-only" title="Daily / Weekly Student SMS &amp; WhatsApp Auto-Reminders">⏰ Auto Reminders (SMS/WA)</button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
 
             <div class="admin-sidebar-group-label super-admin-only">Data &amp; Export</div>
@@ -631,6 +632,19 @@
           <div class="admin-filter-group">
             <input type="text" id="adminSearchInput" class="admin-search-input" placeholder="🔍 Search by Student Name, QUID, or Phone..." />
             
+            <select id="adminClassBoardFilter" class="admin-select" title="Filter records by Class 10, Class 12, Board, or B.Tech">
+              <option value="ALL">🎓 All Classes &amp; Semesters</option>
+              <option value="10">📘 Class 10 (All Boards)</option>
+              <option value="12">📗 Class 12 (All Boards)</option>
+              <option value="CBSE">🏫 CBSE Board (10 &amp; 12)</option>
+              <option value="UP">🏫 UP Board (10 &amp; 12)</option>
+              <option value="CBSE10">📘 Class 10 • CBSE Board</option>
+              <option value="UP10">📘 Class 10 • UP Board</option>
+              <option value="CBSE12">📗 Class 12 • CBSE Board</option>
+              <option value="UP12">📗 Class 12 • UP Board</option>
+              <option value="BTECH">💻 B.Tech CSE (Sem 1–8)</option>
+            </select>
+
             <select id="adminSectionFilter" class="admin-select">
               <option value="ALL">🏛️ All Sections (A–L)</option>
               <option value="A">Section A</option>
@@ -879,6 +893,95 @@
       <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
         <button id="btnAdminWaLogout" class="btn btn-outline btn-sm" style="display:none;">🔌 Disconnect</button>
         <button id="btnCloseAdminWaQrBottom" class="btn btn-secondary btn-sm" style="margin-left:auto;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       AUTO REMINDER (DAILY / WEEKLY SMS & WHATSAPP) MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminReminderModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminReminderTitle">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #1e3a8a, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="adminReminderTitle" style="font-size:1.08rem; font-weight:800; margin:0;">⏰ Student Auto-Reminders (Daily / Weekly SMS &amp; WhatsApp)</h3>
+        <button id="btnCloseAdminReminderModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.2rem; max-height:74vh; overflow-y:auto;">
+        <div id="reminderStatsBar" style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1rem; padding:0.7rem 0.85rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); font-size:0.82rem; font-weight:600;">
+          Loading status...
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:0.85rem;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remEnabled">⚡ Auto-Scheduler</label>
+            <select id="remEnabled" class="admin-search-input" style="width:100%;">
+              <option value="false">OFF (Manual Only)</option>
+              <option value="true">ON (Auto-Send in Background)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remFrequency">📅 Reminder Frequency</label>
+            <select id="remFrequency" class="admin-search-input" style="width:100%;">
+              <option value="daily">After 1 Day (Every 24 Hours)</option>
+              <option value="weekly">Weekly (Every 7 Days)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:0.85rem;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remChannel">📨 Delivery Channel</label>
+            <select id="remChannel" class="admin-search-input" style="width:100%;">
+              <option value="whatsapp">WhatsApp (Free via QR Bridge)</option>
+              <option value="sms">Real SMS (Fast2SMS / Twilio)</option>
+              <option value="both">Both (WhatsApp + Real SMS)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remSmsProvider">📡 SMS Gateway Provider</label>
+            <select id="remSmsProvider" class="admin-search-input" style="width:100%;">
+              <option value="fast2sms">Fast2SMS (India)</option>
+              <option value="twilio">Twilio (Global)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="remSmsCredsBox" style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
+          <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">🔑 SMS API Credentials <span id="remCredStatusHint" style="font-weight:500; color:var(--clr-text-muted);"></span></div>
+          <div id="remFast2SmsFields">
+            <input type="password" id="remFast2SmsKey" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Paste Fast2SMS API Key (leave blank to keep saved)" />
+          </div>
+          <div id="remTwilioFields" style="display:none; gap:6px; flex-direction:column;">
+            <input type="text" id="remTwilioSid" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Account SID (AC...)" />
+            <input type="password" id="remTwilioToken" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Auth Token (leave blank to keep saved)" />
+            <input type="text" id="remTwilioFrom" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio From Number (e.g. +14155238886)" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label for="remMessageTemplate">💬 Reminder Message Template</label>
+          <textarea id="remMessageTemplate" rows="3" class="admin-search-input" style="width:100%; font-size:0.82rem; padding:0.55rem;"></textarea>
+          <span style="font-size:0.74rem; color:var(--clr-text-muted);">Placeholders: <code>{name}</code>, <code>{score}</code>, <code>{total}</code>, <code>{percent}</code>, <code>{subject}</code>, <code>{portalUrl}</code></span>
+        </div>
+
+        <div style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
+          <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">🧪 Test Single Student Reminder</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="tel" id="remTestPhone" class="admin-search-input" style="flex:1; min-width:160px; font-size:0.82rem;" placeholder="10-digit mobile number (e.g. 9876543210)" />
+            <button type="button" id="btnRemSendTest" class="btn btn-sm btn-blue">🧪 Send Test</button>
+            <button type="button" id="btnRemRunNow" class="btn btn-sm btn-primary">🚀 Send to Due Students Now</button>
+          </div>
+          <div id="remActionStatus" style="display:none; margin-top:8px; font-size:0.82rem; padding:6px 10px; border-radius:6px;"></div>
+        </div>
+
+        <div>
+          <div style="font-size:0.78rem; font-weight:700; margin-bottom:4px;">📜 Recent Reminder Logs</div>
+          <div id="remLogsList" style="font-size:0.76rem; color:var(--clr-text-muted); max-height:130px; overflow-y:auto; border:1px solid var(--clr-border); border-radius:6px; padding:0.5rem;"></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
+        <button type="button" id="btnRemSaveConfig" class="btn btn-primary btn-sm">💾 Save Settings</button>
+        <button type="button" id="btnCloseAdminReminderBottom" class="btn btn-secondary btn-sm">Close</button>
       </div>
     </div>
   </div>

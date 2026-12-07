@@ -23,6 +23,8 @@ try {
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_FILE = path.join(__dirname, 'students_database.json');
+const REMINDER_CONFIG_FILE = path.join(__dirname, 'reminders_config.json');
+const REMINDER_LOG_FILE = path.join(__dirname, 'reminders_log.json');
 const WA_AUTH_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'CrazyCodingQuiz_WA_Auth');
 const WA_LINKED_FLAG = path.join(WA_AUTH_DIR, '.wa_linked');
 const waSendingKeys = new Set();
@@ -403,6 +405,358 @@ if (!fs.existsSync(DATA_FILE)) {
   fs.writeFileSync(DATA_FILE, '[]', 'utf8');
 }
 
+/* ════════════════════════════════════════════════════════════
+   AUTOMATED STUDENT REMINDER ENGINE (Daily / Weekly — WA + SMS)
+════════════════════════════════════════════════════════════ */
+const DEFAULT_REMINDER_CONFIG = {
+  enabled: false,
+  frequency: 'weekly', // 'daily' | 'weekly'
+  channel: 'whatsapp', // 'whatsapp' | 'sms' | 'both'
+  smsProvider: 'fast2sms', // 'fast2sms' | 'twilio'
+  fast2smsApiKey: '',
+  twilioAccountSid: '',
+  twilioAuthToken: '',
+  twilioFrom: '',
+  messageTemplate: 'Namaste {name}! CrazyCoding Quiz Reminder: Apni taiyari strong rakhne ke liye aaj ek naya Unit MCQ test zaroor practice karein. Last score: {score}/{total} ({percent}%). Portal: {portalUrl} — Prof. Ankush (CSE)',
+  lastRunAt: null
+};
+
+function loadReminderConfig() {
+  try {
+    if (fs.existsSync(REMINDER_CONFIG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(REMINDER_CONFIG_FILE, 'utf8') || '{}');
+      return Object.assign({}, DEFAULT_REMINDER_CONFIG, parsed);
+    }
+  } catch (e) {}
+  return Object.assign({}, DEFAULT_REMINDER_CONFIG);
+}
+
+function saveReminderConfig(cfg) {
+  const merged = Object.assign({}, DEFAULT_REMINDER_CONFIG, cfg);
+  fs.writeFileSync(REMINDER_CONFIG_FILE, JSON.stringify(merged, null, 2), 'utf8');
+  return merged;
+}
+
+function loadReminderLog() {
+  try {
+    if (fs.existsSync(REMINDER_LOG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(REMINDER_LOG_FILE, 'utf8') || '{}');
+      return {
+        byPhone: (parsed && parsed.byPhone && typeof parsed.byPhone === 'object') ? parsed.byPhone : {},
+        history: Array.isArray(parsed && parsed.history) ? parsed.history : []
+      };
+    }
+  } catch (e) {}
+  return { byPhone: {}, history: [] };
+}
+
+function saveReminderLog(logData) {
+  const trimmed = {
+    byPhone: logData.byPhone || {},
+    history: (logData.history || []).slice(0, 100)
+  };
+  fs.writeFileSync(REMINDER_LOG_FILE, JSON.stringify(trimmed, null, 2), 'utf8');
+}
+
+function normalizeIndiaPhoneDigits(rawPhone) {
+  let digits = String(rawPhone || '').replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
+  else if (digits.length === 10) digits = '91' + digits;
+  return digits.length >= 10 ? digits : '';
+}
+
+function getUniqueStudentsForReminders() {
+  let rows = [];
+  try {
+    rows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+  } catch (e) { rows = []; }
+  const map = new Map();
+  rows.forEach((raw, idx) => {
+    const rec = normalizeServerRecord(raw, idx);
+    if (!rec) return;
+    const digits = normalizeIndiaPhoneDigits(rec.phone);
+    if (!digits) return;
+    const existing = map.get(digits);
+    if (!existing || (Number(rec.id) || 0) > (Number(existing.id) || 0)) {
+      map.set(digits, Object.assign({}, rec, { phoneDigits: digits }));
+    }
+  });
+  return Array.from(map.values());
+}
+
+function formatReminderMessage(template, student, portalUrl) {
+  return String(template || DEFAULT_REMINDER_CONFIG.messageTemplate)
+    .replace(/\{name\}/gi, student.name || 'Student')
+    .replace(/\{quid\}/gi, student.quid || 'N/A')
+    .replace(/\{subject\}/gi, student.subject || 'Quiz')
+    .replace(/\{score\}/gi, String(student.score ?? 0))
+    .replace(/\{total\}/gi, String(student.total ?? 50))
+    .replace(/\{percent\}/gi, String(student.percent ?? 0))
+    .replace(/\{portalUrl\}/gi, portalUrl);
+}
+
+function httpPostJson(urlStr, headers, bodyObj) {
+  return new Promise((resolve, reject) => {
+    try {
+      const parsed = new URL(urlStr);
+      const payload = JSON.stringify(bodyObj);
+      const req = https.request({
+        hostname: parsed.hostname,
+        port: parsed.port || 443,
+        path: parsed.pathname + parsed.search,
+        method: 'POST',
+        timeout: 10000,
+        headers: Object.assign({
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload)
+        }, headers || {})
+      }, res => {
+        let raw = '';
+        res.on('data', c => { raw += c; });
+        res.on('end', () => resolve({ statusCode: res.statusCode, body: raw }));
+      });
+      req.on('error', reject);
+      req.on('timeout', () => { req.destroy(); reject(new Error('Request timeout')); });
+      req.write(payload);
+      req.end();
+    } catch (err) { reject(err); }
+  });
+}
+
+function httpPostForm(urlStr, authHeader, formParams) {
+  return new Promise((resolve, reject) => {
+    try {
+      const parsed = new URL(urlStr);
+      const payload = new URLSearchParams(formParams).toString();
+      const req = https.request({
+        hostname: parsed.hostname,
+        port: parsed.port || 443,
+        path: parsed.pathname + parsed.search,
+        method: 'POST',
+        timeout: 10000,
+        headers: {
+          'Authorization': authHeader,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Content-Length': Buffer.byteLength(payload)
+        }
+      }, res => {
+        let raw = '';
+        res.on('data', c => { raw += c; });
+        res.on('end', () => resolve({ statusCode: res.statusCode, body: raw }));
+      });
+      req.on('error', reject);
+      req.on('timeout', () => { req.destroy(); reject(new Error('Request timeout')); });
+      req.write(payload);
+      req.end();
+    } catch (err) { reject(err); }
+  });
+}
+
+async function sendReminderSms(digits, message, cfg) {
+  const provider = cfg.smsProvider || 'fast2sms';
+  if (provider === 'twilio') {
+    const sid = cfg.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID || '';
+    const token = cfg.twilioAuthToken || process.env.TWILIO_AUTH_TOKEN || '';
+    const from = cfg.twilioFrom || process.env.TWILIO_FROM || '';
+    if (!sid || !token || !from) {
+      throw new Error('Twilio credentials (Account SID / Auth Token / From) missing.');
+    }
+    const auth = 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64');
+    const resp = await httpPostForm(
+      `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`,
+      auth,
+      { To: `+${digits}`, From: from, Body: message }
+    );
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      throw new Error(`Twilio HTTP ${resp.statusCode}: ${resp.body.slice(0, 160)}`);
+    }
+    return 'twilio';
+  }
+
+  // Default: Fast2SMS (India)
+  const apiKey = cfg.fast2smsApiKey || process.env.FAST2SMS_API_KEY || '';
+  if (!apiKey) {
+    throw new Error('Fast2SMS API key missing. Add it in Reminder Settings or FAST2SMS_API_KEY env.');
+  }
+  const tenDigit = digits.length > 10 ? digits.slice(-10) : digits;
+  const resp = await httpPostJson(
+    'https://www.fast2sms.com/dev/bulkV2',
+    { authorization: apiKey },
+    { route: 'q', message, language: 'english', flash: 0, numbers: tenDigit }
+  );
+  if (resp.statusCode < 200 || resp.statusCode >= 300) {
+    throw new Error(`Fast2SMS HTTP ${resp.statusCode}: ${resp.body.slice(0, 160)}`);
+  }
+  return 'fast2sms';
+}
+
+async function sendReminderWhatsApp(digits, message) {
+  if (!waState.available || waState.status !== 'ready' || !waClient) {
+    throw new Error('WhatsApp bridge not connected (scan QR first).');
+  }
+  const numObj = await waClient.getNumberId(digits).catch(() => null);
+  const chatId = numObj && numObj._serialized ? numObj._serialized : `${digits}@c.us`;
+  await waClient.sendMessage(chatId, message);
+  return 'whatsapp';
+}
+
+let reminderRunInProgress = false;
+
+async function runStudentReminders(options = {}) {
+  if (reminderRunInProgress) {
+    return { status: 'busy', message: 'Reminder job already running.' };
+  }
+  reminderRunInProgress = true;
+  try {
+    const cfg = loadReminderConfig();
+    const logData = loadReminderLog();
+    const intervalMs = cfg.frequency === 'daily' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const portalUrl = `http://${getLocalIP()}:${PORT}`;
+
+    const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
+    let targets = [];
+    if (testPhoneDigits) {
+      const matched = getUniqueStudentsForReminders().find(s => s.phoneDigits === testPhoneDigits);
+      targets = [matched || {
+        name: 'Test Student',
+        quid: 'TEST-01',
+        subject: 'Practice Quiz',
+        score: 42,
+        total: 50,
+        percent: 84,
+        phoneDigits: testPhoneDigits
+      }];
+    } else {
+      targets = getUniqueStudentsForReminders().filter(s => {
+        if (options.force) return true;
+        const prev = logData.byPhone[s.phoneDigits];
+        if (!prev || !prev.lastSentAt) return true;
+        return (now - Number(prev.lastSentAt)) >= intervalMs;
+      });
+    }
+
+    let sent = 0;
+    let failed = 0;
+    const details = [];
+
+    for (const student of targets) {
+      const msg = formatReminderMessage(cfg.messageTemplate, student, portalUrl);
+      const sentVia = [];
+      const errors = [];
+
+      if (cfg.channel === 'whatsapp' || cfg.channel === 'both') {
+        try {
+          await sendReminderWhatsApp(student.phoneDigits, msg);
+          sentVia.push('whatsapp');
+        } catch (e) {
+          errors.push('WA: ' + e.message);
+        }
+      }
+      if (cfg.channel === 'sms' || cfg.channel === 'both') {
+        try {
+          const prov = await sendReminderSms(student.phoneDigits, msg, cfg);
+          sentVia.push(prov);
+        } catch (e) {
+          errors.push('SMS: ' + e.message);
+        }
+      }
+
+      if (sentVia.length > 0) {
+        sent++;
+        if (!testPhoneDigits) {
+          logData.byPhone[student.phoneDigits] = {
+            lastSentAt: Date.now(),
+            lastChannel: sentVia.join('+'),
+            name: student.name,
+            quid: student.quid
+          };
+        }
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: student.name,
+          phone: student.phoneDigits,
+          via: sentVia.join('+'),
+          status: 'sent'
+        });
+        details.push({ phone: student.phoneDigits, name: student.name, status: 'sent', via: sentVia });
+      } else {
+        failed++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: student.name,
+          phone: student.phoneDigits,
+          via: cfg.channel,
+          status: 'failed',
+          error: errors.join(' | ')
+        });
+        details.push({ phone: student.phoneDigits, name: student.name, status: 'failed', error: errors.join(' | ') });
+      }
+
+      if (targets.length > 1) {
+        await new Promise(r => setTimeout(r, 1200));
+      }
+    }
+
+    if (!testPhoneDigits && (sent > 0 || targets.length > 0)) {
+      cfg.lastRunAt = new Date().toLocaleString('en-IN');
+      saveReminderConfig(cfg);
+    }
+    saveReminderLog(logData);
+
+    return {
+      status: 'ok',
+      targeted: targets.length,
+      sent,
+      failed,
+      details: details.slice(0, 20)
+    };
+  } finally {
+    reminderRunInProgress = false;
+  }
+}
+
+function getReminderStatusSnapshot() {
+  const cfg = loadReminderConfig();
+  const logData = loadReminderLog();
+  const students = getUniqueStudentsForReminders();
+  const intervalMs = cfg.frequency === 'daily' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const dueCount = students.filter(s => {
+    const prev = logData.byPhone[s.phoneDigits];
+    return !prev || !prev.lastSentAt || (now - Number(prev.lastSentAt)) >= intervalMs;
+  }).length;
+
+  return {
+    config: {
+      enabled: !!cfg.enabled,
+      frequency: cfg.frequency,
+      channel: cfg.channel,
+      smsProvider: cfg.smsProvider,
+      messageTemplate: cfg.messageTemplate,
+      lastRunAt: cfg.lastRunAt,
+      hasFast2smsKey: Boolean(cfg.fast2smsApiKey || process.env.FAST2SMS_API_KEY),
+      hasTwilioCreds: Boolean((cfg.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID) && (cfg.twilioAuthToken || process.env.TWILIO_AUTH_TOKEN) && (cfg.twilioFrom || process.env.TWILIO_FROM)),
+      twilioFrom: cfg.twilioFrom || ''
+    },
+    totalUniqueStudents: students.length,
+    dueCount,
+    waReady: waState.status === 'ready',
+    recentHistory: (logData.history || []).slice(0, 15)
+  };
+}
+
+// Background scheduler: checks every 15 minutes if enabled
+setInterval(() => {
+  try {
+    const cfg = loadReminderConfig();
+    if (!cfg.enabled) return;
+    if (cfg.channel === 'whatsapp' && waState.status !== 'ready') return;
+    runStudentReminders({}).catch(err => console.warn('[REMINDER SCHEDULER]', err.message));
+  } catch (e) {}
+}, 15 * 60 * 1000);
+
 // Function to automatically commit and push updated JSON database to GitHub
 function gitAutoPush(studentName) {
   const safeName = (studentName || 'Student').replace(/["`$]/g, '');
@@ -723,6 +1077,65 @@ const server = http.createServer((req, res) => {
         console.error('[WA SEND ERROR]', err);
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ status: 'error', message: err.message || 'WhatsApp PDF send failed' }));
+      }
+    });
+    return;
+  }
+
+  // API 10: GET /api/reminders/status
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/reminders/status') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(getReminderStatusSnapshot()));
+    return;
+  }
+
+  // API 11: POST /api/reminders/config
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/reminders/config') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const incoming = JSON.parse(body || '{}');
+        const current = loadReminderConfig();
+        const updated = {
+          enabled: typeof incoming.enabled === 'boolean' ? incoming.enabled : current.enabled,
+          frequency: (incoming.frequency === 'daily' || incoming.frequency === 'weekly') ? incoming.frequency : current.frequency,
+          channel: (incoming.channel === 'whatsapp' || incoming.channel === 'sms' || incoming.channel === 'both') ? incoming.channel : current.channel,
+          smsProvider: (incoming.smsProvider === 'fast2sms' || incoming.smsProvider === 'twilio') ? incoming.smsProvider : current.smsProvider,
+          fast2smsApiKey: (typeof incoming.fast2smsApiKey === 'string' && incoming.fast2smsApiKey.trim()) ? incoming.fast2smsApiKey.trim() : current.fast2smsApiKey,
+          twilioAccountSid: (typeof incoming.twilioAccountSid === 'string' && incoming.twilioAccountSid.trim()) ? incoming.twilioAccountSid.trim() : current.twilioAccountSid,
+          twilioAuthToken: (typeof incoming.twilioAuthToken === 'string' && incoming.twilioAuthToken.trim()) ? incoming.twilioAuthToken.trim() : current.twilioAuthToken,
+          twilioFrom: (typeof incoming.twilioFrom === 'string' && incoming.twilioFrom.trim()) ? incoming.twilioFrom.trim() : current.twilioFrom,
+          messageTemplate: (typeof incoming.messageTemplate === 'string' && incoming.messageTemplate.trim()) ? incoming.messageTemplate.trim() : current.messageTemplate,
+          lastRunAt: current.lastRunAt
+        };
+        saveReminderConfig(updated);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'saved', snapshot: getReminderStatusSnapshot() }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API 12: POST /api/reminders/run-now
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/reminders/run-now') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const result = await runStudentReminders({
+          testPhone: payload.testPhone || '',
+          force: !!payload.force
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot() })));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
       }
     });
     return;

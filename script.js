@@ -357,6 +357,7 @@ function cacheDom() {
 
     adminSearchInput:  document.getElementById('adminSearchInput'),
     adminSectionFilter:document.getElementById('adminSectionFilter'),
+    adminClassBoardFilter: document.getElementById('adminClassBoardFilter'),
     adminStatusFilter: document.getElementById('adminStatusFilter'),
     adminSortBy:       document.getElementById('adminSortBy'),
     adminRecordCountNotice: document.getElementById('adminRecordCountNotice'),
@@ -637,8 +638,29 @@ function getSubjectTotalQuestions(code) {
   return getPoolCountForSelection(code, ALL_UNIT_KEYS);
 }
 
+function syncTrackOptionsForSemester() {
+  if (!dom.studentTrack || !dom.studentSemester) return;
+  const sv = dom.studentSemester.value;
+  const isBoard = sv === '10' || sv === '12';
+  const isBtech = sv !== 'ALL' && !isBoard;
+  const boardTracks = new Set(['CBSE', 'UP']);
+  Array.from(dom.studentTrack.options).forEach(opt => {
+    if (opt.value === 'ALL') {
+      opt.hidden = false;
+      opt.disabled = false;
+      opt.textContent = isBoard ? 'All Boards (CBSE + UP)' : (isBtech ? 'All Tracks (Core + All)' : 'All Tracks & Boards');
+      return;
+    }
+    const isBoardOpt = boardTracks.has(opt.value);
+    const hide = (isBoard && !isBoardOpt) || (isBtech && isBoardOpt);
+    opt.hidden = hide;
+    opt.disabled = hide;
+  });
+}
+
 function populateSubjectDropdown() {
   if (!dom.studentSubject) return;
+  syncTrackOptionsForSemester();
   const semVal = dom.studentSemester ? dom.studentSemester.value : 'ALL';
   const trackVal = dom.studentTrack ? dom.studentTrack.value : 'ALL';
   const prevSelected = dom.studentSubject.value || state.selectedSubjectCode || '';
@@ -855,19 +877,24 @@ function buildPool() {
     : getSelectedUnits();
   const unitKeys = selected.length ? selected : [...ALL_UNIT_KEYS];
 
-  const seen = new Set();
+  const seen = new Map();
   const all = [];
   unitKeys.forEach(unitKey => {
     _ccqSecure.drawUnit(code, unitKey).forEach(item => {
       const key = (item.q || '').trim().toLowerCase();
-      if (key && !seen.has(key)) {
-        seen.add(key);
+      if (!key) return;
+      if (!seen.has(key)) {
+        seen.set(key, all.length);
         all.push(item);
+      } else if (item.priority && !all[seen.get(key)].priority) {
+        all[seen.get(key)] = item;
       }
     });
   });
-  const shuffled = shuffle(all);
-  return shuffled.slice(0, Math.min(QUIZ_QUESTION_LIMIT, shuffled.length));
+  const priorityPool = shuffle(all.filter(item => item.priority));
+  const regularPool = shuffle(all.filter(item => !item.priority));
+  const combined = priorityPool.concat(regularPool);
+  return combined.slice(0, Math.min(QUIZ_QUESTION_LIMIT, combined.length));
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -2660,6 +2687,22 @@ function wireEvents() {
   if (dom.btnAdminGoStudent) dom.btnAdminGoStudent.addEventListener('click', () => showScreen('details'));
   if (dom.btnAdminRefreshServer) dom.btnAdminRefreshServer.addEventListener('click', () => syncSubmissionsFromServer(true));
   if (dom.btnAdminWaConnect) dom.btnAdminWaConnect.addEventListener('click', openAdminWaQrModal);
+  const btnOpenReminders = document.getElementById('btnAdminOpenReminders');
+  if (btnOpenReminders) btnOpenReminders.addEventListener('click', openAdminReminderModal);
+  const btnCloseRemTop = document.getElementById('btnCloseAdminReminderModal');
+  const btnCloseRemBot = document.getElementById('btnCloseAdminReminderBottom');
+  const remModalEl = document.getElementById('adminReminderModal');
+  if (btnCloseRemTop) btnCloseRemTop.addEventListener('click', closeAdminReminderModal);
+  if (btnCloseRemBot) btnCloseRemBot.addEventListener('click', closeAdminReminderModal);
+  if (remModalEl) remModalEl.addEventListener('click', e => { if (e.target === remModalEl) closeAdminReminderModal(); });
+  const remProvSel = document.getElementById('remSmsProvider');
+  if (remProvSel) remProvSel.addEventListener('change', syncReminderProviderFields);
+  const btnRemSave = document.getElementById('btnRemSaveConfig');
+  if (btnRemSave) btnRemSave.addEventListener('click', saveAdminReminderConfig);
+  const btnRemTest = document.getElementById('btnRemSendTest');
+  if (btnRemTest) btnRemTest.addEventListener('click', () => triggerAdminReminderRun(true));
+  const btnRemRun = document.getElementById('btnRemRunNow');
+  if (btnRemRun) btnRemRun.addEventListener('click', () => triggerAdminReminderRun(false));
   if (dom.btnCloseAdminWaQrModal) dom.btnCloseAdminWaQrModal.addEventListener('click', closeAdminWaQrModal);
   if (dom.btnCloseAdminWaQrBottom) dom.btnCloseAdminWaQrBottom.addEventListener('click', closeAdminWaQrModal);
   if (dom.adminWaQrModal) {
@@ -2750,6 +2793,7 @@ function wireEvents() {
 
   if (dom.adminSearchInput) dom.adminSearchInput.addEventListener('input', renderAdminDashboard);
   if (dom.adminSectionFilter) dom.adminSectionFilter.addEventListener('change', renderAdminDashboard);
+  if (dom.adminClassBoardFilter) dom.adminClassBoardFilter.addEventListener('change', renderAdminDashboard);
   if (dom.adminStatusFilter) dom.adminStatusFilter.addEventListener('change', renderAdminDashboard);
   if (dom.adminSortBy) dom.adminSortBy.addEventListener('change', renderAdminDashboard);
   if (dom.btnAdminOpenSectionSender) {
@@ -3995,6 +4039,36 @@ function renderAdminDashboard() {
     );
   }
 
+function matchesAdminClassBoardFilter(item, filterVal) {
+  if (!filterVal || filterVal === 'ALL') return true;
+  const sem = String(item.semester || '').trim();
+  const code = String(item.subjectCode || '').toUpperCase();
+  const subj = String(item.subject || item.subjectFull || '').toUpperCase();
+  const combined = `${code} ${subj}`;
+  const isCbse10 = code.startsWith('CBSE10_') || combined.includes('CBSE10_') || (sem === '10' && combined.includes('CBSE'));
+  const isUp10 = code.startsWith('UP10_') || combined.includes('UP10_') || (sem === '10' && combined.includes('UP BOARD'));
+  const isCbse12 = code.startsWith('CBSE12_') || combined.includes('CBSE12_') || (sem === '12' && combined.includes('CBSE'));
+  const isUp12 = code.startsWith('UP12_') || combined.includes('UP12_') || (sem === '12' && combined.includes('UP BOARD'));
+  const is10 = sem === '10' || isCbse10 || isUp10 || combined.includes('CLASS 10');
+  const is12 = sem === '12' || isCbse12 || isUp12 || combined.includes('CLASS 12');
+  if (filterVal === '10') return is10;
+  if (filterVal === '12') return is12;
+  if (filterVal === 'CBSE') return isCbse10 || isCbse12;
+  if (filterVal === 'UP') return isUp10 || isUp12;
+  if (filterVal === 'CBSE10') return isCbse10;
+  if (filterVal === 'UP10') return isUp10;
+  if (filterVal === 'CBSE12') return isCbse12;
+  if (filterVal === 'UP12') return isUp12;
+  if (filterVal === 'BTECH') return !is10 && !is12;
+  return true;
+}
+
+  // Class / Board filter
+  const classBoardVal = dom.adminClassBoardFilter ? dom.adminClassBoardFilter.value : 'ALL';
+  if (classBoardVal !== 'ALL') {
+    filtered = filtered.filter(item => matchesAdminClassBoardFilter(item, classBoardVal));
+  }
+
   // Section filter (Locked to CR's assigned section in CR mode)
   const sec = isCrMode
     ? allowedSection
@@ -4982,6 +5056,146 @@ function updateAdminWaButtonUi(waData) {
   } else {
     dom.btnAdminWaConnect.textContent = '\u{1f4f1} Connect WhatsApp';
     dom.btnAdminWaConnect.classList.remove('wa-ready');
+  }
+}
+
+function syncReminderProviderFields() {
+  const prov = document.getElementById('remSmsProvider');
+  const f2s = document.getElementById('remFast2SmsFields');
+  const twi = document.getElementById('remTwilioFields');
+  if (!prov || !f2s || !twi) return;
+  const isTwilio = prov.value === 'twilio';
+  f2s.style.display = isTwilio ? 'none' : 'block';
+  twi.style.display = isTwilio ? 'flex' : 'none';
+}
+
+function setReminderActionStatus(msg, isError) {
+  const el = document.getElementById('remActionStatus');
+  if (!el) return;
+  el.style.display = 'block';
+  el.style.background = isError ? '#fee2e2' : '#dcfce7';
+  el.style.color = isError ? '#991b1b' : '#166534';
+  el.textContent = msg;
+}
+
+function renderReminderSnapshot(snap) {
+  if (!snap || !snap.config) return;
+  const cfg = snap.config;
+  const statsBar = document.getElementById('reminderStatsBar');
+  if (statsBar) {
+    statsBar.innerHTML =
+      `<span>👥 Unique Students: <strong>${snap.totalUniqueStudents || 0}</strong></span>` +
+      `<span>⏳ Due Now: <strong>${snap.dueCount || 0}</strong></span>` +
+      `<span>${snap.waReady ? '🟢 WA Ready' : '⚪ WA Not Connected'}</span>` +
+      `<span>🕒 Last Run: <strong>${escapeHtml(cfg.lastRunAt || 'Never')}</strong></span>`;
+  }
+  const elEnabled = document.getElementById('remEnabled');
+  const elFreq = document.getElementById('remFrequency');
+  const elChan = document.getElementById('remChannel');
+  const elProv = document.getElementById('remSmsProvider');
+  const elTpl = document.getElementById('remMessageTemplate');
+  const elTwFrom = document.getElementById('remTwilioFrom');
+  const elHint = document.getElementById('remCredStatusHint');
+  if (elEnabled) elEnabled.value = cfg.enabled ? 'true' : 'false';
+  if (elFreq) elFreq.value = cfg.frequency || 'weekly';
+  if (elChan) elChan.value = cfg.channel || 'whatsapp';
+  if (elProv) elProv.value = cfg.smsProvider || 'fast2sms';
+  if (elTpl && !elTpl.dataset.dirty) elTpl.value = cfg.messageTemplate || '';
+  if (elTwFrom && cfg.twilioFrom) elTwFrom.value = cfg.twilioFrom;
+  if (elHint) {
+    const parts = [];
+    if (cfg.hasFast2smsKey) parts.push('Fast2SMS Key Saved ✓');
+    if (cfg.hasTwilioCreds) parts.push('Twilio Creds Saved ✓');
+    elHint.textContent = parts.length ? `(${parts.join(' • ')})` : '(Not configured yet)';
+  }
+  syncReminderProviderFields();
+
+  const logsEl = document.getElementById('remLogsList');
+  if (logsEl) {
+    const hist = Array.isArray(snap.recentHistory) ? snap.recentHistory : [];
+    if (hist.length === 0) {
+      logsEl.innerHTML = '<em>No reminders sent yet.</em>';
+    } else {
+      logsEl.innerHTML = hist.map(h =>
+        `<div style="padding:3px 0; border-bottom:1px dashed var(--clr-border);">` +
+        `<strong>${h.status === 'sent' ? '✅' : '❌'} ${escapeHtml(h.name || 'Student')}</strong> (+${escapeHtml(h.phone)}) via <code>${escapeHtml(h.via)}</code> — ${escapeHtml(h.at)}` +
+        (h.error ? `<div style="color:#b91c1c;">${escapeHtml(h.error)}</div>` : '') +
+        `</div>`
+      ).join('');
+    }
+  }
+}
+
+async function openAdminReminderModal() {
+  const modal = document.getElementById('adminReminderModal');
+  if (!modal) return;
+  modal.classList.add('open');
+  const elTpl = document.getElementById('remMessageTemplate');
+  if (elTpl) delete elTpl.dataset.dirty;
+  try {
+    const res = await fetchWaBridge('/api/reminders/status');
+    if (res && res.ok) {
+      renderReminderSnapshot(await res.json());
+    }
+  } catch (e) {
+    setReminderActionStatus('Server unreachable: Start node server.js (start_server.bat) to manage reminders.', true);
+  }
+}
+
+function closeAdminReminderModal() {
+  const modal = document.getElementById('adminReminderModal');
+  if (modal) modal.classList.remove('open');
+}
+
+async function saveAdminReminderConfig() {
+  try {
+    const payload = {
+      enabled: document.getElementById('remEnabled')?.value === 'true',
+      frequency: document.getElementById('remFrequency')?.value || 'weekly',
+      channel: document.getElementById('remChannel')?.value || 'whatsapp',
+      smsProvider: document.getElementById('remSmsProvider')?.value || 'fast2sms',
+      fast2smsApiKey: document.getElementById('remFast2SmsKey')?.value.trim() || '',
+      twilioAccountSid: document.getElementById('remTwilioSid')?.value.trim() || '',
+      twilioAuthToken: document.getElementById('remTwilioToken')?.value.trim() || '',
+      twilioFrom: document.getElementById('remTwilioFrom')?.value.trim() || '',
+      messageTemplate: document.getElementById('remMessageTemplate')?.value.trim() || ''
+    };
+    const res = await fetchWaBridge('/api/reminders/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
+    setReminderActionStatus('✅ Reminder settings saved! Background scheduler ' + (payload.enabled ? 'ENABLED.' : 'paused.'), false);
+  } catch (e) {
+    setReminderActionStatus('Failed to save settings: ' + e.message, true);
+  }
+}
+
+async function triggerAdminReminderRun(isTest) {
+  try {
+    const testPhone = isTest ? (document.getElementById('remTestPhone')?.value.trim() || '') : '';
+    if (isTest && testPhone.replace(/\D/g, '').length < 10) {
+      setReminderActionStatus('Please enter a valid 10-digit mobile number for test.', true);
+      return;
+    }
+    setReminderActionStatus(isTest ? '⏳ Sending test reminder...' : '⏳ Sending reminders to due students...', false);
+    const res = await fetchWaBridge('/api/reminders/run-now', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testPhone })
+    });
+    const data = await res.json();
+    if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
+    if (data && data.status === 'ok') {
+      const errDetail = (data.details && data.details[0] && data.details[0].error) ? ` (${data.details[0].error})` : '';
+      setReminderActionStatus(`Done! Sent: ${data.sent}, Failed: ${data.failed} (Targeted: ${data.targeted})${data.failed ? errDetail : ''}`, data.sent === 0 && data.failed > 0);
+    } else {
+      setReminderActionStatus(data?.message || 'Reminder run finished.', data?.status === 'error');
+    }
+  } catch (e) {
+    setReminderActionStatus('Reminder run failed: ' + e.message, true);
   }
 }
 

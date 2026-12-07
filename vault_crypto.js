@@ -152,7 +152,8 @@
             q: item.q,
             options: item.options.slice(),
             correct: item.correct,
-            explanation: item.explanation
+            explanation: item.explanation,
+            priority: !!item.priority
           });
         }
       }
