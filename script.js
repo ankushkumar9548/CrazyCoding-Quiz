@@ -546,7 +546,7 @@ function validateDetails() {
     if (dom.unitError) dom.unitError.textContent = '⚠️ Please select a Unit from the dropdown.';
     if (!firstInvalid && dom.studentUnit) firstInvalid = dom.studentUnit;
     valid = false;
-  } else if (selectedCode && getPoolCountForSelection(selectedCode, selectedUnit === 'all' ? ALL_UNIT_KEYS : [selectedUnit]) === 0) {
+  } else if (selectedCode && getPoolCountForSelection(selectedCode, (selectedUnit === 'all' || selectedUnit === 'cbt100') ? ALL_UNIT_KEYS : [selectedUnit]) === 0) {
     if (dom.unitError) dom.unitError.textContent = '⚠️ Questions for this selection are coming soon. Please pick a live subject.';
     if (!firstInvalid && dom.studentUnit) firstInvalid = dom.studentUnit;
     valid = false;
@@ -754,7 +754,14 @@ function populateUnitDropdown() {
   if (totalQ === 0) allOpt.disabled = true;
   dom.studentUnit.appendChild(allOpt);
 
-  if (prevUnit && (prevUnit === 'all' || ALL_UNIT_KEYS.includes(prevUnit))) {
+  if (code === 'CS31105' && totalQ >= 100) {
+    const cbtOpt = document.createElement('option');
+    cbtOpt.value = 'cbt100';
+    cbtOpt.textContent = '🔥 All Units Combined — 100 CBT MCQs (Special 100-Q Practice Set)';
+    dom.studentUnit.appendChild(cbtOpt);
+  }
+
+  if (prevUnit && (prevUnit === 'all' || prevUnit === 'cbt100' || ALL_UNIT_KEYS.includes(prevUnit))) {
     const matchOpt = Array.from(dom.studentUnit.options).find(o => o.value === prevUnit && !o.disabled);
     dom.studentUnit.value = matchOpt ? prevUnit : '';
   } else {
@@ -778,9 +785,11 @@ function updateUnitPreview() {
     return;
   }
 
-  const unitKeys = uVal === 'all' ? [...ALL_UNIT_KEYS] : [uVal];
+  const isAllUnits = uVal === 'all' || uVal === 'cbt100';
+  const unitKeys = isAllUnits ? [...ALL_UNIT_KEYS] : [uVal];
   const poolCount = getPoolCountForSelection(code, unitKeys);
-  const quizCount = Math.min(QUIZ_QUESTION_LIMIT, poolCount);
+  const targetLimit = uVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT;
+  const quizCount = Math.min(targetLimit, poolCount);
 
   if (dom.quizInfoNotice) {
     dom.quizInfoNotice.innerHTML = `📋 <strong>Quiz Format:</strong> <strong>${quizCount}</strong> random MCQ(s) from selected pool (${poolCount} total available). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40%</strong>.`;
@@ -788,7 +797,7 @@ function updateUnitPreview() {
 
   if (!dom.unitSyllabusPreview) return;
 
-  if (uVal === 'all') {
+  if (isAllUnits) {
     const unitLines = ALL_UNIT_KEYS.map(k => {
       const m = (subj.units && subj.units[k]) || { title: UNIT_ROMAN[k] };
       return `${UNIT_ROMAN[k]}: ${m.title}`;
@@ -816,7 +825,7 @@ function updateUnitPreview() {
 function getSelectedUnits() {
   const val = dom.studentUnit ? dom.studentUnit.value.trim() : '';
   if (!val) return [];
-  if (val === 'all') return [...ALL_UNIT_KEYS];
+  if (val === 'all' || val === 'cbt100') return [...ALL_UNIT_KEYS];
   return ALL_UNIT_KEYS.includes(val) ? [val] : [];
 }
 
@@ -894,7 +903,9 @@ function buildPool() {
   const priorityPool = shuffle(all.filter(item => item.priority));
   const regularPool = shuffle(all.filter(item => !item.priority));
   const combined = priorityPool.concat(regularPool);
-  return combined.slice(0, Math.min(QUIZ_QUESTION_LIMIT, combined.length));
+  const unitVal = dom.studentUnit ? dom.studentUnit.value.trim() : '';
+  const limit = unitVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT;
+  return combined.slice(0, Math.min(limit, combined.length));
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -5642,10 +5653,12 @@ function updateLiveSessionTerminal() {
   const unitVal = dom.studentUnit ? dom.studentUnit.value : '';
   let poolStr = 'Pick Unit / All';
   if (subjCode && unitVal && typeof getPoolCountForSelection === 'function') {
-    const unitKeys = unitVal === 'all' ? ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'] : [unitVal];
+    const isAll = unitVal === 'all' || unitVal === 'cbt100';
+    const unitKeys = isAll ? ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'] : [unitVal];
     const cnt = getPoolCountForSelection(subjCode, unitKeys);
-    const draw = Math.min(typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50, cnt);
-    poolStr = `${unitVal === 'all' ? 'All 5 Units' : unitVal.toUpperCase()} (${draw} / ${cnt} MCQs)`;
+    const limit = unitVal === 'cbt100' ? 100 : (typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50);
+    const draw = Math.min(limit, cnt);
+    poolStr = `${unitVal === 'cbt100' ? 'All Units CBT' : (unitVal === 'all' ? 'All 5 Units' : unitVal.toUpperCase())} (${draw} / ${cnt} MCQs)`;
   }
   const statusStr = subjCode && unitVal ? 'READY_TO_COOK ⚡' : 'CONFIGURING_SESSION...';
 
