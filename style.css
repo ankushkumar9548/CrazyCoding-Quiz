@@ -5346,3 +5346,135 @@ body.admin-role-cr .admin-stat-card.cr-admin-only {
   background: #dbeafe;
   color: #1e40af;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   MOBILE-FIRST POLISH (320px – 768px Phones & Tablets)
+═══════════════════════════════════════════════════════════ */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.branding-hero-card,
+.genz-hero-card,
+.hero-ambient-orbs {
+  overflow: hidden;
+}
+.form-group select {
+  max-width: 100%;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 768px) {
+  .form-row-2 {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .sem-quick-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .sem-chip {
+    flex: 1 1 auto;
+    min-width: 42px;
+    min-height: 36px;
+    text-align: center;
+  }
+  .modal-card,
+  .student-results-modal-card,
+  .admin-detail-modal-card,
+  .certificate-modal-box {
+    width: calc(100vw - 1rem) !important;
+    max-width: 100% !important;
+    max-height: 92vh;
+    margin: 0.5rem auto;
+  }
+  .admin-table-wrap,
+  .transcript-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-filter-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .admin-filter-group > * {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .quiz-timer-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .quiz-timer-wrap .btn {
+    flex: 1 1 auto;
+    font-size: 0.74rem !important;
+    padding: 0.35rem 0.45rem !important;
+    min-height: 38px;
+  }
+  .progress-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+  }
+  .question-panel {
+    padding: 1rem 0.85rem;
+  }
+  .question-text {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .option-btn,
+  .option-item {
+    min-height: 46px;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.92rem;
+  }
+  .quiz-footer-actions,
+  .question-actions,
+  .result-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .quiz-footer-actions .btn,
+  .question-actions .btn,
+  .result-actions .btn {
+    flex: 1 1 calc(50% - 0.35rem);
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
+  .nav-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.35rem;
+  }
+  .genz-bento-stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+  }
+  .genz-social-dock {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+  .admin-sidebar-actions {
+    grid-template-columns: 1fr;
+  }
+  .admin-sidebar-actions .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+  .quid-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btn-fetch-results {
+    width: 100%;
+    min-height: 44px;
+  }
+}
