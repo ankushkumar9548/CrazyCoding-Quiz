@@ -5563,6 +5563,37 @@ html, body {
   font-size: 0.86rem;
   opacity: 0.92;
 }
+.instant-feedback-example {
+  margin-top: 0.55rem;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #0f172a;
+  color: #e2e8f0;
+}
+.instant-example-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.65rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: #93c5fd;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.instant-feedback-example pre {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  white-space: pre;
+}
+.instant-feedback-example code {
+  font-family: inherit;
+  color: inherit;
+}
 .nav-btn.practice-nav-correct {
   background: #10b981 !important;
   border-color: #059669 !important;
@@ -5614,5 +5645,9 @@ html, body {
   .instant-feedback-box {
     font-size: 0.86rem;
     padding: 0.75rem 0.85rem;
+  }
+  .instant-feedback-example pre {
+    font-size: 0.76rem;
+    padding: 0.45rem 0.6rem;
   }
 }

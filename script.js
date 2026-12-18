@@ -30,11 +30,11 @@ const _ccqSecure = (function () {
       const indices = shuffle([0, 1, 2, 3]);
       const newOptions = indices.map(i => q.options[i]);
       const newCorrect = indices.indexOf(q.correct);
-      if (!vault) return { q: q.q, options: newOptions, correct: newCorrect, explanation: q.explanation };
+      if (!vault) return { q: q.q, options: newOptions, correct: newCorrect, explanation: q.explanation, example: q.example || '' };
       return {
         q: q.q,
         options: newOptions,
-        _ak: vault.sealAnswer({ correct: newCorrect, explanation: q.explanation })
+        _ak: vault.sealAnswer({ correct: newCorrect, explanation: q.explanation, example: q.example || '' })
       };
     });
   }
@@ -79,7 +79,7 @@ const _ccqSecure = (function () {
   function peekAnswer(q) {
     if (!q || typeof isInstantFeedbackMode !== 'function' || !isInstantFeedbackMode()) return null;
     if (vault && q._ak) return vault.unsealAnswer(q._ak);
-    if (typeof q.correct === 'number') return { correct: q.correct, explanation: q.explanation || '' };
+    if (typeof q.correct === 'number') return { correct: q.correct, explanation: q.explanation || '', example: q.example || '' };
     return null;
   }
 
@@ -1517,11 +1517,14 @@ function renderInstantFeedback(idx) {
     const expHtml = ans.explanation
       ? `<div class="instant-feedback-exp">💡 ${escapeHtml(ans.explanation)}</div>`
       : '';
+    const exampleHtml = ans.example
+      ? `<div class="instant-feedback-example"><div class="instant-example-label">🧪 Example</div><pre><code>${escapeHtml(ans.example)}</code></pre></div>`
+      : '';
     box.classList.remove('hidden', 'is-correct', 'is-wrong');
     box.classList.add(isRight ? 'is-correct' : 'is-wrong');
     box.innerHTML = isRight
-      ? `<div class="instant-feedback-title">✅ Sahi Jawab! (Correct Answer)</div>${expHtml}`
-      : `<div class="instant-feedback-title">❌ Galat Jawab! Sahi jawab hai: <strong>${rightLabel}. ${rightText}</strong></div>${expHtml}`;
+      ? `<div class="instant-feedback-title">✅ Sahi Jawab! (Correct Answer)</div>${expHtml}${exampleHtml}`
+      : `<div class="instant-feedback-title">❌ Galat Jawab! Sahi jawab hai: <strong>${rightLabel}. ${rightText}</strong></div>${expHtml}${exampleHtml}`;
   }
 
   return { isRight, correct: ans.correct };

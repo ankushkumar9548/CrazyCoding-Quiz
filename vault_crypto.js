@@ -153,6 +153,7 @@
             options: item.options.slice(),
             correct: item.correct,
             explanation: item.explanation,
+            example: item.example || '',
             priority: !!item.priority
           });
         }
@@ -166,13 +167,14 @@
     const tok = 'ak_' + _tokenSeq + '_' + Math.random().toString(36).slice(2, 10);
     _answerMap.set(tok, {
       correct: payload.correct,
-      explanation: payload.explanation || ''
+      explanation: payload.explanation || '',
+      example: payload.example || ''
     });
     return tok;
   }
 
   function unsealAnswer(tok) {
-    if (!tok || !_answerMap.has(tok)) return { correct: 0, explanation: '' };
+    if (!tok || !_answerMap.has(tok)) return { correct: 0, explanation: '', example: '' };
     return _answerMap.get(tok);
   }
 
@@ -194,11 +196,11 @@
   }
 
   function restoreQuestionFromStorage(item) {
-    let ans = { correct: 0, explanation: '' };
+    let ans = { correct: 0, explanation: '', example: '' };
     if (item && typeof item._sa === 'string') {
       try { ans = JSON.parse(decryptText(item._sa)); } catch (e) {}
     } else if (item && typeof item.correct === 'number') {
-      ans = { correct: item.correct, explanation: item.explanation || '' };
+      ans = { correct: item.correct, explanation: item.explanation || '', example: item.example || '' };
     }
     return {
       q: item.q,
