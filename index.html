@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-vibe="pastel">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fdf4ff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>CrazyCoding Quiz Practice — B.Tech CSE Subject &amp; Unit Wise MCQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261228-mft2" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════
+       HEADER
+  ════════════════════════════════════════════════ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="profile.jpg" alt="Mr. Ankush" class="header-profile-avatar" />
+        <div class="brand-code-symbol">&lt;/&gt;</div>
+        <div class="brand-text">
+          <h1 class="brand-title"><span class="brand-crazy">Crazy</span><span class="brand-coding">Coding</span> <span class="portal-badge">Quiz Practice</span></h1>
+          <p class="brand-sub">
+            <span>B.Tech CSE Subject &amp; Unit-Wise MCQ — 50 Random Questions</span>
+            &nbsp;|&nbsp;
+            <span><strong>Mr. Ankush</strong> — Asst. Professor, CSE</span>
+          </p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button type="button" id="btnOpenStudentResults" class="header-contact-pill header-results-pill" title="View All Your Past Quiz Results &amp; Print">
+          📊 My Results
+        </button>
+        <button type="button" id="btnOpenAdminLogin" class="header-contact-pill header-admin-pill" title="Professor Admin Portal Login">
+          🔐 Admin Login
+        </button>
+        <a href="https://wa.me/919568326772" target="_blank" class="header-contact-pill" title="Contact Professor on WhatsApp">
+          📞 9568326772
+        </a>
+        <button id="themeToggle" class="btn-icon" title="Toggle dark/light mode" aria-label="Toggle theme">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════
+       MAIN CONTENT AREA
+  ════════════════════════════════════════════════ -->
+  <main class="main-content">
+
+    <!-- ──────────────────────────────────────
+         SCREEN 1 · STUDENT REGISTRATION
+    ─────────────────────────────────────── -->
+    <section id="screen-details" class="screen active">
+      <div class="registration-layout">
+
+        <!-- Left Branding Panel (Gen-Z Interactive Developer Hero) -->
+        <aside class="branding-hero-card genz-hero-card spotlight-card">
+          <div class="hero-ambient-orbs" aria-hidden="true">
+            <span class="orb orb-1"></span>
+            <span class="orb orb-2"></span>
+            <span class="hero-float-sym sym-1">&lt;/&gt;</span>
+            <span class="hero-float-sym sym-2">{ }</span>
+            <span class="hero-float-sym sym-3">⚡</span>
+          </div>
+
+          <div class="brand-hero-header genz-hero-top">
+            <div class="hero-status-row">
+              <span class="hero-live-chip">
+                <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                Sem 1–8 • 10th &amp; 12th
+              </span>
+              <div class="vibe-mode-strip" id="vibeModeStrip" role="group" aria-label="Theme vibe switcher">
+                <button type="button" class="vibe-chip active" data-vibe="pastel" title="Light Zillennial Pastel">🌸 Light</button>
+                <button type="button" class="vibe-chip" data-vibe="midnight" title="Midnight Cyber Dark">⚡ Dark</button>
+                <button type="button" class="vibe-chip" data-vibe="matrix" title="Hacker Matrix">🧪 Matrix</button>
+              </div>
+            </div>
+            <div class="brand-big-logo">
+              <span class="code-bracket">&lt;/&gt;</span>
+              <span class="hero-crazy">Crazy</span><span class="hero-coding">Coding</span>
+            </div>
+            <div class="hero-zillennial-hook">Lock In. Code. Flex Your Score.</div>
+            <div class="hero-ticker-pill">
+              <span class="ticker-prefix">&gt;_</span>
+              <span id="heroLiveTicker" class="ticker-text">C++ • Python • DSA • Web • AI/ML</span>
+            </div>
+          </div>
+
+          <!-- Compact Sleek Verified Mentor Card -->
+          <div class="genz-mentor-bar">
+            <div class="mentor-avatar-wrap">
+              <img src="profile.jpg" alt="Mr. Ankush — Assistant Professor, CSE" class="mentor-avatar-img" />
+              <span class="mentor-live-dot" title="Online"></span>
+            </div>
+            <div class="mentor-bar-info">
+              <div class="mentor-bar-name">Mr. Ankush <span class="verified-tick" title="Faculty Verified">✓</span></div>
+              <div class="mentor-bar-role">Asst. Professor • Dept. of CSE</div>
+              <div class="mentor-bar-sub">and Founder CrazyCoding</div>
+            </div>
+          </div>
+
+          <!-- Interactive Live Quiz Session Terminal (Updates live as you fill the form!) -->
+          <div class="hero-code-terminal">
+            <div class="terminal-topbar">
+              <div class="code-snippet-dots"><span></span><span></span><span></span></div>
+              <span class="terminal-filename">quiz.session.ts</span>
+              <span class="terminal-live-tag">● SYNC</span>
+            </div>
+            <pre class="terminal-body"><code id="liveSessionCode">const session = {
+  track:   "B.Tech CSE (All)",
+  subject: "Select a Subject...",
+  unit:    "Pick Unit / All",
+  status:  "WAITING_FOR_YOU ⚡"
+};</code></pre>
+          </div>
+
+          <!-- Gen-Z Bento Stats Strip -->
+          <div class="genz-bento-stats">
+            <div class="bento-stat-tile">
+              <span class="bento-stat-num">156</span>
+              <span class="bento-stat-lbl">Courses</span>
+            </div>
+            <div class="bento-stat-tile">
+              <span class="bento-stat-num">10.2K+</span>
+              <span class="bento-stat-lbl">MCQs</span>
+            </div>
+            <div class="bento-stat-tile">
+              <span class="bento-stat-num">50 Qs</span>
+              <span class="bento-stat-lbl">Per Drill</span>
+            </div>
+          </div>
+
+          <!-- Playful Gen-Z Sticker Chips -->
+          <div class="sticker-row" aria-hidden="true">
+            <span class="sticker-pill s-tilt-l">⚡ No Cap Drills</span>
+            <span class="sticker-pill s-tilt-r">💻 Output &amp; Bug Hunts</span>
+            <span class="sticker-pill s-tilt-l">🔥 Zero Fluff</span>
+          </div>
+
+          <!-- Compact Horizontal Social Dock -->
+          <div class="social-badges-list genz-social-dock">
+            <a href="https://instagram.com/Crazy_coding01" target="_blank" class="social-pill pill-instagram" title="Instagram: Crazy_coding01">
+              <span class="pill-icon">📸</span>
+              <div class="pill-info">
+                <span class="pill-title">Insta</span>
+                <span class="pill-handle">@Crazy_coding01</span>
+              </div>
+            </a>
+
+            <a href="https://youtube.com/@crazycoding1" target="_blank" class="social-pill pill-youtube" title="YouTube: crazycoding1">
+              <span class="pill-icon">▶️</span>
+              <div class="pill-info">
+                <span class="pill-title">YouTube</span>
+                <span class="pill-handle">crazycoding1</span>
+              </div>
+            </a>
+
+            <a href="https://wa.me/919568326772" target="_blank" class="social-pill pill-contact" title="WhatsApp: 9568326772">
+              <span class="pill-icon">💬</span>
+              <div class="pill-info">
+                <span class="pill-title">WhatsApp</span>
+                <span class="pill-handle">9568326772</span>
+              </div>
+            </a>
+          </div>
+        </aside>
+
+        <!-- Right Form Card -->
+        <div class="card form-card registration-form-card spotlight-card">
+          <div class="card-header compact-card-header">
+            <div class="form-header-badge">⚡ 50-MCQ Timed Run • Instant Breakdown</div>
+            <h2>✨ Drop Your Deets &amp; Lock In</h2>
+            <p>Pick your <strong>Semester, Subject &amp; Unit</strong> — we’ll serve 50 hand-crafted MCQs.</p>
+          </div>
+          <form id="detailsForm" novalidate>
+            <!-- Row 1: Full Name + WhatsApp -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="studentName">👤 Full Name <span class="required">*</span></label>
+                <input type="text" id="studentName" placeholder="Your full name" autocomplete="name" />
+                <span class="field-error" id="nameError"></span>
+              </div>
+              <div class="form-group">
+                <label for="studentPhone">📱 WhatsApp Number <span class="required">*</span></label>
+                <div class="india-phone-wrap">
+                  <span class="phone-prefix-badge">🇮🇳 +91</span>
+                  <input type="tel" id="studentPhone" placeholder="9876543210" maxlength="10" autocomplete="tel" />
+                </div>
+                <span class="field-error" id="phoneError"></span>
+              </div>
+            </div>
+
+            <!-- Row 2: Quiz ID + Section -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="studentQuid">🆔 Quiz ID (QUID) <span class="required">*</span></label>
+                <input type="text" id="studentQuid" placeholder="e.g. QUIZ-2026-01" />
+                <span class="field-error" id="quidError"></span>
+              </div>
+              <div class="form-group">
+                <label for="studentSection">🏷️ Section <span class="required">*</span></label>
+                <select id="studentSection">
+                  <option value="">— Select Section —</option>
+                  <option value="A">Section A</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                  <option value="D">Section D</option>
+                  <option value="E">Section E</option>
+                  <option value="F">Section F</option>
+                  <option value="G">Section G</option>
+                  <option value="H">Section H</option>
+                  <option value="I">Section I</option>
+                  <option value="J">Section J</option>
+                  <option value="K">Section K</option>
+                  <option value="L">Section L</option>
+                </select>
+                <span class="field-error" id="sectionError"></span>
+              </div>
+            </div>
+
+            <!-- Quick Semester Pill Strip (Synced with Semester Dropdown) -->
+            <div class="sem-quick-strip" id="semQuickStrip" role="group" aria-label="Quick Semester Filter">
+              <button type="button" class="sem-chip active" data-sem="ALL">All</button>
+              <button type="button" class="sem-chip" data-sem="1">S1</button>
+              <button type="button" class="sem-chip" data-sem="2">S2</button>
+              <button type="button" class="sem-chip" data-sem="3">S3</button>
+              <button type="button" class="sem-chip" data-sem="4">S4</button>
+              <button type="button" class="sem-chip" data-sem="5">S5</button>
+              <button type="button" class="sem-chip" data-sem="6">S6</button>
+              <button type="button" class="sem-chip" data-sem="7">S7</button>
+              <button type="button" class="sem-chip" data-sem="8">S8</button>
+              <button type="button" class="sem-chip" data-sem="10">10th</button>
+              <button type="button" class="sem-chip" data-sem="12">12th</button>
+            </div>
+
+            <!-- Resume Quiz Alert (shows only if incomplete quiz exists) -->
+            <div id="resumeQuizBanner" class="alert alert-info" style="display:none; margin-bottom:1.25rem; border-left:4px solid #10b981; background: #ecfdf5; color: #065f46;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <div>
+                  <strong>💾 Incomplete Quiz Found!</strong>
+                  <div style="font-size:0.85rem; margin-top:2px;" id="resumeQuizInfo">You have an ongoing quiz in progress. Would you like to resume?</div>
+                </div>
+                <div style="display:flex; gap:0.5rem;">
+                  <button type="button" id="btnResumeQuiz" class="btn btn-sm btn-success" style="padding:0.4rem 0.85rem; font-size:0.85rem; font-weight:700; background:#10b981; color:#fff; border:none; border-radius:6px; cursor:pointer;">▶️ Resume</button>
+                  <button type="button" id="btnDiscardQuiz" class="btn btn-sm btn-ghost" style="padding:0.4rem 0.85rem; font-size:0.85rem; border:1px solid #cbd5e1; border-radius:6px; background:#fff; cursor:pointer;">🗑️ Discard</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── SEMESTER & SPECIALIZATION TRACK ── -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="studentSemester">🎓 Semester / Class <span class="required">*</span></label>
+                <select id="studentSemester">
+                  <option value="ALL">All (B.Tech Sem 1–8 &amp; Class 10/12)</option>
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                  <option value="3">Semester 3</option>
+                  <option value="4">Semester 4</option>
+                  <option value="5">Semester 5</option>
+                  <option value="6">Semester 6</option>
+                  <option value="7">Semester 7</option>
+                  <option value="8">Semester 8</option>
+                  <option value="10">Class 10 (CBSE / UP Board)</option>
+                  <option value="12">Class 12 (CBSE / UP Board)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="studentTrack">🧭 Program / Board</label>
+                <select id="studentTrack">
+                  <option value="ALL">All Tracks &amp; Boards</option>
+                  <option value="CBSE">CBSE Board (Class 10 &amp; 12)</option>
+                  <option value="UP">UP Board (Class 10 &amp; 12)</option>
+                  <option value="CSE">CSE Core / General</option>
+                  <option value="AIML">AI &amp; Machine Learning</option>
+                  <option value="CSDF">Cyber Security &amp; DF</option>
+                  <option value="DS">Data Science</option>
+                  <option value="FSD">Full Stack Development</option>
+                  <option value="CTIS">Cloud Tech &amp; Info Sec</option>
+                  <option value="AIR">AI &amp; Robotics</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ── SUBJECT SELECTION (DROPDOWN) ── -->
+            <div class="form-group">
+              <label for="studentSubject">📘 Select Subject <span class="required">*</span></label>
+              <select id="studentSubject">
+                <option value="">— Select Subject —</option>
+              </select>
+              <span class="field-hint" id="subjectHint">Choose Semester / Track above to filter B.Tech CSE subjects</span>
+              <span class="field-error" id="subjectError"></span>
+            </div>
+
+            <!-- ── UNIT SELECTION (DROPDOWN) ── -->
+            <div class="form-group">
+              <label for="studentUnit">📚 Select Unit <span class="required">*</span></label>
+              <select id="studentUnit">
+                <option value="">— Select Subject First —</option>
+              </select>
+              <span class="field-hint">Up to 50 random MCQs will be picked from your selected unit/subject</span>
+              <span class="field-error" id="unitError"></span>
+              <div id="unitSyllabusPreview" class="unit-syllabus-preview" style="display:none;"></div>
+            </div>
+
+            <!-- Auto Next MCQ Option Bar -->
+            <div class="auto-next-setup-card" id="setupAutoNextCard">
+              <div class="auto-next-setup-info">
+                <strong>⚡ Auto Next MCQ Mode</strong>
+                <span>Option click karte hi automatically next question par jump karein</span>
+              </div>
+              <button type="button" id="btnSetupAutoNext" class="auto-next-pill-btn auto-on" aria-pressed="true">⚡ Auto Next: ON</button>
+            </div>
+
+            <!-- Quiz Info Notice -->
+            <div class="alert alert-info" style="margin-bottom:1rem;" id="quizInfoNotice">
+              📋 <strong>Quiz Format:</strong> Up to 50 random questions per attempt (1 min/question). Passing marks: <strong>40%</strong>.
+            </div>
+
+            <button type="button" id="btnStartQuizDirect" class="btn btn-primary btn-full register-btn">⚡ Let’s Cook — Start Quiz →</button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────
+         SCREEN 2 · QUIZ
+    ─────────────────────────────────────── -->
+    <section id="screen-quiz" class="screen">
+      <!-- Strict Exam Lockdown Overlay (Covers Quiz on App Switch / Exit Fullscreen) -->
+      <div id="examLockOverlay" class="exam-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="examLockTitle">
+        <div class="exam-lock-card">
+          <div class="exam-lock-icon">🔒</div>
+          <h2 id="examLockTitle">Exam Lockdown Triggered!</h2>
+          <p id="examLockMessage">Fullscreen exit or app/tab switch detected. Warning 1 of 3 logged for Prof. Ankush.</p>
+          <div class="exam-lock-rule">Do NOT switch apps, open split-screen, or exit fullscreen until you submit the quiz (3 warnings = Auto-Submit).</div>
+          <button type="button" id="btnReenterFullscreen" class="btn btn-primary btn-full register-btn">⛶ Re-Enter Fullscreen &amp; Continue</button>
+        </div>
+      </div>
+
+      <!-- Non-blocking Arcade Round-Start Banner -->
+      <div id="gameRoundBanner" class="game-round-banner hidden" aria-hidden="true">
+        <div class="round-banner-core">⚔️ ARENA UNLOCKED • 50 MCQs • GOOD LUCK!</div>
+      </div>
+
+      <!-- Anti-Cheating Toast Warning -->
+      <div id="cheatingWarningToast" class="cheating-toast" style="display:none;" role="alert">
+        <span>⚠️</span>
+        <span id="cheatingToastText">Warning: Tab switch detected! Your activity is logged.</span>
+      </div>
+
+      <!-- Quiz top bar -->
+      <div class="quiz-topbar">
+        <div class="quiz-meta">
+          <span class="meta-chip instructor-quiz-chip">
+            <img src="profile.png" alt="Mr. Ankush" class="quiz-instructor-thumb" />
+            <span>Prof. Ankush (CSE)</span>
+          </span>
+          <span id="quizMetaName" class="meta-chip">👤</span>
+          <span id="quizMetaTopic" class="meta-chip">📖 Front-End Web Dev — 50 Questions</span>
+        </div>
+        <div class="quiz-timer-wrap" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <button id="btnToggleAutoNext" class="btn btn-sm btn-secondary auto-next-btn" style="padding:0.35rem 0.65rem; font-size:0.78rem;" title="Auto-advance to next question after picking an option">⚡ Auto Next: ON</button>
+          <button id="btnToggleSound" class="btn btn-sm btn-secondary sound-toggle-btn" style="padding:0.35rem 0.65rem; font-size:0.8rem;" title="Toggle Interactive Sound Effects">🔊 SFX</button>
+          <button id="btnToggleFullscreen" class="btn btn-sm btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.8rem;" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
+          <div id="timerDisplay" class="timer">⏱ 00:00</div>
+        </div>
+      </div>
+
+      <!-- Progress bar with Stage Nodes -->
+      <div class="progress-stage-shell">
+        <div class="progress-wrap" aria-label="Quiz progress">
+          <div id="progressBar" class="progress-bar" role="progressbar" style="width:0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="progress-nodes" id="progressNodes" aria-hidden="true">
+          <span class="progress-node" data-pct="20" style="left:20%;">10</span>
+          <span class="progress-node" data-pct="40" style="left:40%;">20</span>
+          <span class="progress-node" data-pct="60" style="left:60%;">30</span>
+          <span class="progress-node" data-pct="80" style="left:80%;">40</span>
+          <span class="progress-node" data-pct="100" style="left:100%;">👑</span>
+        </div>
+      </div>
+      <div class="progress-stats">
+        <span id="statAnswered">Answered: 0</span>
+        <span id="statUnanswered">Unanswered: 0</span>
+        <span id="statMarked">Marked: 0</span>
+        <span id="gameXpCounter" class="game-hud-pill xp-pill">⚡ 0 XP</span>
+        <span id="gameComboMeter" class="game-hud-pill combo-pill">🔥 x0 COMBO</span>
+      </div>
+
+      <div class="quiz-body">
+        <!-- Question panel -->
+        <div class="question-panel">
+          <div id="gameMilestoneBanner" class="game-milestone-banner hidden" aria-live="polite"></div>
+          <div id="funMemeToast" class="fun-meme-toast hidden" aria-live="polite"></div>
+          <div id="quizFxLayer" class="quiz-fx-layer" aria-hidden="true"></div>
+          <div class="question-header">
+            <span id="questionCount" class="question-count">Question 1 of 50</span>
+            <div class="question-header-badges">
+              <button type="button" id="btnInlineAutoNext" class="auto-next-pill-btn auto-on" title="Toggle Auto Next Question on MCQ click" aria-pressed="true">⚡ Auto Next: ON</button>
+              <span id="quizVibePill" class="vibe-pill">⚡ Flow Mode</span>
+              <span id="markBadge" class="mark-badge hidden">🔖 Marked</span>
+            </div>
+          </div>
+          <div id="questionText" class="question-text"></div>
+          <ul id="optionsList" class="options-list" role="radiogroup" aria-label="Answer options"></ul>
+          <div id="instantFeedbackBox" class="instant-feedback-box hidden" aria-live="polite"></div>
+
+          <!-- Action buttons -->
+          <div class="quiz-controls">
+            <button id="btnPrev" class="btn btn-secondary" disabled>← Prev</button>
+            <button id="btnMark" class="btn btn-warn">🔖 Mark</button>
+            <button id="btnNext" class="btn btn-primary">Next →</button>
+          </div>
+          <div class="submit-wrap">
+            <button id="btnSubmit" class="btn btn-danger">🏁 Submit Quiz</button>
+          </div>
+        </div>
+
+        <!-- Question navigator & Animated Student Name Hype Card -->
+        <aside class="question-nav" aria-label="Question navigator">
+          <div id="quizSideNameCard" class="quiz-side-name-card" aria-live="polite">
+            <div class="quiz-side-name-top">
+              <span class="quiz-side-live-dot"></span>
+              <span id="quizSideStudentName" class="quiz-side-student-name">Student</span>
+            </div>
+            <div id="quizSideHypeTitle" class="quiz-side-hype-title">✨ Super Excellent!</div>
+          </div>
+          <h3>Question Navigator</h3>
+          <div id="navGrid" class="nav-grid"></div>
+          <div class="nav-legend">
+            <span class="legend-item"><span class="nav-dot answered"></span> Answered</span>
+            <span class="legend-item"><span class="nav-dot marked"></span> Marked</span>
+            <span class="legend-item"><span class="nav-dot unanswered"></span> Not Answered</span>
+            <span class="legend-item"><span class="nav-dot unvisited"></span> Not Visited</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────
+         SCREEN 3 · RESULT
+    ─────────────────────────────────────── -->
+    <section id="screen-result" class="screen">
+      <!-- Confetti celebration effect container -->
+      <div id="confettiContainer" class="confetti-container" aria-hidden="true"></div>
+
+      <!-- Submission Confirmation Card (Scores & Q&A Hidden From Students) -->
+      <div class="card result-card">
+        <div class="result-header">
+          <div class="result-instructor-badge">
+            <img src="profile.png" alt="Mr. Ankush" class="instructor-mini-avatar" />
+            <div>
+              <span class="instructor-evaluated">Evaluated by</span>
+              <strong>Mr. Ankush</strong> <small>(Asst. Prof, CSE)</small>
+            </div>
+          </div>
+          <div class="result-badges-wrap" style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <div id="resultPassFail" class="passfail-badge pass">✅ SUBMITTED</div>
+          </div>
+        </div>
+        <div id="resultVibeBanner" class="result-vibe-banner" aria-live="polite">
+          🔒 Quiz Submitted Successfully! Your responses have been encrypted and sent to Prof. Ankush. Results will be announced by faculty.
+        </div>
+
+        <div class="result-info" style="margin-top:1rem;">
+          <table class="info-table">
+            <tr><th>Student</th><td id="rStudentName">—</td></tr>
+            <tr><th>Quiz ID (QUID)</th><td id="rQuid">—</td></tr>
+            <tr><th>Section</th><td id="rSection">—</td></tr>
+            <tr><th>Subject</th><td id="rSubject">—</td></tr>
+            <tr><th>Total Questions</th><td id="rTotal">—</td></tr>
+            <tr><th>⏱ Time Taken</th><td id="rTimeTaken">—</td></tr>
+            <tr><th>🛡️ Tab Switches</th><td id="rTabSwitches">0 (Clean attempt)</td></tr>
+            <tr><th>📊 Result Status</th><td><strong>🔒 Recorded — Confidential (Admin View Only)</strong></td></tr>
+          </table>
+        </div>
+
+        <div id="resultPendingUnitsBox" class="result-pending-units-card" style="display:none;"></div>
+
+        <div class="result-actions" style="margin-top:1.25rem; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
+          <button id="btnRetry" class="btn btn-primary">🏠 Back to Portal</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ──────────────────────────────────────
+         SCREEN 4 · PROFESSOR ADMIN DASHBOARD & SPREADSHEET
+    ─────────────────────────────────────── -->
+    <section id="screen-admin" class="screen">
+      <div class="admin-dashboard-container admin-sidebar-layout">
+        
+        <!-- Left Sidebar Panel with Instructor Profile & Vertical Controls -->
+        <aside class="admin-sidebar" aria-label="Professor Admin Controls">
+          <div class="admin-sidebar-profile">
+            <div class="admin-avatar-wrap">
+              <img id="adminSidebarAvatarImg" src="profile.png" alt="Mr. Ankush" class="admin-avatar-img" />
+            </div>
+            <div class="admin-title-text">
+              <h2>
+                CrazyCoding Quiz
+                <span id="adminRoleBadge" class="admin-badge-role">🔒 Super Admin</span>
+              </h2>
+              <p id="adminSidebarSubInfo"><strong>Mr. Ankush</strong> (Asst. Prof., CSE)<br>📞 +91 9568326772</p>
+            </div>
+          </div>
+
+          <div class="admin-toolbar-actions admin-sidebar-actions">
+            <div class="admin-sidebar-group-label super-admin-only">WhatsApp &amp; Results</div>
+            <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
+            <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+            <button id="btnAdminOpenReminders" class="btn btn-outline super-admin-only" title="Daily / Weekly Student SMS &amp; WhatsApp Auto-Reminders">⏰ Auto Reminders (SMS/WA)</button>
+            <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
+
+            <div class="admin-sidebar-group-label super-admin-only">Data &amp; Export</div>
+            <button id="btnAdminExportCSV" class="btn btn-primary super-admin-only" title="Download Excel / CSV spreadsheet">📥 Export Excel (CSV)</button>
+            <button id="btnAdminExportJSON" class="btn btn-blue super-admin-only" title="Download all student data as JSON file">💾 Export JSON</button>
+            <button id="btnAdminViewJSON" class="btn btn-outline super-admin-only" title="View & Copy Raw JSON Data">📋 View JSON</button>
+            <button id="btnAdminImportJSON" class="btn btn-outline super-admin-only" title="Upload and merge student JSON file">📤 Import JSON</button>
+            <input type="file" id="adminJsonFileInput" accept=".json" style="display:none;" />
+            <button id="btnAdminPrintSheet" class="btn btn-outline super-admin-only" title="Print this Spreadsheet">🖨️ Print</button>
+
+            <div class="admin-sidebar-group-label">Portal &amp; Access</div>
+            <button id="btnCrEditProfile" class="btn btn-outline cr-admin-only" style="border-color:#2563eb; color:#2563eb; font-weight:700;" title="Apna Name aur Photo update karein">✏️ Edit My Profile</button>
+            <button id="btnAdminOpenGitHubModal" class="btn btn-outline super-admin-only" style="border-color:#16a34a; color:#16a34a; font-weight:700;" title="Save & Push all student data directly to GitHub repository">🐙 GitHub Sync</button>
+            <button id="btnAdminOpenSyncModal" class="btn btn-outline super-admin-only" title="Google Sheets Online Cloud Sync">🌐 Cloud Sync</button>
+            <button id="btnAdminAddDemo" class="btn btn-outline super-admin-only" title="Add Demo Student Row for Preview">➕ Demo</button>
+            <button id="btnAdminGoStudent" class="btn btn-outline" title="Return to Student Quiz Mode">🏠 Student View</button>
+            <button id="btnAdminChangePin" class="btn btn-outline super-admin-only" title="Manage Super Admin & 3 CR Admin Passwords">🔑 Passwords (Super + 3 CR)</button>
+            <button id="btnAdminClearAll" class="btn btn-danger super-admin-only" title="Clear All Records">🗑️ Clear</button>
+            <button id="btnAdminLogout" class="btn btn-danger" title="Lock Dashboard and Return to Student View">🔒 Logout</button>
+          </div>
+        </aside>
+
+        <div class="admin-main-content">
+
+        <!-- Real-time Stats Cards -->
+        <div class="admin-stats-grid">
+          <div class="admin-stat-card stat-blue">
+            <span class="admin-stat-label">Total Quiz Attempts</span>
+            <span id="adminStatTotal" class="admin-stat-number">0</span>
+            <span class="admin-stat-desc">Students attempted so far</span>
+          </div>
+          <div class="admin-stat-card stat-green super-admin-only">
+            <span class="admin-stat-label">Passed (≥ 40%)</span>
+            <span id="adminStatPassed" class="admin-stat-number" style="color:var(--clr-success);">0</span>
+            <span id="adminStatPassRate" class="admin-stat-desc">Pass Rate: 0%</span>
+          </div>
+          <div class="admin-stat-card stat-red super-admin-only">
+            <span class="admin-stat-label">Failed (&lt; 40%)</span>
+            <span id="adminStatFailed" class="admin-stat-number" style="color:var(--clr-danger);">0</span>
+            <span id="adminStatFailRate" class="admin-stat-desc">Fail Rate: 0%</span>
+          </div>
+          <div class="admin-stat-card stat-purple super-admin-only">
+            <span class="admin-stat-label">Average Score</span>
+            <span id="adminStatAvgScore" class="admin-stat-number">0%</span>
+            <span id="adminStatSectionCounts" class="admin-stat-desc">I: 0 | J: 0 | L: 0</span>
+          </div>
+          <div class="admin-stat-card stat-green cr-admin-only">
+            <span class="admin-stat-label">Unique Students Attempted</span>
+            <span id="crStatUniqueStudents" class="admin-stat-number" style="color:var(--clr-success);">0</span>
+            <span class="admin-stat-desc">Distinct QUIDs recorded</span>
+          </div>
+          <div class="admin-stat-card stat-purple cr-admin-only">
+            <span class="admin-stat-label">Section-Wise Attempts</span>
+            <span id="crStatSectionCounts" class="admin-stat-number" style="font-size:1.15rem;">—</span>
+            <span class="admin-stat-desc">CR Read-Only Mode (No Marks View)</span>
+          </div>
+        </div>
+
+        <!-- Separate Top View Switcher: All Submissions | Pending Units Tracker | Section-Wise Sender -->
+        <div class="admin-view-mode-bar" role="tablist" aria-label="Admin Dashboard View Mode">
+          <button type="button" id="btnAdminTabSubmissions" class="admin-view-tab active" role="tab" aria-selected="true">
+            📋 Submissions (<span id="adminTabAllCount">0</span>)
+          </button>
+          <button type="button" id="btnAdminTabPendingTracker" class="admin-view-tab" role="tab" aria-selected="false">
+            📌 Pending Units Tracker (<span id="adminTabPendingCount">0</span>)
+          </button>
+          <button type="button" id="btnAdminTabSectionSender" class="admin-view-tab admin-view-tab-wa super-admin-only" role="tab" aria-selected="false">
+            📲 Send Results — Section-Wise Unique Students (<span id="adminTabUniqueCount">0</span>)
+          </button>
+        </div>
+
+        <!-- Dedicated Student-Wise & Unit-Wise Pending Quizzes Tracker (Super Admin + CR Admin Section-Locked) -->
+        <div id="adminPendingTrackerPanel" class="admin-section-sender-panel" style="display:none;">
+          <div class="section-sender-header">
+            <div>
+              <h3 class="section-sender-title">📌 Student-Wise &amp; Unit-Wise Pending Quizzes</h3>
+              <p id="adminPendingTrackerSub" class="section-sender-sub">Har student ki subject-wise completed aur pending units list (no duplicate student names).</p>
+            </div>
+            <div class="section-sender-search-wrap">
+              <select id="adminPendingStatusFilter" class="admin-select" title="Filter by pending status">
+                <option value="ALL">All Students</option>
+                <option value="PENDING">⏳ Pending Units Remaining</option>
+                <option value="DONE">✅ All 5 Units Completed</option>
+              </select>
+              <input type="text" id="adminPendingSearch" class="admin-search-input" placeholder="🔍 Filter student name, QUID, subject..." />
+            </div>
+          </div>
+          <div id="adminPendingTrackerBody" class="section-sender-groups"></div>
+        </div>
+
+        <!-- Dedicated Top Section-Wise Unique Student PDF Sender (Zero Duplicate Names) -->
+        <div id="adminSectionSenderPanel" class="admin-section-sender-panel" style="display:none;">
+          <div class="section-sender-header">
+            <div>
+              <h3 class="section-sender-title">📲 Section-Wise Result PDF Sender (No Repeat Student Names)</h3>
+              <p class="section-sender-sub">Har section ke unique students sirf 1 baar dikhenge — click karte hi sabhi quizzes ka combined Official PDF sidha WhatsApp par send hoga.</p>
+            </div>
+            <div class="section-sender-search-wrap">
+              <select id="adminSectionSenderSubjectFilter" class="admin-select" title="Filter unique students by attended Subject">
+                <option value="ALL">📚 All Subjects</option>
+              </select>
+              <input type="text" id="adminSectionSenderSearch" class="admin-search-input" placeholder="🔍 Filter student name, QUID, phone, subject..." />
+            </div>
+          </div>
+          <div id="adminSectionSenderPills" class="section-sender-pills"></div>
+          <div id="adminSectionSenderGroups" class="section-sender-groups"></div>
+        </div>
+
+        <div id="adminAllSubmissionsWrap">
+        <!-- Search & Filter Controls -->
+        <div class="admin-filter-card">
+          <div class="admin-filter-group">
+            <input type="text" id="adminSearchInput" class="admin-search-input" placeholder="🔍 Search by Student Name, QUID, or Phone..." />
+            
+            <select id="adminClassBoardFilter" class="admin-select" title="Filter records by Class 10, Class 12, Board, or B.Tech">
+              <option value="ALL">🎓 All Classes &amp; Semesters</option>
+              <option value="10">📘 Class 10 (All Boards)</option>
+              <option value="12">📗 Class 12 (All Boards)</option>
+              <option value="CBSE">🏫 CBSE Board (10 &amp; 12)</option>
+              <option value="UP">🏫 UP Board (10 &amp; 12)</option>
+              <option value="CBSE10">📘 Class 10 • CBSE Board</option>
+              <option value="UP10">📘 Class 10 • UP Board</option>
+              <option value="CBSE12">📗 Class 12 • CBSE Board</option>
+              <option value="UP12">📗 Class 12 • UP Board</option>
+              <option value="BTECH">💻 B.Tech CSE (Sem 1–8)</option>
+            </select>
+
+            <select id="adminSectionFilter" class="admin-select">
+              <option value="ALL">🏛️ All Sections (A–L)</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+              <option value="D">Section D</option>
+              <option value="E">Section E</option>
+              <option value="F">Section F</option>
+              <option value="G">Section G</option>
+              <option value="H">Section H</option>
+              <option value="I">Section I</option>
+              <option value="J">Section J</option>
+              <option value="K">Section K</option>
+              <option value="L">Section L</option>
+            </select>
+
+            <select id="adminStatusFilter" class="admin-select super-admin-only">
+              <option value="ALL">🎯 All Statuses</option>
+              <option value="PASSED">✅ PASSED Only</option>
+              <option value="FAILED">❌ FAILED Only</option>
+            </select>
+
+            <select id="adminSortBy" class="admin-select">
+              <option value="newest">⏱️ Newest First</option>
+              <option value="scoreHigh" class="super-admin-only">📈 Highest Score</option>
+              <option value="scoreLow" class="super-admin-only">📉 Lowest Score</option>
+              <option value="nameAZ">🔤 Name (A - Z)</option>
+            </select>
+          </div>
+
+          <div>
+            <span id="adminRecordCountNotice" style="font-size:0.85rem; color:var(--clr-text-muted); font-weight:700;">
+              Showing 0 records
+            </span>
+          </div>
+        </div>
+
+        <!-- Spreadsheet Grid Table -->
+        <div class="admin-table-card">
+          <div class="admin-table-wrap">
+            <table class="admin-spreadsheet" id="adminSpreadsheetTable">
+              <thead>
+                <tr>
+                  <th style="width:45px; text-align:center;">#</th>
+                  <th>Date &amp; Time</th>
+                  <th>Quiz ID (QUID)</th>
+                  <th>Student Name</th>
+                  <th style="text-align:center;">Section</th>
+                  <th>Subject &amp; Unit</th>
+                  <th class="super-admin-only">WhatsApp Phone</th>
+                  <th class="super-admin-only">Score</th>
+                  <th class="super-admin-only">Percentage</th>
+                  <th class="super-admin-only" style="text-align:center;">Status</th>
+                  <th class="cr-admin-only" style="text-align:center;">Attempt Status</th>
+                  <th class="cr-admin-only">Pending Units (Unit-Wise)</th>
+                  <th class="super-admin-only">Time Taken</th>
+                  <th class="super-admin-only" style="text-align:center;">🛡️ Switches</th>
+                  <th class="super-admin-only" style="text-align:center;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody">
+                <!-- Dynamically injected -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty Notice -->
+          <div id="adminEmptyNotice" class="empty-state" style="display:none; padding:3rem 1.5rem; text-align:center;">
+            <div style="font-size:3rem; margin-bottom:0.8rem;">📋</div>
+            <div style="font-size:1.15rem; font-weight:700; margin-bottom:0.4rem;">No Quiz Submissions Yet</div>
+            <p style="color:var(--clr-text-muted); margin-bottom:1rem; font-size:0.9rem;">
+              Students will take their 50-question quiz and their results will immediately appear in this live table.
+            </p>
+            <button id="btnAdminEmptyAddDemo" class="btn btn-primary super-admin-only">➕ Add Demo Student Submission</button>
+          </div>
+        </div>
+        </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════════════════ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="code-bracket">&lt;/&gt;</span>
+        <strong>CrazyCoding</strong>
+        <span>• Learn • Build • Grow</span>
+      </div>
+      <div class="footer-socials">
+        <span class="footer-chip">📸 Instagram: @Crazy_coding01</span>
+        <span class="footer-chip">▶️ YouTube: crazycoding1</span>
+        <span class="footer-chip">📞 Contact: +91 9568326772</span>
+      </div>
+      <p class="footer-credit">
+        Designed by <strong>Mr. Ankush</strong> — Assistant Professor in Computer Science &amp; Engineering
+        &nbsp;|&nbsp;
+        <button type="button" id="footerAdminBtn" class="footer-admin-link" style="background:none; border:none; cursor:pointer; color:inherit; opacity:0.5; font-size:0.8rem; letter-spacing:0.3px;">🔒 Admin Login</button>
+      </p>
+      <p class="footer-quote">
+        <em>"Better Developers Build a Brighter Future 😊"</em>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Submit Confirmation Modal -->
+  <div id="submitModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle">⚠️ Submit Quiz?</h3>
+      <p id="modalBody"></p>
+      <div class="btn-row">
+        <button id="btnModalCancel" class="btn btn-secondary">Cancel</button>
+        <button id="btnModalConfirm" class="btn btn-danger">Yes, Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       ADMIN LOGIN MODAL (ON-PAGE SECURITY PIN GATE)
+  ════════════════════════════════════════════════ -->
+  <div id="adminLoginModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="admin-login-box">
+      <div class="admin-login-icon">🔒</div>
+      <h3 style="font-size:1.3rem; margin-bottom:0.4rem;">Admin Portal Login</h3>
+      <p style="font-size:0.85rem; color:var(--clr-text-muted);">
+        Evaluator: <strong>Mr. Ankush</strong> (Asst. Professor, CSE)<br>
+        <strong>Super Admin</strong> ya <strong>CR Admin (1 / 2 / 3)</strong> Password enter karein:
+      </p>
+      
+      <form id="adminLoginForm">
+        <div class="admin-login-pin-wrap">
+          <input type="password" id="adminLoginPinInput" class="admin-pin-field" placeholder="Enter Admin Password" maxlength="32" autofocus autocomplete="current-password" />
+          <button type="button" id="btnAdminTogglePin" class="admin-pin-eye-btn" title="Show/Hide Password">👁️</button>
+        </div>
+        <div id="adminLoginErrorMsg" class="admin-login-err"></div>
+        <div style="display:flex; flex-direction:column; gap:0.6rem;">
+          <button type="submit" class="btn btn-primary btn-full" style="font-size:1rem; padding:0.75rem;">🔓 Unlock Admin Dashboard</button>
+          <button type="button" id="btnAdminLoginCancel" class="btn btn-secondary btn-full">Cancel</button>
+        </div>
+      </form>
+      <div style="margin-top:1rem; font-size:0.78rem; color:var(--clr-text-muted);">
+        🔐 Authorized Faculty Only — Prof. Ankush (CSE)
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       CR ADMIN PROFILE EDIT MODAL (NAME & PHOTO)
+  ════════════════════════════════════════════════ -->
+  <div id="crProfileModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crProfileModalTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #1e3a8a, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="crProfileModalTitle" style="font-size:1.05rem; font-weight:800; margin:0;">✏️ Edit My CR Admin Profile</h3>
+        <button id="btnCloseCrProfileModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <form id="crProfileForm" class="modal-body" style="padding:1.2rem; display:flex; flex-direction:column; gap:0.9rem;">
+        <div style="display:flex; align-items:center; gap:0.9rem;">
+          <img id="crProfilePreviewImg" src="profile.png" alt="CR Photo" style="width:68px; height:68px; border-radius:14px; object-fit:cover; border:2px solid var(--clr-primary); background:#f8fafc;" />
+          <div style="flex:1;">
+            <label for="crProfilePhotoFileInput" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:5px;">📷 Upload Profile Photo</label>
+            <input type="file" id="crProfilePhotoFileInput" accept="image/*" style="font-size:0.78rem; width:100%;" />
+            <button type="button" id="btnCrRemovePhoto" class="btn btn-sm btn-outline" style="margin-top:6px; font-size:0.74rem; padding:0.25rem 0.6rem;">Reset Default Photo</button>
+          </div>
+        </div>
+        <div>
+          <label for="crProfileNameInput" style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:5px;">👤 Your Full Name</label>
+          <input type="text" id="crProfileNameInput" class="admin-search-input" style="width:100%;" placeholder="Apna naam likhein..." maxlength="50" required />
+        </div>
+        <div id="crProfileMetaNote" style="font-size:0.78rem; color:var(--clr-text-muted); font-weight:600;">Section Locked</div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; border-top:1px solid var(--clr-border); padding-top:0.85rem;">
+          <button type="button" id="btnCloseCrProfileBottom" class="btn btn-outline btn-sm">Cancel</button>
+          <button type="submit" id="btnSaveCrProfile" class="btn btn-primary btn-sm">💾 Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       ADMIN FULL STUDENT QUIZ INSPECTOR MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminStudentDetailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminDetailHeaderTitle">
+    <div class="modal-card admin-detail-modal-card">
+      <div class="modal-header" style="background:linear-gradient(135deg, #0f172a, #1e1b4b); color:#fff; padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+        <div>
+          <h3 id="adminDetailHeaderTitle" style="font-size:1.12rem; font-weight:800; margin:0;">📄 Student Full Quiz Inspection</h3>
+          <div id="adminDetailSubTitle" style="font-size:0.78rem; color:#93c5fd; margin-top:2px;">Complete Question-by-Question Breakdown</div>
+        </div>
+        <button id="btnCloseAdminDetailModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.6rem; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+      <div class="modal-body admin-detail-body">
+        <div id="adminDetailMeta" class="admin-detail-meta-grid"></div>
+        <div id="adminDetailFilters" class="admin-detail-filters" role="group" aria-label="Filter student questions">
+          <button type="button" class="detail-filter-chip active" data-filter="all">All Questions</button>
+          <button type="button" class="detail-filter-chip" data-filter="correct">✅ Correct</button>
+          <button type="button" class="detail-filter-chip" data-filter="wrong">❌ Wrong</button>
+          <button type="button" class="detail-filter-chip" data-filter="skipped">⬜ Unattempted</button>
+        </div>
+        <div id="adminDetailQuestions" class="admin-detail-questions"></div>
+      </div>
+      <div class="modal-footer" style="padding:0.85rem 1.25rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button id="btnAdminDetailWhatsApp" class="btn btn-sm btn-whatsapp-cta">📄📲 Send PDF on WhatsApp</button>
+          <button id="btnAdminDetailPdf" class="btn btn-sm btn-secondary">📄 Download PDF</button>
+          <button id="btnAdminDetailCsv" class="btn btn-primary btn-sm">📥 Export Answer Sheet (CSV)</button>
+          <button id="btnAdminDetailPrint" class="btn btn-secondary btn-sm">🖨️ Print Paper</button>
+        </div>
+        <button id="btnCloseAdminDetailModalBottom" class="btn btn-outline btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       WHATSAPP AUTO-PDF QR CONNECT MODAL (ADMIN ONLY)
+  ════════════════════════════════════════════════ -->
+  <div id="adminWaQrModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminWaQrTitle">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #064e3b, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="adminWaQrTitle" style="font-size:1.08rem; font-weight:800; margin:0;">📱 WhatsApp Auto-PDF Bridge (1-Time QR)</h3>
+        <button id="btnCloseAdminWaQrModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.25rem; text-align:center;">
+        <div id="adminWaQrStatus" class="wa-qr-status-pill">⏳ Connecting WhatsApp engine...</div>
+        <div id="adminWaQrBox" class="wa-qr-image-box" style="display:none;">
+          <img id="adminWaQrImage" alt="Scan WhatsApp QR Code" />
+        </div>
+        <div id="adminWaQrHelp" style="font-size:0.84rem; color:var(--clr-text-muted); line-height:1.5; margin-top:0.75rem;">
+          Apne phone mein <strong>WhatsApp → Linked Devices → Link a Device</strong> kholkar QR scan karein.<br>
+          Ek baar scan hone ke baad har student ko <strong>1 click mein ONLY PDF</strong> automatic send hoga!
+        </div>
+        <div id="adminWaBridgeConfigBox" style="margin-top:0.95rem; padding:0.75rem; border-radius:10px; background:var(--clr-surface2); border:1px solid var(--clr-border); text-align:left;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--clr-text); margin-bottom:6px;">
+            🌐 Bridge Server URL <span style="font-weight:500; color:var(--clr-text-muted);">(GitHub Website par Remote/Tunnel Server connect karne ke liye)</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="url" id="adminWaBridgeUrlInput" class="admin-search-input" style="flex:1; min-width:170px; font-size:0.8rem;" placeholder="http://localhost:3000 ya https://your-bridge.onrender.com" />
+            <button type="button" id="btnAdminSaveWaBridgeUrl" class="btn btn-sm btn-primary">🔌 Connect</button>
+            <button type="button" id="btnAdminResetWaBridgeUrl" class="btn btn-sm btn-outline">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
+        <button id="btnAdminWaLogout" class="btn btn-outline btn-sm" style="display:none;">🔌 Disconnect</button>
+        <button id="btnCloseAdminWaQrBottom" class="btn btn-secondary btn-sm" style="margin-left:auto;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       AUTO REMINDER (DAILY / WEEKLY SMS & WHATSAPP) MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminReminderModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminReminderTitle">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #1e3a8a, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="adminReminderTitle" style="font-size:1.08rem; font-weight:800; margin:0;">⏰ Student Auto-Reminders (Daily / Weekly SMS &amp; WhatsApp)</h3>
+        <button id="btnCloseAdminReminderModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.2rem; max-height:74vh; overflow-y:auto;">
+        <div id="reminderStatsBar" style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1rem; padding:0.7rem 0.85rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); font-size:0.82rem; font-weight:600;">
+          Loading status...
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:0.85rem;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remEnabled">⚡ Auto-Scheduler</label>
+            <select id="remEnabled" class="admin-search-input" style="width:100%;">
+              <option value="false">OFF (Manual Only)</option>
+              <option value="true">ON (Auto-Send in Background)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remFrequency">📅 Reminder Frequency</label>
+            <select id="remFrequency" class="admin-search-input" style="width:100%;">
+              <option value="daily">After 1 Day (Every 24 Hours)</option>
+              <option value="weekly">Weekly (Every 7 Days)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:0.85rem;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remChannel">📨 Delivery Channel</label>
+            <select id="remChannel" class="admin-search-input" style="width:100%;">
+              <option value="whatsapp">WhatsApp (Free via QR Bridge)</option>
+              <option value="sms">Real SMS (Fast2SMS / Twilio)</option>
+              <option value="both">Both (WhatsApp + Real SMS)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remSmsProvider">📡 SMS Gateway Provider</label>
+            <select id="remSmsProvider" class="admin-search-input" style="width:100%;">
+              <option value="fast2sms">Fast2SMS (India)</option>
+              <option value="twilio">Twilio (Global)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="remSmsCredsBox" style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
+          <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">🔑 SMS API Credentials <span id="remCredStatusHint" style="font-weight:500; color:var(--clr-text-muted);"></span></div>
+          <div id="remFast2SmsFields">
+            <input type="password" id="remFast2SmsKey" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Paste Fast2SMS API Key (leave blank to keep saved)" />
+          </div>
+          <div id="remTwilioFields" style="display:none; gap:6px; flex-direction:column;">
+            <input type="text" id="remTwilioSid" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Account SID (AC...)" />
+            <input type="password" id="remTwilioToken" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Auth Token (leave blank to keep saved)" />
+            <input type="text" id="remTwilioFrom" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio From Number (e.g. +14155238886)" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label for="remMessageTemplate">💬 Reminder Message Template</label>
+          <textarea id="remMessageTemplate" rows="3" class="admin-search-input" style="width:100%; font-size:0.82rem; padding:0.55rem;"></textarea>
+          <span style="font-size:0.74rem; color:var(--clr-text-muted);">Placeholders: <code>{name}</code>, <code>{score}</code>, <code>{total}</code>, <code>{percent}</code>, <code>{subject}</code>, <code>{portalUrl}</code></span>
+        </div>
+
+        <div style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
+          <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">🧪 Test Single Student Reminder</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="tel" id="remTestPhone" class="admin-search-input" style="flex:1; min-width:160px; font-size:0.82rem;" placeholder="10-digit mobile number (e.g. 9876543210)" />
+            <button type="button" id="btnRemSendTest" class="btn btn-sm btn-blue">🧪 Send Test</button>
+            <button type="button" id="btnRemRunNow" class="btn btn-sm btn-primary">🚀 Send to Due Students Now</button>
+          </div>
+          <div id="remActionStatus" style="display:none; margin-top:8px; font-size:0.82rem; padding:6px 10px; border-radius:6px;"></div>
+        </div>
+
+        <div>
+          <div style="font-size:0.78rem; font-weight:700; margin-bottom:4px;">📜 Recent Reminder Logs</div>
+          <div id="remLogsList" style="font-size:0.76rem; color:var(--clr-text-muted); max-height:130px; overflow-y:auto; border:1px solid var(--clr-border); border-radius:6px; padding:0.5rem;"></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
+        <button type="button" id="btnRemSaveConfig" class="btn btn-primary btn-sm">💾 Save Settings</button>
+        <button type="button" id="btnCloseAdminReminderBottom" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       STUDENT ALL RESULTS & PRINT REPORT MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="studentResultsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="studentResultsModalTitle">
+    <div class="modal-card student-results-modal-card">
+      <div class="modal-header student-results-modal-head">
+        <div class="results-head-brand">
+          <div class="results-hero-icon">📊</div>
+          <div>
+            <h3 id="studentResultsModalTitle" class="results-head-title">My All Quiz Results &amp; Report Card</h3>
+            <div class="results-head-sub">Apne ab tak ke sabhi attempted quizzes ka result ek saath dekhein &amp; print karein</div>
+          </div>
+        </div>
+        <button id="btnCloseStudentResultsModal" class="results-close-pill" title="Close" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body student-results-body">
+        <!-- Spotlight QUID Search Card -->
+        <form id="studentResultsLookupForm" class="student-results-lookup">
+          <div class="lookup-top-bar">
+            <label for="myResultsQuidInput" class="lookup-title-label">🆔 Enter Your Quiz ID (QUID)</label>
+            <div class="lookup-feature-pills">
+              <span class="lookup-pill">⚡ Live Cloud Sync</span>
+              <span class="lookup-pill">🖨️ Instant PDF Print</span>
+            </div>
+          </div>
+          <div class="quid-search-row">
+            <div class="quid-search-shell">
+              <span class="quid-prefix-badge">QUID</span>
+              <input type="text" id="myResultsQuidInput" placeholder="Apna QUID daalein — e.g. 26010539" autocomplete="off" />
+            </div>
+            <button type="submit" id="btnFetchMyResults" class="btn-fetch-results">🔍 Show All My Results</button>
+          </div>
+        </form>
+
+        <div id="studentResultsStatusMsg" class="student-results-status-msg status-info"></div>
+
+        <!-- 3-Step Visual Guide (hidden once transcript loads) -->
+        <div id="studentResultsEmptyGuide" class="student-results-guide-grid">
+          <div class="guide-step-card">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-icon">🆔</div>
+            <h4>Quiz ID Dalein</h4>
+            <p>Upar box mein apna roll / Quiz ID (jaise <code>26010539</code>) type karein.</p>
+          </div>
+          <div class="guide-step-card">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-icon">📈</div>
+            <h4>All Results Ek Saath</h4>
+            <p>Ab tak diye sabhi subjects ke quizzes, marks, % aur standing turant dekhein.</p>
+          </div>
+          <div class="guide-step-card">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-icon">🖨️</div>
+            <h4>Only PDF Print / Save</h4>
+            <p>1 click mein clean official marksheet PDF mein print ya save karein.</p>
+          </div>
+        </div>
+
+        <!-- Executive Printable Cumulative Report Card -->
+        <div id="printableStudentTranscript" class="printable-transcript" style="display:none;">
+          <div class="transcript-official-banner">
+            <div class="transcript-banner-left">
+              <div class="transcript-crest">&lt;/&gt;</div>
+              <div>
+                <div class="transcript-portal-name">CRAZYCODING QUIZ PRACTICE • B.TECH CSE</div>
+                <div class="transcript-doc-title">CUMULATIVE ACADEMIC RESULT TRANSCRIPT</div>
+                <div class="transcript-sub">Subject &amp; Unit-Wise Online Assessment Report • Evaluated by <strong>Mr. Ankush</strong> (Asst. Prof., CSE)</div>
+              </div>
+            </div>
+            <div class="transcript-banner-right">
+              <span class="transcript-verified-pill">✅ VERIFIED RECORD</span>
+              <div class="transcript-date" id="transcriptGeneratedAt">—</div>
+            </div>
+          </div>
+
+          <div id="studentResultsSummary" class="transcript-summary-wrap"></div>
+
+          <div class="transcript-table-wrap">
+            <table class="admin-data-table transcript-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Date &amp; Time</th>
+                  <th>Subject &amp; Unit</th>
+                  <th>Score</th>
+                  <th>Percentage</th>
+                  <th>Status</th>
+                  <th>Time Taken</th>
+                  <th>Tab Switches</th>
+                </tr>
+              </thead>
+              <tbody id="studentResultsTableBody"></tbody>
+              <tfoot id="studentResultsTableFoot"></tfoot>
+            </table>
+          </div>
+
+          <div id="studentResultsPendingBox" class="transcript-pending-box" style="display:none;"></div>
+
+          <div class="transcript-footer-sign">
+            <div class="transcript-stamp-block">
+              <div class="transcript-stamp-seal">OFFICIAL DIGITAL REPORT</div>
+              <div class="transcript-note">Auto-verified via CrazyCoding Live Evaluation Portal</div>
+            </div>
+            <div class="transcript-sign-block">
+              <div class="transcript-sign-name">Mr. Ankush</div>
+              <div class="transcript-sign-line"></div>
+              <div class="transcript-sign-role">Assistant Professor, Dept. of CSE • Evaluator</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer student-results-modal-foot">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" id="btnPrintMyAllResults" class="btn btn-primary btn-sm" disabled>🖨️ Print / Save Result PDF</button>
+        </div>
+        <button type="button" id="btnCloseStudentResultsBottom" class="btn btn-outline btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       RAW JSON VIEWER MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminJsonModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-header" style="background:#1e293b; color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:1.15rem; font-weight:700;">💾 All Student Data (JSON Format)</h3>
+        <button id="btnCloseAdminJsonModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.2rem;">
+        <p style="font-size:0.85rem; color:var(--clr-text-muted); margin-bottom:0.6rem;">
+          Ye poora student quiz data JSON format mein live store ho raha hai:
+        </p>
+        <pre id="adminRawJsonBox" style="background:#1e293b; color:#f8fafc; font-family:monospace; font-size:0.8rem; padding:0.8rem; border-radius:6px; overflow-x:auto; max-height:360px; white-space:pre-wrap;"></pre>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button id="btnAdminCopyJson" class="btn btn-blue">📋 Copy JSON</button>
+        <button id="btnAdminDownloadJsonFile" class="btn btn-primary">💾 Download JSON File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       GOOGLE SHEETS CLOUD SYNC MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminSyncModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header" style="background:var(--clr-primary); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:1.15rem; font-weight:700;">🌐 Google Sheets Online Cloud Sync</h3>
+        <button id="btnCloseAdminSyncModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.2rem;">
+        <p style="font-size:0.88rem; color:var(--clr-text-muted); margin-bottom:1rem;">
+          Apni Google Sheet se connect karne ke 3 simple steps:
+        </p>
+        <div style="background:var(--clr-surface2); padding:0.8rem 1rem; border-radius:8px; border:1px solid var(--clr-border); margin-bottom:1rem;">
+          <strong style="color:var(--clr-primary); display:block; margin-bottom:4px;">Step 1: Blank Sheet Banayein</strong>
+          <span>Browser mein <a href="https://sheets.new" target="_blank" style="color:var(--clr-blue); font-weight:700;">sheets.new</a> open karke blank sheet banayein.</span>
+        </div>
+        <div style="background:var(--clr-surface2); padding:0.8rem 1rem; border-radius:8px; border:1px solid var(--clr-border); margin-bottom:1rem;">
+          <strong style="color:var(--clr-primary); display:block; margin-bottom:4px;">Step 2: Apps Script Code Dalein</strong>
+          <span>Extensions &rarr; Apps Script par click karein aur project folder ki file <code>GoogleSheet_Code.gs</code> ka code wahan paste karein.</span>
+        </div>
+        <div style="background:var(--clr-surface2); padding:0.8rem 1rem; border-radius:8px; border:1px solid var(--clr-border);">
+          <strong style="color:var(--clr-primary); display:block; margin-bottom:4px;">Step 3: Web App Deploy Karein</strong>
+          <span style="font-size:0.82rem; display:block; margin-bottom:6px;">Deploy &rarr; New deployment &rarr; Web app (Access: Anyone). URL yahan paste karein:</span>
+          <input type="url" id="adminGoogleSheetUrlInput" class="admin-search-input" style="width:100%;" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button id="btnAdminSaveSheetUrl" class="btn btn-primary">💾 Save Cloud URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       OFFICIAL STUDENT CERTIFICATE OF ACHIEVEMENT MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="certificateModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="certificate-modal-box">
+      <div class="cert-modal-header">
+        <h3 style="font-size:1.1rem; font-weight:700;">🎓 Official Certificate of Achievement</h3>
+        <button id="btnCloseCertModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="certificate-frame" id="printableCertificate">
+        <div class="cert-border-outer">
+          <div class="cert-border-inner">
+            <div class="cert-watermark">&lt;/&gt;</div>
+            <div class="cert-content">
+              <div class="cert-logo-group">
+                <span class="cert-code-icon">&lt;/&gt;</span>
+                <span class="cert-brand-name">CrazyCoding Academy</span>
+              </div>
+              <div class="cert-dept">DEPARTMENT OF COMPUTER SCIENCE &amp; ENGINEERING</div>
+              <h1 class="cert-main-title">CERTIFICATE OF MERIT</h1>
+              <p class="cert-subtitle">This certificate is proudly awarded to</p>
+              
+              <div class="cert-recipient" id="certStudentName">Student Name</div>
+              
+              <div class="cert-meta-info">
+                <span>🏷️ Section: <strong id="certSection">I</strong></span>
+                <span>•</span>
+                <span>🆔 Quiz ID: <strong id="certQuid">QUID-101</strong></span>
+              </div>
+              
+              <p class="cert-body-text">
+                For successfully qualifying the <strong id="certExamTitle">Front-End Web Development Examination</strong> consisting of <span id="certTotalQ">50</span> comprehensive questions with a score of <strong id="certScore">0 / 50</strong> (<span id="certPercent">0%</span>) under the academic supervision and evaluation of Assistant Professor <strong>Mr. Ankush</strong>.
+              </p>
+              
+              <div class="cert-footer">
+                <div class="cert-date-block">
+                  <div class="cert-date-val" id="certDate">14/10/2026</div>
+                  <div class="cert-sign-title"><strong>Date of Issue</strong></div>
+                  <div class="cert-sign-sub">ID: <span id="certHash">CC-2026-0001</span></div>
+                </div>
+                
+                <div class="cert-gold-seal">
+                  <div class="seal-star">★ ★ ★</div>
+                  <div class="seal-text">OFFICIAL<br>MERIT<br>SEAL</div>
+                  <div class="seal-year">2026</div>
+                </div>
+                
+                <div class="cert-sign-block">
+                  <div class="cert-sign-line">Ankush</div>
+                  <div class="cert-sign-title"><strong>Mr. Ankush</strong></div>
+                  <div class="cert-sign-sub">Assistant Professor, CSE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; background:#fff; border-top:1px solid var(--clr-border); display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button id="btnPrintCert" class="btn btn-primary" style="background:#b45309; border:none;">🖨️ Print / Save as PDF</button>
+        <button id="btnCloseCertModalBottom" class="btn btn-outline">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       GITHUB LIVE SYNC MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="adminGitHubModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header" style="background:#24292f; color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:1.15rem; font-weight:700; display:flex; align-items:center; gap:8px;">
+          <span>🐙</span> GitHub Database Sync
+        </h3>
+        <button id="btnCloseAdminGitHubModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:1.2rem;">
+        <p style="font-size:0.88rem; color:var(--clr-text-muted); margin-bottom:1rem;">
+          Students ka quiz submission data permanent tor par aapke GitHub repository (<strong>ankushkumar9548/CrazyCoding-Quiz</strong>) ke andar <code>students_database.json</code> mein store hota hai.
+        </p>
+
+        <!-- Method 1: Local Server Push -->
+        <div style="background:var(--clr-surface2); padding:1rem; border-radius:8px; border:1px solid var(--clr-border); margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:6px;">
+            <strong style="color:var(--clr-primary);">⚡ One-Click Server Git Push</strong>
+            <button id="btnAdminTriggerGitPush" class="btn btn-sm btn-primary" style="background:#238636; border:none; font-weight:700;">🚀 Push to GitHub Now</button>
+          </div>
+          <span style="font-size:0.82rem; color:var(--clr-text-muted); display:block;">
+            Agar aapne <code>start_server.bat</code> chala rakha hai, toh ye button seedha repository mein changes commit &amp; push kar dega.
+          </span>
+          <div id="adminGitPushStatus" style="display:none; margin-top:8px; font-size:0.85rem; padding:6px 10px; border-radius:6px;"></div>
+        </div>
+
+        <!-- Method 2: GitHub API Direct Push (Static / Cloud Mode) -->
+        <div style="background:var(--clr-surface2); padding:1rem; border-radius:8px; border:1px solid var(--clr-border); margin-bottom:1rem;">
+          <strong style="color:var(--clr-primary); display:block; margin-bottom:4px;">🌐 GitHub REST API Direct Sync (Cloud)</strong>
+          <span style="font-size:0.82rem; color:var(--clr-text-muted); display:block; margin-bottom:8px;">
+            Optional: Agar aap bina local server ke direct browser se GitHub par write karna chahte hain, toh apna GitHub Personal Access Token enter karein:
+          </span>
+          <div style="display:flex; gap:0.5rem; margin-bottom:6px;">
+            <input type="password" id="adminGitHubTokenInput" class="admin-search-input" style="flex:1;" placeholder="ghp_xxxx or github_pat_xxxx" />
+            <button id="btnAdminSaveGitHubToken" class="btn btn-sm btn-outline">💾 Save</button>
+          </div>
+          <button id="btnAdminApiPushGitHub" class="btn btn-sm btn-primary" style="width:100%; margin-top:4px;">☁️ Sync to GitHub via API</button>
+          <div id="adminGitHubApiStatus" style="display:none; margin-top:8px; font-size:0.85rem; padding:6px 10px; border-radius:6px;"></div>
+        </div>
+
+        <!-- Direct Link -->
+        <div style="font-size:0.84rem; text-align:center;">
+          🔗 <a href="https://github.com/ankushkumar9548/CrazyCoding-Quiz/blob/main/students_database.json" target="_blank" style="color:var(--clr-blue); font-weight:700;">
+            Open students_database.json directly on GitHub &rarr;
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:flex-end;">
+        <button id="btnCloseAdminGitHubModalBottom" class="btn btn-outline">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="subjects_catalog.js?v=20261228"></script>
+  <script src="vault_crypto.js?v=20261228"></script>
+  <script src="bank_cs31105.js?v=20261228-mft"></script>
+  <script src="bank_sem1_2.js"></script>
+  <script src="bank_sem1_full.js"></script>
+  <script src="bank_sem2_50.js"></script>
+  <script src="bank_sem3_4.js"></script>
+  <script src="bank_sem5_6.js"></script>
+  <script src="bank_sem7.js"></script>
+  <script src="bank_sem8.js"></script>
+  <script src="bank_board_10.js?v=20261228"></script>
+  <script src="bank_board_12.js?v=20261228"></script>
+  <script src="script.js?v=20261228-mft2"></script>
+</body>
+</html>
