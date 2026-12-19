@@ -2021,13 +2021,34 @@ function submitQuiz(autoSubmit = false) {
   saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, passed);
   sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed);
 
+  // Build snapshot for post-submit Answer Review ONLY in CS31105 practice mode
+  const practiceReviewSnapshot = isInstantFeedbackMode()
+    ? {
+        correct,
+        incorrect,
+        unattempted,
+        total,
+        pct,
+        passed,
+        items: state.questions.map((q, i) => ({
+          q: q.q,
+          options: Array.isArray(q.options) ? q.options.slice() : [],
+          correct: q.correct,
+          explanation: q.explanation || '',
+          example: q.example || '',
+          chosen: state.userAnswers[i]
+        }))
+      }
+    : null;
+  window._lastPracticeReview = practiceReviewSnapshot;
+
   // Clear questions & answer keys from memory so student cannot inspect answers after submit
   state.questions = [];
   state.userAnswers = [];
   state.markedForReview = [];
   state.visitedQuestions = [];
 
-  renderResult(total);
+  renderResult(total, practiceReviewSnapshot);
   showScreen('result');
 
   if (autoSubmit) alert('\u23f0 Time is up! Quiz auto-submitted.');
@@ -2036,13 +2057,98 @@ function submitQuiz(autoSubmit = false) {
 /* ════════════════════════════════════════════════════════════
    14.  RESULT SCREEN (CONFIDENTIAL SUBMISSION RECEIPT)
 ════════════════════════════════════════════════════════════ */
-function renderResult(total) {
+function renderResultAnswerReview(reviewData, filter = 'ALL') {
+  const box = document.getElementById('resultAnswerReviewBox');
+  if (!box) return;
+  if (!reviewData || !Array.isArray(reviewData.items) || !reviewData.items.length) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+
+  const labels = ['A', 'B', 'C', 'D'];
+  const itemsHtml = reviewData.items.map((it, idx) => {
+    const isUnatt = it.chosen === null || typeof it.chosen !== 'number';
+    const isRight = !isUnatt && it.chosen === it.correct;
+    const statusKey = isUnatt ? 'SKIP' : (isRight ? 'RIGHT' : 'WRONG');
+    if (filter !== 'ALL' && filter !== statusKey) return '';
+
+    const badgeText = isUnatt ? '⏭ Skipped' : (isRight ? '✅ Right' : '❌ Wrong');
+    const cardCls = isUnatt ? 'is-skip' : (isRight ? 'is-right' : 'is-wrong');
+    const chosenText = isUnatt
+      ? 'Not attempted'
+      : `${labels[it.chosen] || ''}. ${escapeHtml(it.options[it.chosen] || '')}`;
+    const correctText = `${labels[it.correct] || ''}. ${escapeHtml(it.options[it.correct] || '')}`;
+    const expHtml = it.explanation
+      ? `<div class="review-q-exp">💡 ${escapeHtml(it.explanation)}</div>`
+      : '';
+    const exHtml = it.example
+      ? `<div class="instant-feedback-example"><div class="instant-example-label">🧪 Example</div><pre><code>${escapeHtml(it.example)}</code></pre></div>`
+      : '';
+
+    return `
+      <div class="review-q-item ${cardCls}">
+        <div class="review-q-head">
+          <span class="review-q-num">Q${idx + 1}</span>
+          <span class="review-q-badge ${cardCls}">${badgeText}</span>
+        </div>
+        <div class="review-q-text">${escapeHtml(it.q)}</div>
+        <div class="review-q-ans-row">
+          <span class="review-ans-chip ${isUnatt ? 'chip-skip' : (isRight ? 'chip-right' : 'chip-wrong')}">
+            <strong>Your Answer:</strong> ${chosenText}
+          </span>
+          ${!isRight ? `<span class="review-ans-chip chip-right"><strong>Correct Answer:</strong> ${correctText}</span>` : ''}
+        </div>
+        ${expHtml}${exHtml}
+      </div>
+    `;
+  }).filter(Boolean).join('');
+
+  const fBtn = (key, label) =>
+    `<button type="button" class="review-filter-btn ${filter === key ? 'active' : ''}" onclick="window.filterResultAnswerReview('${key}')">${label}</button>`;
+
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div class="review-section-head">
+      <div>
+        <h3 style="margin:0; font-size:1.05rem;">📝 Answer Review — Konsa Sahi, Konsa Galat</h3>
+        <div class="review-summary-counts">
+          <span class="rsc-right">✅ Right: ${reviewData.correct}</span>
+          <span class="rsc-wrong">❌ Wrong: ${reviewData.incorrect}</span>
+          <span class="rsc-skip">⏭ Skipped: ${reviewData.unattempted}</span>
+        </div>
+      </div>
+      <div class="review-filter-bar">
+        ${fBtn('ALL', `All (${reviewData.total})`)}
+        ${fBtn('RIGHT', `✅ Right (${reviewData.correct})`)}
+        ${fBtn('WRONG', `❌ Wrong (${reviewData.incorrect})`)}
+        ${fBtn('SKIP', `⏭ Skipped (${reviewData.unattempted})`)}
+      </div>
+    </div>
+    <div class="review-q-list">${itemsHtml || '<div class="review-empty">Is filter mein koi question nahi hai.</div>'}</div>
+  `;
+}
+
+window.filterResultAnswerReview = function(filter) {
+  renderResultAnswerReview(window._lastPracticeReview || null, filter || 'ALL');
+};
+
+function renderResult(total, practiceReview = null) {
   if (dom.resultPassFail) {
-    dom.resultPassFail.textContent = '\u2705 SUBMITTED';
-    dom.resultPassFail.className   = 'passfail-badge pass';
+    if (practiceReview) {
+      dom.resultPassFail.textContent = practiceReview.passed
+        ? `✅ PASSED (${practiceReview.pct}%)`
+        : `❌ FAILED (${practiceReview.pct}%)`;
+      dom.resultPassFail.className = practiceReview.passed ? 'passfail-badge pass' : 'passfail-badge fail';
+    } else {
+      dom.resultPassFail.textContent = '\u2705 SUBMITTED';
+      dom.resultPassFail.className   = 'passfail-badge pass';
+    }
   }
   if (dom.resultVibeBanner) {
-    dom.resultVibeBanner.textContent = '🔒 Quiz Submitted Successfully! Your responses have been encrypted and recorded for Prof. Ankush. Result will be declared by faculty.';
+    dom.resultVibeBanner.textContent = practiceReview
+      ? `🎯 Score: ${practiceReview.correct} / ${practiceReview.total} (${practiceReview.pct}%) — Right: ${practiceReview.correct} | Wrong: ${practiceReview.incorrect} | Skipped: ${practiceReview.unattempted}. Neeche har question ka sahi/galat jawab aur example dekhein!`
+      : '🔒 Quiz Submitted Successfully! Your responses have been encrypted and recorded for Prof. Ankush. Result will be declared by faculty.';
   }
 
   if (dom.rStudentName) {
@@ -2066,6 +2172,7 @@ function renderResult(total) {
 
   if (dom.reviewList) dom.reviewList.innerHTML = '';
   renderResultPendingUnitsBox();
+  renderResultAnswerReview(practiceReview, 'ALL');
   playQuizSfx('milestone');
 }
 
