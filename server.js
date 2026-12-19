@@ -78,6 +78,7 @@ function ensureWhatsAppClient() {
   waState.status = 'initializing';
   waState.lastError = '';
   const execPath = findBrowserExecutable();
+  console.log('[WA BRIDGE] Launching browser:', execPath || 'default');
   waClient = new Client({
     authStrategy: new LocalAuth({ dataPath: WA_AUTH_DIR }),
     authTimeoutMs: 90000,
@@ -90,9 +91,13 @@ function ensureWhatsAppClient() {
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
         '--disable-gpu',
-        '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        '--disable-blink-features=AutomationControlled'
       ]
     }
+  });
+
+  waClient.on('loading_screen', (pct, msg) => {
+    console.log(`[WA BRIDGE] Loading WhatsApp Web: ${pct}% ${msg || ''}`);
   });
 
   waClient.on('qr', async (qr) => {
@@ -156,7 +161,11 @@ function ensureWhatsAppClient() {
     console.error('[WA BRIDGE] Init error:', err);
     waState.status = 'error';
     waState.lastError = err.message || String(err);
+    const dead = waClient;
     waClient = null;
+    if (dead && typeof dead.destroy === 'function') {
+      dead.destroy().catch(() => {});
+    }
   });
 
   return waClient;
@@ -266,81 +275,126 @@ function buildOfficialResultPdfBuffer(primary, quizzes) {
   const list = Array.isArray(quizzes) && quizzes.length ? quizzes : [primary];
   const score = primary.score ?? 0;
   const total = primary.total || 50;
-  const pct = primary.percent ?? 0;
+  const pct = Math.max(0, Math.min(100, Number(primary.percent ?? 0) || 0));
   const isPass = primary.status === 'PASSED';
 
+  // Compact A5 portrait (148 x 210 mm = 420 x 595 pt)
+  const W = 420;
+  const H = 595;
+  const M = 18; // page margin
+  const CW = W - M * 2; // 384pt content width
+
   const ops = [];
+  const accentRgb = isPass ? [0.06, 0.72, 0.51] : [0.90, 0.25, 0.28];
+  const accentDark = isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11];
+  const accentBg = isPass ? [0.93, 0.99, 0.96] : [1.00, 0.95, 0.95];
+
+  const fillRect = (x, y, w, h, rgb) => {
+    ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${x} ${y} ${w} ${h} re f`);
+  };
+  const strokeRect = (x, y, w, h, rgb, lw = 0.7) => {
+    ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} RG ${lw} w ${x} ${y} ${w} ${h} re S`);
+  };
   const drawText = (font, size, x, y, text, rgb = [0.06, 0.09, 0.16]) => {
     ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg`);
     ops.push(`BT /${font} ${size} Tf ${x} ${y} Td (${pdfEscape(text)}) Tj ET`);
   };
+  const drawLine = (x1, y1, x2, y2, rgb, lw = 0.5) => {
+    ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} RG ${lw} w ${x1} ${y1} m ${x2} ${y2} l S`);
+  };
 
-  ops.push('0.78 0.82 0.88 RG 1.2 w 24 24 547 794 re S');
-  ops.push('0.90 0.92 0.96 RG 0.6 w 28 28 539 786 re S');
-  ops.push('0.06 0.09 0.22 rg 34 720 527 86 re f');
-  ops.push('0.06 0.72 0.51 rg 34 716 527 4 re f');
-  drawText('F2', 11, 50, 782, 'CRAZYCODING QUIZ PRACTICE - B.TECH CSE', [0.58, 0.77, 0.99]);
-  drawText('F2', 17, 50, 758, 'OFFICIAL STUDENT RESULT REPORT CARD', [1, 1, 1]);
-  drawText('F1', 10, 50, 736, 'Evaluated by: Mr. Ankush (Asst. Prof., Dept. of CSE | Founder CrazyCoding)', [0.85, 0.89, 0.95]);
+  // Subtle card frame
+  fillRect(0, 0, W, H, [1, 1, 1]);
+  strokeRect(12, 12, W - 24, H - 24, [0.82, 0.86, 0.91], 0.9);
 
-  ops.push('0.96 0.97 0.99 rg 34 612 527 92 re f');
-  ops.push('0.80 0.84 0.92 RG 0.8 w 34 612 527 92 re S');
-  drawText('F2', 12, 48, 684, 'STUDENT DETAILS & LATEST QUIZ');
-  drawText('F1', 10.5, 48, 664, `Student Name : ${primary.name || 'Student'}`);
-  drawText('F1', 10.5, 340, 664, `Quiz ID (QUID): ${primary.quid || 'N/A'}`);
-  drawText('F1', 10.5, 48, 646, `Section      : Section ${primary.section || 'I'}`);
-  drawText('F1', 10.5, 340, 646, `WhatsApp     : ${primary.phone || 'N/A'}`);
-  drawText('F1', 10.5, 48, 626, `Submitted On : ${primary.timestamp || '-'}`);
+  // Header Banner (Navy + Pass/Fail accent stripe)
+  fillRect(M, 508, CW, 69, [0.06, 0.10, 0.21]);
+  fillRect(M, 504, CW, 4, accentRgb);
+  drawText('F2', 8, M + 12, 560, 'CRAZYCODING  |  B.TECH CSE QUIZ PORTAL', [0.56, 0.78, 0.99]);
+  drawText('F2', 16, M + 12, 538, 'RESULT REPORT CARD', [1, 1, 1]);
+  drawText('F1', 8, M + 12, 519, 'Evaluator: Mr. Ankush  (Asst. Prof., CSE)', [0.82, 0.87, 0.94]);
 
-  ops.push('0.93 0.95 1.00 rg 34 510 527 90 re f');
-  ops.push('0.50 0.55 0.92 RG 1 w 34 510 527 90 re S');
-  drawText('F2', 11, 48, 580, String(`Subject: ${primary.subjectFull || primary.subject || 'Quiz'}`).slice(0, 78));
-  drawText('F2', 15, 48, 540, `SCORE: ${score} / ${total}  (${pct}%)`, isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
-  drawText('F2', 13, 340, 540, `STATUS: ${isPass ? '[PASSED]' : '[FAILED]'}`, isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
-  drawText('F1', 10, 48, 520, `Time Taken: ${primary.timeTaken || '-'}   |   Tab Switches: ${primary.tabSwitches || 0}`);
+  // Status Pill Badge inside header (top-right)
+  fillRect(W - M - 84, 535, 72, 24, accentRgb);
+  drawText('F2', 10, W - M - (isPass ? 68 : 66), 543, isPass ? 'PASSED' : 'FAILED', [1, 1, 1]);
+  drawText('F1', 7.5, W - M - 82, 519, pdfCleanAscii(String(primary.timestamp || '')).slice(0, 18), [0.76, 0.82, 0.90]);
 
-  let y = 478;
-  drawText('F2', 11.5, 34, y, `ALL ATTEMPTED QUIZZES RECORD (${list.length} Attempt${list.length === 1 ? '' : 's'})`);
+  // Compact 2-Column Student Profile Card
+  fillRect(M, 434, CW, 60, [0.97, 0.98, 0.99]);
+  strokeRect(M, 434, CW, 60, [0.84, 0.88, 0.93], 0.7);
+  drawLine(M + 205, 442, M + 205, 486, [0.88, 0.91, 0.95], 0.6);
+
+  drawText('F2', 6.8, M + 10, 482, 'STUDENT NAME', [0.42, 0.48, 0.57]);
+  drawText('F2', 10.5, M + 10, 469, pdfCleanAscii(primary.name || 'Student').slice(0, 28));
+  drawText('F2', 6.8, M + 10, 454, 'SECTION', [0.42, 0.48, 0.57]);
+  drawText('F1', 9, M + 10, 442, `Section ${primary.section || 'I'}`);
+
+  drawText('F2', 6.8, M + 216, 482, 'QUIZ ID (QUID)', [0.42, 0.48, 0.57]);
+  drawText('F2', 10.5, M + 216, 469, pdfCleanAscii(primary.quid || 'N/A').slice(0, 20), [0.12, 0.25, 0.55]);
+  drawText('F2', 6.8, M + 216, 454, 'WHATSAPP', [0.42, 0.48, 0.57]);
+  drawText('F1', 9, M + 216, 442, pdfCleanAscii(primary.phone || 'N/A').slice(0, 18));
+
+  // Hero Score Card with Progress Bar
+  fillRect(M, 358, CW, 66, accentBg);
+  strokeRect(M, 358, CW, 66, accentRgb, 0.9);
+  drawText('F2', 7, M + 12, 411, 'LATEST ATTEMPT SUMMARY', accentDark);
+  drawText('F2', 9.2, M + 12, 396, pdfCleanAscii(primary.subjectFull || primary.subject || 'Quiz').slice(0, 44));
+  drawText('F1', 8, M + 12, 381, `Time: ${primary.timeTaken || '-'}   |   Tab Switches: ${primary.tabSwitches || 0}`, [0.33, 0.40, 0.48]);
+
+  // Big Score + % on right
+  drawText('F2', 19, W - M - 108, 393, `${score}/${total}`, accentDark);
+  drawText('F2', 10, W - M - 44, 397, `${pct}%`, accentDark);
+
+  // Visual progress bar inside score card
+  const barX = M + 12;
+  const barY = 366;
+  const barW = CW - 24;
+  const barFill = Math.max(2, Math.round((barW * pct) / 100));
+  fillRect(barX, barY, barW, 6, [0.85, 0.89, 0.93]);
+  fillRect(barX, barY, barFill, 6, accentRgb);
+
+  // Compact Attempt History Table
+  let y = 338;
+  drawText('F2', 8.5, M, y, `ATTEMPT HISTORY (${list.length} Quiz${list.length === 1 ? '' : 'zes'})`, [0.12, 0.16, 0.25]);
+  y -= 15;
+  fillRect(M, y - 4, CW, 17, [0.10, 0.14, 0.25]);
+  drawText('F2', 7.5, M + 6, y + 2, '#', [1, 1, 1]);
+  drawText('F2', 7.5, M + 22, y + 2, 'SUBJECT / UNIT', [1, 1, 1]);
+  drawText('F2', 7.5, M + 230, y + 2, 'SCORE', [1, 1, 1]);
+  drawText('F2', 7.5, M + 278, y + 2, '%', [1, 1, 1]);
+  drawText('F2', 7.5, M + 312, y + 2, 'STATUS', [1, 1, 1]);
   y -= 18;
-  ops.push(`0.12 0.16 0.25 rg 34 ${y - 4} 527 20 re f`);
-  drawText('F2', 9, 42, y + 2, '#', [1, 1, 1]);
-  drawText('F2', 9, 64, y + 2, 'SUBJECT / UNIT', [1, 1, 1]);
-  drawText('F2', 9, 315, y + 2, 'SCORE', [1, 1, 1]);
-  drawText('F2', 9, 380, y + 2, 'PERCENT', [1, 1, 1]);
-  drawText('F2', 9, 438, y + 2, 'STATUS', [1, 1, 1]);
-  drawText('F2', 9, 502, y + 2, 'TIME', [1, 1, 1]);
-  y -= 22;
 
   let sumScore = 0;
   let sumMax = 0;
-  list.slice(0, 12).forEach((qRow, idx) => {
+  const maxRows = 10;
+  list.slice(0, maxRows).forEach((qRow, idx) => {
     const qScore = Number(qRow.score) || 0;
     const qTot = Number(qRow.total) || 50;
     const qPct = qRow.percent ?? 0;
     const qPass = qRow.status === 'PASSED';
     sumScore += qScore;
     sumMax += qTot;
-    if (idx % 2 === 1) ops.push(`0.97 0.98 0.99 rg 34 ${y - 4} 527 18 re f`);
-    drawText('F1', 9, 42, y, String(idx + 1));
-    drawText('F1', 9, 64, y, pdfCleanAscii(qRow.subject || 'Quiz').slice(0, 42));
-    drawText('F2', 9, 315, y, `${qScore} / ${qTot}`);
-    drawText('F1', 9, 384, y, `${qPct}%`);
-    drawText('F2', 9, 438, y, qPass ? 'PASSED' : 'FAILED', qPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
-    drawText('F1', 9, 502, y, String(qRow.timeTaken || '-').slice(0, 10));
-    ops.push(`0.88 0.91 0.95 RG 0.5 w 34 ${y - 5} m 561 ${y - 5} l S`);
-    y -= 20;
+    if (idx % 2 === 1) fillRect(M, y - 4, CW, 15, [0.97, 0.98, 0.99]);
+    drawText('F1', 7.5, M + 6, y + 1, String(idx + 1));
+    drawText('F1', 7.4, M + 22, y + 1, pdfCleanAscii(qRow.subject || 'Quiz').slice(0, 38));
+    drawText('F2', 7.5, M + 230, y + 1, `${qScore}/${qTot}`);
+    drawText('F1', 7.5, M + 276, y + 1, `${qPct}%`);
+    drawText('F2', 7.2, M + 312, y + 1, qPass ? 'PASSED' : 'FAILED', qPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11]);
+    drawLine(M, y - 4, M + CW, y - 4, [0.90, 0.92, 0.96], 0.4);
+    y -= 16;
   });
 
-  if (list.length > 0 && y > 95) {
+  if (list.length > 0 && y > 76) {
     const overallPct = sumMax > 0 ? Math.round((sumScore / sumMax) * 100) : 0;
-    ops.push(`0.93 0.95 1.00 rg 34 ${y - 6} 527 22 re f`);
-    drawText('F2', 9.5, 64, y, `AGGREGATE TOTAL (${list.length} Quizzes):`);
-    drawText('F2', 9.5, 315, y, `${sumScore} / ${sumMax}`);
-    drawText('F2', 9.5, 384, y, `${overallPct}%`);
-    y -= 28;
+    fillRect(M, y - 5, CW, 18, [0.92, 0.95, 1.00]);
+    drawText('F2', 8, M + 22, y + 1, `TOTAL (${list.length} Attempt${list.length === 1 ? '' : 's'})`);
+    drawText('F2', 8, M + 230, y + 1, `${sumScore}/${sumMax}`);
+    drawText('F2', 8, M + 276, y + 1, `${overallPct}%`);
+    y -= 24;
   }
 
-  // Pending Units summary per Subject Code
+  // Pending Units compact strip
   const subjUnitMap = new Map();
   list.forEach(qRow => {
     const raw = `${qRow.unitLabel || ''} | ${qRow.subject || ''} | ${qRow.subjectFull || ''}`;
@@ -349,40 +403,42 @@ function buildOfficialResultPdfBuffer(primary, quizzes) {
     if (!subjUnitMap.has(cm)) subjUnitMap.set(cm, new Set());
     const set = subjUnitMap.get(cm);
     if (/all\s*units|i\s*[-]\s*v/i.test(raw)) {
-      ['Unit I', 'Unit II', 'Unit III', 'Unit IV', 'Unit V'].forEach(u => set.add(u));
+      ['I', 'II', 'III', 'IV', 'V'].forEach(u => set.add(u));
     } else {
-      if (/\bIII\b/i.test(raw)) set.add('Unit III');
-      if (/\bIV\b/i.test(raw)) set.add('Unit IV');
-      if (/\bII\b/i.test(raw)) set.add('Unit II');
-      if (/\bV\b/i.test(raw)) set.add('Unit V');
-      if (/\bI\b/i.test(raw)) set.add('Unit I');
+      if (/\bIII\b/i.test(raw)) set.add('III');
+      if (/\bIV\b/i.test(raw)) set.add('IV');
+      if (/\bII\b/i.test(raw)) set.add('II');
+      if (/\bV\b/i.test(raw)) set.add('V');
+      if (/\bI\b/i.test(raw)) set.add('I');
     }
   });
-  if (subjUnitMap.size > 0 && y > 110) {
-    drawText('F2', 10, 34, y, 'PENDING UNITS STATUS (TO COMPLETE):', [0.70, 0.32, 0.04]);
-    y -= 14;
-    const allUnits = ['Unit I', 'Unit II', 'Unit III', 'Unit IV', 'Unit V'];
-    [...subjUnitMap.entries()].slice(0, 4).forEach(([code, doneSet]) => {
-      if (y <= 92) return;
+  if (subjUnitMap.size > 0 && y > 76) {
+    drawText('F2', 7.8, M, y, 'UNIT STATUS:', [0.70, 0.32, 0.04]);
+    y -= 12;
+    const allUnits = ['I', 'II', 'III', 'IV', 'V'];
+    [...subjUnitMap.entries()].slice(0, 3).forEach(([code, doneSet]) => {
+      if (y <= 64) return;
       const done = allUnits.filter(u => doneSet.has(u));
       const pend = allUnits.filter(u => !doneSet.has(u));
-      const line = `${code}: Done [${done.length ? done.join(', ') : 'None'}] | ${pend.length ? 'Pending: ' + pend.join(', ') : 'All 5 Units Completed [100%]'}`;
-      drawText('F1', 8.8, 42, y, line.slice(0, 86), pend.length ? [0.55, 0.25, 0.05] : [0.02, 0.47, 0.34]);
-      y -= 13;
+      const line = `${code}  Done: [${done.length ? done.join(', ') : '-'}]   |   ${pend.length ? 'Pending: ' + pend.join(', ') : 'All 5 Units Done!'}`;
+      drawText('F1', 7.3, M + 4, y, line.slice(0, 74), pend.length ? [0.55, 0.25, 0.05] : [0.02, 0.47, 0.34]);
+      y -= 11;
     });
   }
 
-  ops.push('0.70 0.75 0.82 RG 0.8 w 34 86 m 561 86 l S');
-  drawText('F1', 9, 44, 62, 'Verified Digital Result Report - CrazyCoding CSE Quiz Portal');
-  ops.push('0.20 0.25 0.33 RG 1 w 395 66 m 548 66 l S');
-  drawText('F2', 10, 428, 72, 'Mr. Ankush');
-  drawText('F1', 8.5, 396, 54, 'Asst. Prof., CSE & Founder CrazyCoding');
+  // Minimal Clean Footer
+  drawLine(M, 56, W - M, 56, [0.80, 0.84, 0.90], 0.7);
+  drawText('F1', 7.5, M + 2, 37, 'Verified Digital Copy - CrazyCoding Quiz Portal', [0.42, 0.48, 0.57]);
+  drawText('F1', 7, M + 2, 26, 'Generated automatically for student reference.', [0.55, 0.60, 0.68]);
+  drawLine(W - M - 118, 40, W - M - 2, 40, [0.22, 0.28, 0.36], 0.8);
+  drawText('F2', 8.5, W - M - 88, 44, 'Mr. Ankush');
+  drawText('F1', 7, W - M - 114, 28, 'Asst. Prof., Dept. of CSE', [0.42, 0.48, 0.57]);
 
   const streamContent = ops.join('\n') + '\n';
   const objects = [
     '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
     '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n`,
     `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}endstream\nendobj\n`,
     '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
     '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n'
@@ -802,6 +858,48 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+const ROSTER_FILE = path.join(__dirname, 'section_roster.json');
+
+function updateRosterPhone(quid, name, section, phone) {
+  try {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 10) return false;
+    const formatted = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+    if (!fs.existsSync(ROSTER_FILE)) return false;
+    const roster = JSON.parse(fs.readFileSync(ROSTER_FILE, 'utf8') || '{}');
+    const secKey = String(section || '').trim().toUpperCase();
+    const qNorm = String(quid || '').trim().toLowerCase();
+    const nNorm = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const targetSecs = (secKey && Array.isArray(roster[secKey])) ? [secKey] : Object.keys(roster);
+    let changed = false;
+
+    for (const sk of targetSecs) {
+      const list = Array.isArray(roster[sk]) ? roster[sk] : [];
+      // 1st pass: exact QID match
+      let hit = qNorm ? list.find(r => String(r.qid || '').trim().toLowerCase() === qNorm) : null;
+      // 2nd pass: normalized name match inside same section (if student typed placeholder QID)
+      if (!hit && nNorm && sk === secKey) {
+        hit = list.find(r => String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === nNorm);
+      }
+      if (hit) {
+        if (hit.phone !== formatted) {
+          hit.phone = formatted;
+          changed = true;
+        }
+        break;
+      }
+    }
+    if (changed) {
+      fs.writeFileSync(ROSTER_FILE, JSON.stringify(roster, null, 2), 'utf8');
+      console.log(`[ROSTER PHONE SAVED] ${name || quid} (${secKey}) -> ${formatted}`);
+    }
+    return changed;
+  } catch (e) {
+    console.warn('[ROSTER PHONE WARN]', e.message);
+    return false;
+  }
+}
+
   // API 1: POST /api/submit — Save student result directly to students_database.json
   if (req.method === 'POST' && req.url === '/api/submit') {
     let body = '';
@@ -825,6 +923,9 @@ const server = http.createServer((req, res) => {
         // Write permanently to students_database.json with clean formatting
         fs.writeFileSync(DATA_FILE, JSON.stringify(currentData, null, 2), 'utf8');
 
+        // Auto-save student contact number into section_roster.json
+        updateRosterPhone(newRecord.quid, newRecord.name, newRecord.section, newRecord.phone);
+
         console.log(`[SUCCESS] New student quiz saved to JSON: ${newRecord.name} (QUID: ${newRecord.quid}, Score: ${newRecord.score}/${newRecord.total})`);
 
         // Automatically push update to GitHub repository asynchronously
@@ -836,6 +937,24 @@ const server = http.createServer((req, res) => {
         console.error('[ERROR] Failed to save submission:', err);
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API 1B: POST /api/roster/phone — Auto-capture student phone number on login / quiz start
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/roster/phone') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const p = JSON.parse(body || '{}');
+        const updated = updateRosterPhone(p.quid, p.name, p.section, p.phone);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok', updated }));
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: e.message }));
       }
     });
     return;
@@ -889,6 +1008,21 @@ const server = http.createServer((req, res) => {
     const localIP = getLocalIP();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({ localIP, port: PORT, publicBaseUrl: `http://${localIP}:${PORT}` }));
+    return;
+  }
+
+  // API 4B: GET /api/roster — Section-wise student roster for Pending Tracker
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/roster') {
+    const rosterFile = path.join(__dirname, 'section_roster.json');
+    fs.readFile(rosterFile, 'utf8', (err, raw) => {
+      if (err) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end('{}');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(raw);
+    });
     return;
   }
 

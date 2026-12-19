@@ -1,0 +1,19 @@
+{
+  "byPhone": {
+    "919568326772": {
+      "lastSentAt": 1797663200227,
+      "lastChannel": "whatsapp",
+      "name": "Demo Student",
+      "quid": "QUID-101"
+    }
+  },
+  "history": [
+    {
+      "at": "19/12/2026, 12:23:20 pm",
+      "name": "Demo Student",
+      "phone": "919568326772",
+      "via": "whatsapp",
+      "status": "sent"
+    }
+  ]
+}

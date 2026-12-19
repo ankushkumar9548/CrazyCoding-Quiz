@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "frequency": "weekly",
+  "channel": "whatsapp",
+  "smsProvider": "fast2sms",
+  "fast2smsApiKey": "",
+  "twilioAccountSid": "",
+  "twilioAuthToken": "",
+  "twilioFrom": "",
+  "messageTemplate": "Namaste {name}! CrazyCoding Quiz Reminder: Apni taiyari strong rakhne ke liye aaj ek naya Unit MCQ test zaroor practice karein. Last score: {score}/{total} ({percent}%). Portal: {portalUrl} — Prof. Ankush (CSE)",
+  "lastRunAt": "19/12/2026, 12:23:20 pm"
+}
