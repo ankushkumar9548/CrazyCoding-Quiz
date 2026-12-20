@@ -982,13 +982,17 @@
 
         <div id="tabLockAlertBox" style="padding:0.75rem; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; margin-bottom:0.85rem;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <div style="font-size:0.8rem; font-weight:800; color:#991b1b;">🔒 Tab-Switch Locked Students — Re-Exam SMS/WA</div>
-            <span id="tabLockCountBadge" style="background:#dc2626; color:#fff; padding:2px 8px; border-radius:999px; font-size:0.74rem; font-weight:700;">0 Locked</span>
+            <div style="font-size:0.8rem; font-weight:800; color:#991b1b;">⚠️ Tab-Switch Alerts — Re-Exam SMS/WA</div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <span id="tabLockCountBadge" style="background:#dc2626; color:#fff; padding:2px 8px; border-radius:999px; font-size:0.73rem; font-weight:700;">0 Locked (3+)</span>
+              <span id="tabSwitchAnyCountBadge" style="background:#d97706; color:#fff; padding:2px 8px; border-radius:999px; font-size:0.73rem; font-weight:700;">0 Switched (1+)</span>
+            </div>
           </div>
-          <div id="tabLockPreviewList" style="font-size:0.75rem; color:#7f1d1d; margin-bottom:8px; max-height:95px; overflow-y:auto;">Loading locked students...</div>
+          <div id="tabLockPreviewList" style="font-size:0.75rem; color:#7f1d1d; margin-bottom:8px; max-height:115px; overflow-y:auto;">Loading tab-switch students...</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" id="btnTabLockSendTest" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c;" onclick="sendTabLockReexamAlertsUi(true)">🧪 Send Sample (Test No.)</button>
-            <button type="button" id="btnTabLockSendAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#dc2626,#991b1b); border:none; font-weight:700;" onclick="sendTabLockReexamAlertsUi(false)">🔒 Send Re-Exam SMS to Locked Students</button>
+            <button type="button" id="btnTabLockSendTest" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c;" onclick="sendTabLockReexamAlertsUi(true, 'any')">🧪 Sample (Test No.)</button>
+            <button type="button" id="btnTabLockSendAll" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c; font-weight:700;" onclick="sendTabLockReexamAlertsUi(false, 'locked')">🔒 Send Only Locked (3+)</button>
+            <button type="button" id="btnTabSwitchAnySendAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#d97706,#b45309); border:none; font-weight:700;" onclick="sendTabLockReexamAlertsUi(false, 'any')">⚠️ Send to ALL Tab-Switchers (1+)</button>
           </div>
           <div id="tabLockActionStatus" style="display:none; margin-top:8px; font-size:0.8rem; padding:6px 10px; border-radius:6px;"></div>
         </div>
@@ -1338,6 +1342,6 @@
   <script src="bank_sem8.js"></script>
   <script src="bank_board_10.js?v=20261228"></script>
   <script src="bank_board_12.js?v=20261228"></script>
-  <script src="script.js?v=20261228-mft22"></script>
+  <script src="script.js?v=20261228-mft23"></script>
 </body>
 </html>

@@ -1024,7 +1024,7 @@ function canonicalSubjUnitKey(rawSubj) {
   return normDelSubj(s);
 }
 
-function getTabSwitchLockedStudents() {
+function getTabSwitchLockedStudents(minTabs = 3, includeCleanlyPassed = false) {
   const delStore = loadDeletedStore();
   const rows = [];
   try {
@@ -1063,28 +1063,30 @@ function getTabSwitchLockedStudents() {
 
   // Track subjects/units where student already PASSED cleanly (tabSwitches < 3)
   const cleanPassedKeys = new Set();
-  rows.forEach(r => {
-    const digits = resolveDigits(r);
-    if (!digits) return;
-    const subjKey = canonicalSubjUnitKey(r.subject || r.subjectFull || '');
-    const pct = Number(r.percent !== undefined ? r.percent : (r.total ? (Number(r.score) / Number(r.total)) * 100 : 0));
-    const tabs = Number(r.tabSwitches) || 0;
-    if (pct >= 40 && tabs < 3 && subjKey) {
-      cleanPassedKeys.add(`${digits}|${subjKey}`);
-    }
-  });
+  if (!includeCleanlyPassed) {
+    rows.forEach(r => {
+      const digits = resolveDigits(r);
+      if (!digits) return;
+      const subjKey = canonicalSubjUnitKey(r.subject || r.subjectFull || '');
+      const pct = Number(r.percent !== undefined ? r.percent : (r.total ? (Number(r.score) / Number(r.total)) * 100 : 0));
+      const tabs = Number(r.tabSwitches) || 0;
+      if (pct >= 40 && tabs < 3 && subjKey) {
+        cleanPassedKeys.add(`${digits}|${subjKey}`);
+      }
+    });
+  }
 
   const byPhone = new Map();
   rows.forEach(r => {
     if (!r) return;
     const tabs = Number(r.tabSwitches) || 0;
-    const isLocked = tabs >= 3 || r.autoLockedByTabSwitch === true;
-    if (!isLocked) return;
+    const isHit = tabs >= minTabs || r.autoLockedByTabSwitch === true;
+    if (!isHit) return;
     const digits = resolveDigits(r);
     if (!digits) return;
     const subjLabel = String(r.subject || r.subjectFull || 'Quiz Exam').trim();
     const subjKey = canonicalSubjUnitKey(subjLabel);
-    if (subjKey && cleanPassedKeys.has(`${digits}|${subjKey}`)) return;
+    if (!includeCleanlyPassed && subjKey && cleanPassedKeys.has(`${digits}|${subjKey}`)) return;
 
     if (!byPhone.has(digits)) {
       byPhone.set(digits, {
@@ -1106,30 +1108,38 @@ function getTabSwitchLockedStudents() {
     }
   });
 
-  return Array.from(byPhone.values());
+  return Array.from(byPhone.values()).sort((a, b) => (b.maxTabSwitches - a.maxTabSwitches) || a.section.localeCompare(b.section) || a.name.localeCompare(b.name));
 }
 
-function formatTabLockReexamMessage(student, portalUrl) {
+function formatTabLockReexamMessage(student, portalUrl, scope = 'locked') {
   const name = student.name || 'Student';
   const quid = student.quid || 'N/A';
   const sec = student.section || '-';
+  const maxTabs = Number(student.maxTabSwitches) || 1;
   const subjList = Array.isArray(student.lockedSubjects) && student.lockedSubjects.length > 0
     ? student.lockedSubjects.map((s, i) => `${i + 1}. ${s}`).join('\n')
     : '1. CS31105 — Front-End Web Development';
+  const isLockedMsg = scope !== 'any' || maxTabs >= 3;
+  const heading = isLockedMsg
+    ? '⚠️ *Exam Auto-Locked / Tab-Switch Alert*'
+    : '⚠️ *Tab-Switch Warning — Re-Attempt Notice*';
+  const intro = maxTabs >= 3
+    ? `Aapke neeche diye gaye exam mein *${maxTabs} baar Tab/App switch* hone ki wajah se exam auto-lock (auto-submit) ho gaya tha:`
+    : `Aapke neeche diye gaye exam attempt mein *${maxTabs} Tab/App switch* detect hue hain:`;
   return [
     `Dear Student (*${name}*),`,
     ``,
-    `⚠️ *Exam Auto-Locked Alert (Tab Switch)*`,
-    `🆔 QID: ${quid}  |  🏫 Section: ${sec}`,
+    heading,
+    `🆔 QID: ${quid}  |  🏫 Section: ${sec}  |  🔁 Tab Switches: ${maxTabs}`,
     ``,
-    `Aapka neeche diya gaya exam *3 baar Tab/App switch* hone ki wajah se auto-lock (auto-submit) ho gaya tha:`,
+    intro,
     subjList,
     ``,
-    `✅ *Aap is exam ko dobara (Re-Attempt) de sakte hain.*`,
-    `Kripya dhyan rakhein:`,
-    `• Quiz shuru karne ke baad Tab / App switch na karein`,
+    `✅ *Kripya ye exam bina Tab/App switch kiye cleanly dobara (Re-Attempt) dein.*`,
+    `Dhyan rakhein:`,
+    `• Quiz shuru karne ke baad Tab / App switch bilkul na karein`,
     `• Fullscreen mode se bahar na jayein`,
-    `• Kam se kam 40% score laakar exam cleanly complete karein`,
+    `• 0 Tab Switch ke saath kam se kam 40% score laakar complete karein`,
     ``,
     `🔗 *Re-Exam Portal Link:*`,
     portalUrl,
@@ -1140,6 +1150,7 @@ function formatTabLockReexamMessage(student, portalUrl) {
 }
 
 async function sendTabLockReexamAlerts(options = {}) {
+  const scope = options.scope === 'any' ? 'any' : 'locked';
   const isManualBulk = !options.dryRun && !options.testPhone && !options.targetStudent;
   if (isManualBulk && tabLockSendInProgress) {
     return { status: 'busy', message: 'Re-exam SMS alert job already running.' };
@@ -1150,32 +1161,33 @@ async function sendTabLockReexamAlerts(options = {}) {
   const logData = loadReminderLog();
   const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
   const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
-  const allLocked = getTabSwitchLockedStudents();
+  const allTargets = scope === 'any' ? getTabSwitchLockedStudents(1, true) : getTabSwitchLockedStudents(3, false);
 
   let targets = [];
   if (options.targetStudent && options.targetStudent.phoneDigits) {
     targets = [options.targetStudent];
   } else if (testPhoneDigits) {
-    const matched = allLocked.find(s => s.phoneDigits === testPhoneDigits);
+    const matched = allTargets.find(s => s.phoneDigits === testPhoneDigits);
     targets = [matched || {
-      quid: 'TEST-LOCK',
+      quid: 'TEST-TAB',
       name: 'Sample Student',
       section: 'I',
       phoneDigits: testPhoneDigits,
       lockedSubjects: ['CS31105 — Front-End Web Development • Unit II'],
       lockedCount: 1,
-      maxTabSwitches: 3
+      maxTabSwitches: scope === 'any' ? 1 : 3
     }];
   } else {
-    targets = allLocked;
+    targets = allTargets;
   }
 
   if (options.dryRun) {
     return {
       status: 'dry_run',
+      scope,
       targeted: targets.length,
-      students: targets.map(s => ({ quid: s.quid, name: s.name, section: s.section, phoneDigits: s.phoneDigits, lockedSubjects: s.lockedSubjects, lockedCount: s.lockedCount })),
-      sampleMessage: targets[0] ? formatTabLockReexamMessage(targets[0], portalUrl) : ''
+      students: targets.map(s => ({ quid: s.quid, name: s.name, section: s.section, phoneDigits: s.phoneDigits, maxTabSwitches: s.maxTabSwitches, lockedSubjects: s.lockedSubjects, lockedCount: s.lockedCount })),
+      sampleMessage: targets[0] ? formatTabLockReexamMessage(targets[0], portalUrl, scope) : ''
     };
   }
 
@@ -1184,7 +1196,7 @@ async function sendTabLockReexamAlerts(options = {}) {
   const details = [];
 
   for (const student of targets) {
-    const msg = formatTabLockReexamMessage(student, portalUrl);
+    const msg = formatTabLockReexamMessage(student, portalUrl, scope);
     const sentVia = [];
     const errors = [];
 
@@ -1370,7 +1382,8 @@ function getReminderStatusSnapshot() {
     return !prev || !prev.lastSentAt || (now - Number(prev.lastSentAt)) >= intervalMs;
   }).length;
 
-  const tabLockedStudents = getTabSwitchLockedStudents();
+  const tabLockedStudents = getTabSwitchLockedStudents(3, false);
+  const tabSwitchAnyStudents = getTabSwitchLockedStudents(1, true);
   return {
     config: {
       enabled: !!cfg.enabled,
@@ -1389,6 +1402,16 @@ function getReminderStatusSnapshot() {
       quid: s.quid,
       name: s.name,
       section: s.section,
+      maxTabSwitches: s.maxTabSwitches,
+      lockedCount: s.lockedCount,
+      lockedSubjects: s.lockedSubjects
+    })),
+    tabSwitchAnyCount: tabSwitchAnyStudents.length,
+    tabSwitchAnyStudents: tabSwitchAnyStudents.map(s => ({
+      quid: s.quid,
+      name: s.name,
+      section: s.section,
+      maxTabSwitches: s.maxTabSwitches,
       lockedCount: s.lockedCount,
       lockedSubjects: s.lockedSubjects
     })),
@@ -1991,6 +2014,7 @@ function updateRosterPhone(quid, name, section, phone) {
         const payload = JSON.parse(body || '{}');
         const result = await sendTabLockReexamAlerts({
           testPhone: payload.testPhone || '',
+          scope: payload.scope === 'any' ? 'any' : 'locked',
           dryRun: !!payload.dryRun
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });

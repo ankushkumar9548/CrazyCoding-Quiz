@@ -5704,19 +5704,23 @@ function renderReminderSnapshot(snap) {
       `<span>👥 Unique Students: <strong>${snap.totalUniqueStudents || 0}</strong></span>` +
       `<span>⏳ Due Now: <strong>${snap.dueCount || 0}</strong></span>` +
       `<span>${snap.waReady ? '🟢 WA Ready' : '⚪ WA Not Connected'}</span>` +
-      `<span>🔒 Tab-Locked: <strong>${snap.tabLockLockedCount || 0}</strong></span>` +
+      `<span>🔒 Locked (3+): <strong>${snap.tabLockLockedCount || 0}</strong></span>` +
+      `<span>⚠️ Tab-Switch (1+): <strong>${snap.tabSwitchAnyCount || 0}</strong></span>` +
       `<span>🕒 Last Run: <strong>${escapeHtml(cfg.lastRunAt || 'Never')}</strong></span>`;
   }
   const lockBadge = document.getElementById('tabLockCountBadge');
+  const anyBadge = document.getElementById('tabSwitchAnyCountBadge');
   const lockListEl = document.getElementById('tabLockPreviewList');
   const lockedArr = Array.isArray(snap.tabLockLockedStudents) ? snap.tabLockLockedStudents : [];
-  if (lockBadge) lockBadge.textContent = `${lockedArr.length} Locked`;
+  const anyArr = Array.isArray(snap.tabSwitchAnyStudents) ? snap.tabSwitchAnyStudents : [];
+  if (lockBadge) lockBadge.textContent = `${lockedArr.length} Locked (3+)`;
+  if (anyBadge) anyBadge.textContent = `${anyArr.length} Switched (1+)`;
   if (lockListEl) {
-    if (lockedArr.length === 0) {
-      lockListEl.innerHTML = '<em>✅ Abhi koi student tab-switch locked (re-exam pending) nahi hai.</em>';
+    if (anyArr.length === 0) {
+      lockListEl.innerHTML = '<em>✅ Abhi kisi student ne tab switch nahi kiya hai.</em>';
     } else {
-      lockListEl.innerHTML = lockedArr.map((st, idx) =>
-        `<div>${idx + 1}. <strong>${escapeHtml(st.name)}</strong> (${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)}) — ${escapeHtml((st.lockedSubjects || []).join(', '))}</div>`
+      lockListEl.innerHTML = anyArr.map((st, idx) =>
+        `<div>${idx + 1}. <strong>${escapeHtml(st.name)}</strong> (${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)} • <strong>${Number(st.maxTabSwitches) || 1}x tab</strong>) — ${escapeHtml((st.lockedSubjects || []).join(', '))}</div>`
       ).join('');
     }
   }
@@ -5782,9 +5786,11 @@ async function openAdminReminderModal() {
   }
 }
 
-window.sendTabLockReexamAlertsUi = async function(isTest) {
+window.sendTabLockReexamAlertsUi = async function(isTest, scope = 'locked') {
+  const mode = scope === 'any' ? 'any' : 'locked';
   const statusEl = document.getElementById('tabLockActionStatus');
   const btnAll = document.getElementById('btnTabLockSendAll');
+  const btnAny = document.getElementById('btnTabSwitchAnySendAll');
   const btnTest = document.getElementById('btnTabLockSendTest');
   const setSt = (msg, isErr) => {
     if (!statusEl) return;
@@ -5801,21 +5807,30 @@ window.sendTabLockReexamAlertsUi = async function(isTest) {
       return;
     }
     if (!isTest) {
-      const badgeTxt = (document.getElementById('tabLockCountBadge')?.textContent || '').trim();
+      const badgeId = mode === 'any' ? 'tabSwitchAnyCountBadge' : 'tabLockCountBadge';
+      const badgeTxt = (document.getElementById(badgeId)?.textContent || '').trim();
       if (/^0\b/.test(badgeTxt)) {
-        setSt('✅ Abhi koi student tab-switch locked (re-exam pending) nahi hai.', false);
+        setSt(mode === 'any' ? '✅ Kisi student ne tab switch nahi kiya hai.' : '✅ Abhi koi student tab-switch locked (3+) nahi hai.', false);
         return;
       }
-      const ok = confirm('Kya aap sabhi tab-switch locked students ko dobara exam (Re-Exam) dene ka WhatsApp/SMS abhi bhejna chahte hain?');
-      if (!ok) return;
+      const confirmMsg = mode === 'any'
+        ? `Kya aap UN SABHI students (${badgeTxt}) ko ek saath WhatsApp/SMS bhejna chahte hain jinhone 1 ya zyada baar tab switch kiya hai?`
+        : `Kya aap sabhi tab-switch locked students (${badgeTxt}) ko dobara exam (Re-Exam) dene ka WhatsApp/SMS abhi bhejna chahte hain?`;
+      if (!confirm(confirmMsg)) return;
     }
     if (btnAll) btnAll.disabled = true;
+    if (btnAny) btnAny.disabled = true;
     if (btnTest) btnTest.disabled = true;
-    setSt(isTest ? '⏳ Sample Re-Exam SMS bheja ja raha hai...' : '⏳ Tab-switch locked students ko Re-Exam SMS bheja ja raha hai...', false);
+    setSt(
+      isTest
+        ? '⏳ Sample Tab-Switch SMS bheja ja raha hai...'
+        : (mode === 'any' ? '⏳ ALL tab-switch students (1+) ko SMS bheja ja raha hai...' : '⏳ Tab-switch locked students (3+) ko Re-Exam SMS bheja ja raha hai...'),
+      false
+    );
     const res = await fetchWaBridge('/api/tab-lock-alert/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ testPhone })
+      body: JSON.stringify({ testPhone, scope: mode })
     });
     const data = await res.json();
     if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
@@ -5829,6 +5844,7 @@ window.sendTabLockReexamAlertsUi = async function(isTest) {
     setSt('Error: ' + e.message, true);
   } finally {
     if (btnAll) btnAll.disabled = false;
+    if (btnAny) btnAny.disabled = false;
     if (btnTest) btnTest.disabled = false;
   }
 };
