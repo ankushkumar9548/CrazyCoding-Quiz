@@ -2148,19 +2148,38 @@ window.filterResultAnswerReview = function(filter) {
 function renderResult(total, practiceReview = null) {
   if (dom.resultPassFail) {
     if (practiceReview) {
-      dom.resultPassFail.textContent = practiceReview.passed
-        ? `✅ PASSED (${practiceReview.pct}%)`
-        : `❌ FAILED (${practiceReview.pct}%)`;
-      dom.resultPassFail.className = practiceReview.passed ? 'passfail-badge pass' : 'passfail-badge fail';
+      const meta = getSelectedSubjectMeta();
+      const normQuid = String(state.studentQuid || '').trim().toLowerCase();
+      const myPassedRows = getStoredSubmissions().filter(r =>
+        String(r.quid || '').trim().toLowerCase() === normQuid &&
+        (String(r.status || '').toUpperCase() === 'PASSED' || Number(r.percent) >= 40)
+      );
+      const passedSummary = computePendingUnitsForStudent(myPassedRows, meta.subjectCode)[0];
+      const passedCount = passedSummary ? passedSummary.completedUnits.length : 0;
+      const pendingList = passedSummary ? passedSummary.pendingUnits.map(u => u.roman).join(', ') : '';
+      const allCleared = practiceReview.passed && passedCount === 5;
+
+      if (allCleared) {
+        dom.resultPassFail.textContent = `✅ PASSED — All 5 Units Clear (${practiceReview.pct}%)`;
+        dom.resultPassFail.className = 'passfail-badge pass';
+      } else {
+        dom.resultPassFail.textContent = practiceReview.passed
+          ? `⏳ PENDING (${passedCount}/5 Units Passed • ${practiceReview.pct}%)`
+          : `⏳ PENDING — Retake (${practiceReview.pct}%)`;
+        dom.resultPassFail.className = 'passfail-badge pending';
+      }
+      if (dom.resultVibeBanner) {
+        dom.resultVibeBanner.textContent = allCleared
+          ? `🎉 Badhai ho! Aapne sabhi 5 Units pass kar liye hain! Latest Score: ${practiceReview.correct}/${practiceReview.total} (${practiceReview.pct}%).`
+          : `⏳ Result Status: PENDING — Score: ${practiceReview.correct}/${practiceReview.total} (${practiceReview.pct}%). Jab tak saare 5 Units PASS (≥40%) nahi honge, status PENDING rahega aur reminders aate rahenge.${pendingList ? ' Remaining: ' + pendingList : ''}`;
+      }
     } else {
       dom.resultPassFail.textContent = '\u2705 SUBMITTED';
       dom.resultPassFail.className   = 'passfail-badge pass';
+      if (dom.resultVibeBanner) {
+        dom.resultVibeBanner.textContent = '🔒 Quiz Submitted Successfully! Your responses have been encrypted and recorded for Prof. Ankush. Result will be declared by faculty.';
+      }
     }
-  }
-  if (dom.resultVibeBanner) {
-    dom.resultVibeBanner.textContent = practiceReview
-      ? `🎯 Score: ${practiceReview.correct} / ${practiceReview.total} (${practiceReview.pct}%) — Right: ${practiceReview.correct} | Wrong: ${practiceReview.incorrect} | Skipped: ${practiceReview.unattempted}. Neeche har question ka sahi/galat jawab aur example dekhein!`
-      : '🔒 Quiz Submitted Successfully! Your responses have been encrypted and recorded for Prof. Ankush. Result will be declared by faculty.';
   }
 
   if (dom.rStudentName) {
@@ -2976,7 +2995,9 @@ function wireEvents() {
   const btnRemTest = document.getElementById('btnRemSendTest');
   if (btnRemTest) btnRemTest.addEventListener('click', () => triggerAdminReminderRun(true));
   const btnRemRun = document.getElementById('btnRemRunNow');
-  if (btnRemRun) btnRemRun.addEventListener('click', () => triggerAdminReminderRun(false));
+  if (btnRemRun) btnRemRun.addEventListener('click', () => triggerAdminReminderRun(false, false));
+  const btnRemRunAll = document.getElementById('btnRemRunNowAll');
+  if (btnRemRunAll) btnRemRunAll.addEventListener('click', () => triggerAdminReminderRun(false, true));
   if (dom.btnCloseAdminWaQrModal) dom.btnCloseAdminWaQrModal.addEventListener('click', closeAdminWaQrModal);
   if (dom.btnCloseAdminWaQrBottom) dom.btnCloseAdminWaQrBottom.addEventListener('click', closeAdminWaQrModal);
   if (dom.adminWaQrModal) {
@@ -5222,9 +5243,18 @@ function generateStudentResultPdfString(record, allList = null) {
   const M = 18;
   const CW = W - M * 2;
   const pctClamped = Math.max(0, Math.min(100, Number(pct) || 0));
-  const accentRgb = isPass ? [0.06, 0.72, 0.51] : [0.90, 0.25, 0.28];
-  const accentDark = isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11];
-  const accentBg = isPass ? [0.93, 0.99, 0.96] : [1.00, 0.95, 0.95];
+  // Overall status: PASSED only when ALL 5 units are passed (>= 40%), else PENDING
+  const overallPassedSet = new Set();
+  sameStudentQuizzes.forEach(qRow => {
+    const qPass = qRow.status === 'PASSED' || Number(qRow.percent) >= 40;
+    if (!qPass) return;
+    extractUnitKeysFromRecord(qRow).forEach(u => overallPassedSet.add(u));
+  });
+  const isAllUnitsPassed = isPass && overallPassedSet.size === 5;
+  const accentRgb = isAllUnitsPassed ? [0.06, 0.72, 0.51] : (isPass ? [0.85, 0.47, 0.02] : [0.90, 0.25, 0.28]);
+  const accentDark = isAllUnitsPassed ? [0.02, 0.47, 0.34] : (isPass ? [0.70, 0.32, 0.04] : [0.73, 0.11, 0.11]);
+  const accentBg = isAllUnitsPassed ? [0.93, 0.99, 0.96] : (isPass ? [1.00, 0.97, 0.92] : [1.00, 0.95, 0.95]);
+  const headerBadgeText = isAllUnitsPassed ? 'PASSED' : 'PENDING';
 
   const fillRect = (x, y, w, h, rgb) => {
     ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${x} ${y} ${w} ${h} re f`);
@@ -5248,8 +5278,9 @@ function generateStudentResultPdfString(record, allList = null) {
   drawText('F1', 8, M + 12, 519, 'Evaluator: Mr. Ankush  (Asst. Prof., CSE)', [0.82, 0.87, 0.94]);
 
   fillRect(W - M - 84, 535, 72, 24, accentRgb);
-  drawText('F2', 10, W - M - (isPass ? 68 : 66), 543, isPass ? 'PASSED' : 'FAILED', [1, 1, 1]);
-  drawText('F1', 7.5, W - M - 82, 519, pdfSanitizeAscii(String(record.timestamp || new Date().toLocaleDateString('en-IN'))).slice(0, 18), [0.76, 0.82, 0.90]);
+  drawText('F2', 9.5, W - M - (headerBadgeText === 'PASSED' ? 68 : 71), 543, headerBadgeText, [1, 1, 1]);
+  drawText('F1', 7.2, W - M - 82, 524, `${overallPassedSet.size}/5 Units Passed`, [0.82, 0.87, 0.94]);
+  drawText('F1', 7.0, W - M - 82, 514, pdfSanitizeAscii(String(record.timestamp || new Date().toLocaleDateString('en-IN'))).slice(0, 18), [0.72, 0.78, 0.88]);
 
   // Student Profile Box (2-col)
   fillRect(M, 434, CW, 60, [0.97, 0.98, 0.99]);
@@ -5679,18 +5710,25 @@ async function saveAdminReminderConfig() {
   }
 }
 
-async function triggerAdminReminderRun(isTest) {
+async function triggerAdminReminderRun(isTest, forceAll = false) {
   try {
     const testPhone = isTest ? (document.getElementById('remTestPhone')?.value.trim() || '') : '';
     if (isTest && testPhone.replace(/\D/g, '').length < 10) {
       setReminderActionStatus('Please enter a valid 10-digit mobile number for test.', true);
       return;
     }
-    setReminderActionStatus(isTest ? '⏳ Sending test reminder...' : '⏳ Sending reminders to due students...', false);
+    if (!isTest && forceAll) {
+      const ok = confirm('Kya aap sabhi students ko ek saath MCQ Practice reminder message abhi bhejna chahte hain?');
+      if (!ok) return;
+    }
+    setReminderActionStatus(
+      isTest ? '⏳ Sending test reminder...' : (forceAll ? '⏳ Sabhi students ko MCQ Practice alert bheja ja raha hai...' : '⏳ Sending reminders to due students...'),
+      false
+    );
     const res = await fetchWaBridge('/api/reminders/run-now', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ testPhone })
+      body: JSON.stringify({ testPhone, force: !!forceAll })
     });
     const data = await res.json();
     if (data && data.snapshot) renderReminderSnapshot(data.snapshot);

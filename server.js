@@ -285,9 +285,27 @@ function buildOfficialResultPdfBuffer(primary, quizzes) {
   const CW = W - M * 2; // 384pt content width
 
   const ops = [];
-  const accentRgb = isPass ? [0.06, 0.72, 0.51] : [0.90, 0.25, 0.28];
-  const accentDark = isPass ? [0.02, 0.47, 0.34] : [0.73, 0.11, 0.11];
-  const accentBg = isPass ? [0.93, 0.99, 0.96] : [1.00, 0.95, 0.95];
+  // Overall status: PASSED only when ALL 5 units are passed (>= 40%), otherwise PENDING
+  const overallPassedSet = new Set();
+  list.forEach(qRow => {
+    const qPass = qRow.status === 'PASSED' || Number(qRow.percent) >= 40;
+    if (!qPass) return;
+    const raw = `${qRow.unitLabel || ''} | ${qRow.subject || ''} | ${qRow.subjectFull || ''}`;
+    if (/all\s*units|i\s*[-]\s*v/i.test(raw)) {
+      ['I', 'II', 'III', 'IV', 'V'].forEach(u => overallPassedSet.add(u));
+    } else {
+      if (/\bIII\b/i.test(raw)) overallPassedSet.add('III');
+      if (/\bIV\b/i.test(raw)) overallPassedSet.add('IV');
+      if (/\bII\b/i.test(raw)) overallPassedSet.add('II');
+      if (/\bV\b/i.test(raw)) overallPassedSet.add('V');
+      if (/\bI\b/i.test(raw)) overallPassedSet.add('I');
+    }
+  });
+  const isAllUnitsPassed = isPass && overallPassedSet.size === 5;
+  const accentRgb = isAllUnitsPassed ? [0.06, 0.72, 0.51] : (isPass ? [0.85, 0.47, 0.02] : [0.90, 0.25, 0.28]);
+  const accentDark = isAllUnitsPassed ? [0.02, 0.47, 0.34] : (isPass ? [0.70, 0.32, 0.04] : [0.73, 0.11, 0.11]);
+  const accentBg = isAllUnitsPassed ? [0.93, 0.99, 0.96] : (isPass ? [1.00, 0.97, 0.92] : [1.00, 0.95, 0.95]);
+  const headerBadgeText = isAllUnitsPassed ? 'PASSED' : 'PENDING';
 
   const fillRect = (x, y, w, h, rgb) => {
     ops.push(`${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${x} ${y} ${w} ${h} re f`);
@@ -316,8 +334,9 @@ function buildOfficialResultPdfBuffer(primary, quizzes) {
 
   // Status Pill Badge inside header (top-right)
   fillRect(W - M - 84, 535, 72, 24, accentRgb);
-  drawText('F2', 10, W - M - (isPass ? 68 : 66), 543, isPass ? 'PASSED' : 'FAILED', [1, 1, 1]);
-  drawText('F1', 7.5, W - M - 82, 519, pdfCleanAscii(String(primary.timestamp || '')).slice(0, 18), [0.76, 0.82, 0.90]);
+  drawText('F2', 9.5, W - M - (headerBadgeText === 'PASSED' ? 68 : 71), 543, headerBadgeText, [1, 1, 1]);
+  drawText('F1', 7.2, W - M - 82, 524, `${overallPassedSet.size}/5 Units Passed`, [0.82, 0.87, 0.94]);
+  drawText('F1', 7.0, W - M - 82, 514, pdfCleanAscii(String(primary.timestamp || '')).slice(0, 18), [0.72, 0.78, 0.88]);
 
   // Compact 2-Column Student Profile Card
   fillRect(M, 434, CW, 60, [0.97, 0.98, 0.99]);
@@ -473,7 +492,7 @@ const DEFAULT_REMINDER_CONFIG = {
   twilioAccountSid: '',
   twilioAuthToken: '',
   twilioFrom: '',
-  messageTemplate: 'Namaste {name}! CrazyCoding Quiz Reminder: Apni taiyari strong rakhne ke liye aaj ek naya Unit MCQ test zaroor practice karein. Last score: {score}/{total} ({percent}%). Portal: {portalUrl} — Prof. Ankush (CSE)',
+  messageTemplate: 'Namaste {name}! Aapko CS31105 (Front-End Web Development) ke MCQ ki practice karni hai. Kripya portal par login karke apna MAIN CBT - 100 Special MCQs test zaroor attempt karein! Portal: {portalUrl} - Prof. Ankush (CSE)',
   lastRunAt: null
 };
 
@@ -522,26 +541,105 @@ function normalizeIndiaPhoneDigits(rawPhone) {
   return digits.length >= 10 ? digits : '';
 }
 
+function extractPassedUnitSet(row) {
+  const s = new Set();
+  if (!row) return s;
+  const passed = String(row.status || '').toUpperCase() === 'PASSED' || Number(row.percent) >= 40;
+  if (!passed) return s;
+  const hay = [row.unitLabel || '', row.subject || '', row.subjectFull || ''].join(' | ');
+  if (/all\s*units|i\s*[-–—]\s*v/i.test(hay)) {
+    ['I', 'II', 'III', 'IV', 'V'].forEach(u => s.add(u));
+  } else {
+    if (/\bIII\b|\bUnit\s*3\b/i.test(hay)) s.add('III');
+    if (/\bIV\b|\bUnit\s*4\b/i.test(hay)) s.add('IV');
+    if (/\bII\b|\bUnit\s*2\b/i.test(hay)) s.add('II');
+    if (/\bV\b|\bUnit\s*5\b/i.test(hay)) s.add('V');
+    if (/\bI\b|\bUnit\s*1\b/i.test(hay)) s.add('I');
+  }
+  return s;
+}
+
 function getUniqueStudentsForReminders() {
-  let rows = [];
-  try {
-    rows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
-  } catch (e) { rows = []; }
   const map = new Map();
-  rows.forEach((raw, idx) => {
+  const upsert = (raw, idx, tsFallback = 0) => {
     const rec = normalizeServerRecord(raw, idx);
     if (!rec) return;
     const digits = normalizeIndiaPhoneDigits(rec.phone);
     if (!digits) return;
     const existing = map.get(digits);
-    if (!existing || (Number(rec.id) || 0) > (Number(existing.id) || 0)) {
-      map.set(digits, Object.assign({}, rec, { phoneDigits: digits }));
+    const recId = Number(rec.id) || tsFallback;
+    const passedSet = existing && existing._passedSet ? existing._passedSet : new Set();
+    extractPassedUnitSet(rec).forEach(u => passedSet.add(u));
+    if (!existing || recId > (Number(existing.id) || 0)) {
+      map.set(digits, Object.assign({}, rec, { id: recId, phoneDigits: digits, _passedSet: passedSet }));
+    } else {
+      existing._passedSet = passedSet;
     }
+  };
+
+  // 1. Local server submissions (students_database.json)
+  try {
+    const localRows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+    (Array.isArray(localRows) ? localRows : []).forEach((r, i) => upsert(r, i, 2000 + i));
+  } catch (e) {}
+
+  // 2. Google Sheet snapshot (google_sheet_snapshot.json — real students across all sections)
+  try {
+    const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+    if (fs.existsSync(snapPath)) {
+      const snapRows = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
+      (Array.isArray(snapRows) ? snapRows : []).forEach((r, i) => upsert(r, i, 1000 + i));
+    }
+  } catch (e) {}
+
+  // 3. Section roster saved phone numbers (section_roster.json — captures logins even before submit)
+  try {
+    const rosterPath = path.join(__dirname, 'section_roster.json');
+    if (fs.existsSync(rosterPath)) {
+      const roster = JSON.parse(fs.readFileSync(rosterPath, 'utf8') || '{}');
+      Object.keys(roster).forEach(sec => {
+        const list = Array.isArray(roster[sec]) ? roster[sec] : [];
+        list.forEach((st, i) => {
+          const digits = normalizeIndiaPhoneDigits(st.phone);
+          if (!digits || map.has(digits)) return;
+          map.set(digits, {
+            id: 1 + i,
+            quid: st.qid || 'N/A',
+            name: st.name || 'Student',
+            section: sec,
+            phone: st.phone,
+            phoneDigits: digits,
+            subject: 'CS31105 - Front-End Web Development',
+            score: 0,
+            total: 100,
+            percent: 0,
+            _passedSet: new Set()
+          });
+        });
+      });
+    }
+  } catch (e) {}
+
+  const allUnits = ['I', 'II', 'III', 'IV', 'V'];
+  return Array.from(map.values()).map(st => {
+    const pSet = st._passedSet || new Set();
+    const pendingUnits = allUnits.filter(u => !pSet.has(u));
+    const isAllPassed = pendingUnits.length === 0;
+    const out = Object.assign({}, st, {
+      passedUnits: allUnits.filter(u => pSet.has(u)),
+      pendingUnits,
+      isAllPassed,
+      overallStatus: isAllPassed ? 'PASSED' : 'PENDING'
+    });
+    delete out._passedSet;
+    return out;
   });
-  return Array.from(map.values());
 }
 
 function formatReminderMessage(template, student, portalUrl) {
+  const pendText = Array.isArray(student.pendingUnits) && student.pendingUnits.length
+    ? student.pendingUnits.map(u => `Unit ${u}`).join(', ')
+    : 'All 5 Units Clear';
   return String(template || DEFAULT_REMINDER_CONFIG.messageTemplate)
     .replace(/\{name\}/gi, student.name || 'Student')
     .replace(/\{quid\}/gi, student.quid || 'N/A')
@@ -549,6 +647,7 @@ function formatReminderMessage(template, student, portalUrl) {
     .replace(/\{score\}/gi, String(student.score ?? 0))
     .replace(/\{total\}/gi, String(student.total ?? 50))
     .replace(/\{percent\}/gi, String(student.percent ?? 0))
+    .replace(/\{pendingUnits\}/gi, pendText)
     .replace(/\{portalUrl\}/gi, portalUrl);
 }
 
@@ -686,6 +785,8 @@ async function runStudentReminders(options = {}) {
       }];
     } else {
       targets = getUniqueStudentsForReminders().filter(s => {
+        // Only keep reminding students until they attend AND pass ALL 5 units!
+        if (s.isAllPassed) return false;
         if (options.force) return true;
         const prev = logData.byPhone[s.phoneDigits];
         if (!prev || !prev.lastSentAt) return true;
@@ -780,6 +881,7 @@ function getReminderStatusSnapshot() {
   const intervalMs = cfg.frequency === 'daily' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
   const now = Date.now();
   const dueCount = students.filter(s => {
+    if (s.isAllPassed) return false;
     const prev = logData.byPhone[s.phoneDigits];
     return !prev || !prev.lastSentAt || (now - Number(prev.lastSentAt)) >= intervalMs;
   }).length;

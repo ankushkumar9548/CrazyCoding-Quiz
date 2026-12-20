@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261228-mft10" />
+  <link rel="stylesheet" href="style.css?v=20261228-mft14" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
 </head>
 <body>
@@ -520,7 +520,7 @@
             <div class="admin-sidebar-group-label super-admin-only">WhatsApp &amp; Results</div>
             <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
             <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
-            <button id="btnAdminOpenReminders" class="btn btn-outline super-admin-only" title="Daily / Weekly Student SMS &amp; WhatsApp Auto-Reminders">⏰ Auto Reminders (SMS/WA)</button>
+            <button id="btnAdminOpenReminders" class="btn btn-outline super-admin-only" style="border-color:#d97706; color:#b45309; font-weight:700;" title="Send MCQ Practice Reminder to All Students via WhatsApp / SMS">📣 Send MCQ Alert (All SMS/WA)</button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
 
             <div class="admin-sidebar-group-label super-admin-only">Data &amp; Export</div>
@@ -964,7 +964,7 @@
         <div class="form-group" style="margin-bottom:0.85rem;">
           <label for="remMessageTemplate">💬 Reminder Message Template</label>
           <textarea id="remMessageTemplate" rows="3" class="admin-search-input" style="width:100%; font-size:0.82rem; padding:0.55rem;"></textarea>
-          <span style="font-size:0.74rem; color:var(--clr-text-muted);">Placeholders: <code>{name}</code>, <code>{score}</code>, <code>{total}</code>, <code>{percent}</code>, <code>{subject}</code>, <code>{portalUrl}</code></span>
+          <span style="font-size:0.74rem; color:var(--clr-text-muted);">Placeholders: <code>{name}</code>, <code>{pendingUnits}</code>, <code>{score}</code>, <code>{total}</code>, <code>{percent}</code>, <code>{subject}</code>, <code>{portalUrl}</code></span>
         </div>
 
         <div style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
@@ -972,7 +972,8 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <input type="tel" id="remTestPhone" class="admin-search-input" style="flex:1; min-width:160px; font-size:0.82rem;" placeholder="10-digit mobile number (e.g. 9876543210)" />
             <button type="button" id="btnRemSendTest" class="btn btn-sm btn-blue">🧪 Send Test</button>
-            <button type="button" id="btnRemRunNow" class="btn btn-sm btn-primary">🚀 Send to Due Students Now</button>
+            <button type="button" id="btnRemRunNow" class="btn btn-sm btn-outline">🚀 Due Only</button>
+            <button type="button" id="btnRemRunNowAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#059669,#047857); border:none;">📣 Send to ALL Students Now</button>
           </div>
           <div id="remActionStatus" style="display:none; margin-top:8px; font-size:0.82rem; padding:6px 10px; border-radius:6px;"></div>
         </div>
@@ -1297,6 +1298,6 @@
   <script src="bank_sem8.js"></script>
   <script src="bank_board_10.js?v=20261228"></script>
   <script src="bank_board_12.js?v=20261228"></script>
-  <script src="script.js?v=20261228-mft12"></script>
+  <script src="script.js?v=20261228-mft14"></script>
 </body>
 </html>

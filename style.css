@@ -5767,6 +5767,16 @@ html, body {
   color: var(--clr-text-muted);
   font-weight: 600;
 }
+.passfail-badge.pending {
+  background: #fef3c7 !important;
+  color: #b45309 !important;
+  border: 1.5px solid #f59e0b !important;
+}
+[data-theme="dark"] .passfail-badge.pending {
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #fde68a !important;
+  border-color: #f59e0b !important;
+}
 [data-theme="dark"] .review-q-badge.is-right,
 [data-theme="dark"] .review-ans-chip.chip-right {
   background: rgba(16, 185, 129, 0.18);
