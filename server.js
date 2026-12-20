@@ -918,6 +918,31 @@ function updateRosterPhone(quid, name, section, phone) {
         if (!newRecord.id) newRecord.id = Date.now();
         if (!newRecord.timestamp) newRecord.timestamp = new Date().toLocaleString('en-IN');
 
+        // Prevent duplicate rows in students_database.json (double-click / retry / normalized time)
+        const normT = t => {
+          const s = String(t || '').trim().toLowerCase();
+          const m = s.match(/^(\d{1,3}):(\d{1,2})$/);
+          return m ? `${Number(m[1])}:${String(Number(m[2])).padStart(2, '0')}` : s;
+        };
+        const normSubj = s => String(s || '').toLowerCase().replace(/[\u2013\u2014\u2022\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const isDup = currentData.some(ex =>
+          (ex.id && newRecord.id && Number(ex.id) === Number(newRecord.id)) ||
+          (
+            String(ex.quid || '').trim().toLowerCase() === String(newRecord.quid || '').trim().toLowerCase() &&
+            String(ex.name || '').trim().toLowerCase() === String(newRecord.name || '').trim().toLowerCase() &&
+            normSubj(ex.subject) === normSubj(newRecord.subject) &&
+            Number(ex.score) === Number(newRecord.score) &&
+            Number(ex.total) === Number(newRecord.total) &&
+            normT(ex.timeTaken) === normT(newRecord.timeTaken)
+          )
+        );
+        if (isDup) {
+          console.log(`[SKIP DUP] Duplicate submission ignored: ${newRecord.name} (QUID: ${newRecord.quid}, Score: ${newRecord.score}/${newRecord.total}, Time: ${newRecord.timeTaken})`);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ status: 'duplicate_ignored', message: 'Duplicate entry skipped.', totalSaved: currentData.length }));
+          return;
+        }
+
         currentData.unshift(newRecord);
 
         // Write permanently to students_database.json with clean formatting

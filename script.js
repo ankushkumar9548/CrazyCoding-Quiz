@@ -1267,6 +1267,7 @@ function startQuiz() {
   state.secondsLeft  = state.totalSeconds;
 
   state.isQuizActive   = true;
+  state._isSubmitting  = false;
   state.tabSwitchCount = 0;
   state.navDirection   = 'pop';
   state.celebratedMilestones = {};
@@ -2003,6 +2004,8 @@ function hideSubmitModal() {
    13.  SUBMIT
 ════════════════════════════════════════════════════════════ */
 function submitQuiz(autoSubmit = false) {
+  if (!state.isQuizActive || state._isSubmitting) return;
+  state._isSubmitting = true;
   clearTimeout(_autoNextTimer);
   stopNameHypeAnimation();
   state.isQuizActive = false;
@@ -3830,26 +3833,45 @@ async function fetchGoogleSheetRecords() {
   }
 }
 
+function normalizeTimeKey(t) {
+  const s = String(t || '').trim().toLowerCase();
+  if (!s || s === '\u2014' || s === '-') return '';
+  const m = s.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (m) {
+    const a = Number(m[1]);
+    const b = String(Number(m[2])).padStart(2, '0');
+    return m[3] !== undefined ? `${a}:${b}:${String(Number(m[3])).padStart(2, '0')}` : `${a}:${b}`;
+  }
+  const ms = s.match(/^(\d+)m\s*(\d+)s$/);
+  if (ms) return `${Number(ms[1])}:${String(Number(ms[2])).padStart(2, '0')}`;
+  return s.replace(/\s+/g, '');
+}
+
 function mergeSubmissionLists(lists) {
   const merged = [];
+  const normSubjKey = s => String(s || '').toLowerCase().replace(/[\u2013\u2014\u2022\-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const findDuplicateIndex = item => {
     const itemId = item.id ? Number(item.id) : 0;
     const itemQuid = String(item.quid || '').trim().toLowerCase();
     const itemName = String(item.name || '').trim().toLowerCase();
-    const itemSubj = String(item.subject || '').trim().toLowerCase();
-    const itemTime = String(item.timeTaken || '').trim();
+    const itemSubj = normSubjKey(item.subject);
+    const itemTime = normalizeTimeKey(item.timeTaken);
     const itemScore = Number(item.score);
+    const itemTotal = Number(item.total) || 0;
     return merged.findIndex(existing => {
       if (itemId && existing.id && Number(existing.id) === itemId && item.source !== 'google_sheet' && existing.source !== 'google_sheet') {
         return true;
       }
-      return (
+      const exTime = normalizeTimeKey(existing.timeTaken);
+      const exTotal = Number(existing.total) || 0;
+      const sameIdentity =
         String(existing.quid || '').trim().toLowerCase() === itemQuid &&
-        String(existing.name || '').trim().toLowerCase() === itemName &&
-        String(existing.subject || '').trim().toLowerCase() === itemSubj &&
-        Number(existing.score) === itemScore &&
-        (!itemTime || !existing.timeTaken || String(existing.timeTaken).trim() === itemTime)
-      );
+        String(existing.name || '').trim().toLowerCase() === itemName;
+      if (!sameIdentity) return false;
+      const sameScore = Number(existing.score) === itemScore && (!itemTotal || !exTotal || exTotal === itemTotal);
+      const sameSubj = normSubjKey(existing.subject) === itemSubj;
+      const sameTime = (!itemTime || !exTime || exTime === itemTime);
+      return sameScore && sameSubj && sameTime;
     });
   };
 
