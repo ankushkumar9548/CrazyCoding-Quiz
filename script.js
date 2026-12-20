@@ -762,6 +762,20 @@ function populateUnitDropdown() {
 
   dom.studentUnit.innerHTML = '<option value="">— Select Unit —</option>';
 
+  const hasCbt100 = (code === 'CS31105' && totalQ >= 100);
+  if (hasCbt100) {
+    const cbtOpt = document.createElement('option');
+    cbtOpt.value = 'cbt100';
+    cbtOpt.textContent = '🔥 MAIN CBT — 100 Special MCQs (Attempt First • All Units I–V)';
+    dom.studentUnit.appendChild(cbtOpt);
+
+    const allOptTop = document.createElement('option');
+    allOptTop.value = 'all';
+    const drawLimitTop = Math.min(QUIZ_QUESTION_LIMIT, totalQ);
+    allOptTop.textContent = `All Units Combined (Unit I–V — ${totalQ} MCQs, Picks ${drawLimitTop} Random)`;
+    dom.studentUnit.appendChild(allOptTop);
+  }
+
   ALL_UNIT_KEYS.forEach(uKey => {
     const uMeta = unitsMeta[uKey] || { title: UNIT_ROMAN[uKey], topics: '' };
     const uCount = _ccqSecure.getUnitCount(code, uKey);
@@ -772,25 +786,20 @@ function populateUnitDropdown() {
     dom.studentUnit.appendChild(opt);
   });
 
-  const allOpt = document.createElement('option');
-  allOpt.value = 'all';
-  const drawLimit = Math.min(QUIZ_QUESTION_LIMIT, totalQ);
-  allOpt.textContent = `All Units Combined (Unit I–V — ${totalQ} MCQs, Picks ${drawLimit} Random)`;
-  if (totalQ === 0) allOpt.disabled = true;
-  dom.studentUnit.appendChild(allOpt);
-
-  if (code === 'CS31105' && totalQ >= 100) {
-    const cbtOpt = document.createElement('option');
-    cbtOpt.value = 'cbt100';
-    cbtOpt.textContent = '🔥 All Units Combined — 100 CBT MCQs (Special 100-Q Practice Set)';
-    dom.studentUnit.appendChild(cbtOpt);
+  if (!hasCbt100) {
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    const drawLimit = Math.min(QUIZ_QUESTION_LIMIT, totalQ);
+    allOpt.textContent = `All Units Combined (Unit I–V — ${totalQ} MCQs, Picks ${drawLimit} Random)`;
+    if (totalQ === 0) allOpt.disabled = true;
+    dom.studentUnit.appendChild(allOpt);
   }
 
   if (prevUnit && (prevUnit === 'all' || prevUnit === 'cbt100' || ALL_UNIT_KEYS.includes(prevUnit))) {
     const matchOpt = Array.from(dom.studentUnit.options).find(o => o.value === prevUnit && !o.disabled);
-    dom.studentUnit.value = matchOpt ? prevUnit : '';
+    dom.studentUnit.value = matchOpt ? prevUnit : (hasCbt100 ? 'cbt100' : '');
   } else {
-    dom.studentUnit.value = '';
+    dom.studentUnit.value = hasCbt100 ? 'cbt100' : '';
   }
 
   if (dom.unitError) dom.unitError.textContent = '';
