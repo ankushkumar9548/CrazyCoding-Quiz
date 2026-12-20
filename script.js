@@ -2639,6 +2639,7 @@ function saveToLocalSpreadsheet(total, correct, incorrect, unattempted, pct, pas
       status: passed ? 'PASSED' : 'FAILED',
       timeTaken: formatTime(state.timeTakenSec),
       tabSwitches: state.tabSwitchCount || 0,
+      autoLockedByTabSwitch: (state.tabSwitchCount || 0) >= MAX_LOCKDOWN_VIOLATIONS,
       xp: state.xp || 0,
       detailedReview: detailedReview
     };
@@ -2705,6 +2706,7 @@ function sendToGoogleSheet(total, correct, incorrect, unattempted, pct, passed) 
     status: passed ? 'PASSED' : 'FAILED',
     timeTaken: formatTime(state.timeTakenSec),
     tabSwitches: state.tabSwitchCount || 0,
+    autoLockedByTabSwitch: (state.tabSwitchCount || 0) >= MAX_LOCKDOWN_VIOLATIONS,
     xp: state.xp || 0,
     detailedReview: payloadReview
   };
@@ -2982,6 +2984,14 @@ function wireEvents() {
   if (dom.btnAdminWaConnect) dom.btnAdminWaConnect.addEventListener('click', openAdminWaQrModal);
   const btnOpenReminders = document.getElementById('btnAdminOpenReminders');
   if (btnOpenReminders) btnOpenReminders.addEventListener('click', openAdminReminderModal);
+  const btnTabLock = document.getElementById('btnAdminTabLockAlert');
+  if (btnTabLock) btnTabLock.addEventListener('click', () => {
+    openAdminReminderModal();
+    setTimeout(() => {
+      const box = document.getElementById('tabLockAlertBox');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 180);
+  });
   const btnQuickCr = document.getElementById('btnAdminQuickCrReport');
   if (btnQuickCr) btnQuickCr.addEventListener('click', () => {
     openAdminReminderModal();
@@ -3862,6 +3872,11 @@ async function fetchGoogleSheetRecords() {
   }
 }
 
+function isSyntheticFallbackId(id) {
+  const n = Number(id);
+  return !Number.isFinite(n) || n <= 0 || (n >= 1700000000000 && n < 1700000100000);
+}
+
 function normalizeTimeKey(t) {
   const s = String(t || '').trim().toLowerCase();
   if (!s || s === '\u2014' || s === '-') return '';
@@ -3869,14 +3884,58 @@ function normalizeTimeKey(t) {
   if (m) {
     const a = Number(m[1]);
     const b = String(Number(m[2])).padStart(2, '0');
-    return m[3] !== undefined ? `${a}:${b}:${String(Number(m[3])).padStart(2, '0')}` : `${a}:${b}`;
+    if (m[3] !== undefined && Number(m[3]) !== 0) return `${a}:${b}:${String(Number(m[3])).padStart(2, '0')}`;
+    return `${a}:${b}`;
   }
   const ms = s.match(/^(\d+)m\s*(\d+)s$/);
   if (ms) return `${Number(ms[1])}:${String(Number(ms[2])).padStart(2, '0')}`;
   return s.replace(/\s+/g, '');
 }
 
+const DELETED_RECORDS_KEY = 'crazycoding_deleted_records_v1';
+
+function loadLocalDeletedStore() {
+  try {
+    const p = JSON.parse(localStorage.getItem(DELETED_RECORDS_KEY) || '{}');
+    return {
+      ids: Array.isArray(p.ids) ? p.ids.map(String) : [],
+      sigs: Array.isArray(p.sigs) ? p.sigs.map(String) : []
+    };
+  } catch (e) {
+    return { ids: [], sigs: [] };
+  }
+}
+
+function saveLocalDeletedStore(store) {
+  const clean = {
+    ids: Array.from(new Set((store.ids || []).map(String))),
+    sigs: Array.from(new Set((store.sigs || []).filter(Boolean).map(String)))
+  };
+  try { localStorage.setItem(DELETED_RECORDS_KEY, JSON.stringify(clean)); } catch (e) {}
+  return clean;
+}
+
+function makeClientDeleteSig(rec) {
+  if (!rec || typeof rec !== 'object') return '';
+  const q = String(rec.quid || '').trim().toLowerCase();
+  const n = String(rec.name || '').trim().toLowerCase();
+  const sj = String(rec.subject || rec.subjectFull || '').toLowerCase().replace(/[\u2013\u2014\u2022\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const sc = Number(rec.score !== undefined ? rec.score : rec.correct) || 0;
+  const tot = Number(rec.total) || 0;
+  const tm = normalizeTimeKey(rec.timeTaken || '');
+  return `${q}|${n}|${sj}|${sc}|${tot}|${tm}`;
+}
+
+function isRecordDeletedLocal(rec, delStore) {
+  if (!rec || !delStore) return false;
+  if (rec.id !== undefined && rec.id !== null && !isSyntheticFallbackId(rec.id) && delStore.ids.includes(String(rec.id))) return true;
+  const sig = makeClientDeleteSig(rec);
+  if (sig && delStore.sigs.includes(sig)) return true;
+  return false;
+}
+
 function mergeSubmissionLists(lists) {
+  const delStore = loadLocalDeletedStore();
   const merged = [];
   const normSubjKey = s => String(s || '').toLowerCase().replace(/[\u2013\u2014\u2022\-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const findDuplicateIndex = item => {
@@ -3907,7 +3966,7 @@ function mergeSubmissionLists(lists) {
   lists.forEach(list => {
     (list || []).forEach((raw, idx) => {
       const item = normalizeCloudRecord(raw, idx);
-      if (!item) return;
+      if (!item || isRecordDeletedLocal(item, delStore)) return;
       const dupIdx = findDuplicateIndex(item);
       if (dupIdx === -1) {
         merged.push(item);
@@ -3939,18 +3998,31 @@ async function syncSubmissionsFromServer(showFeedback = false) {
     const srvPromise = typeof fetch === 'function'
       ? fetch(getSubmissionsFetchUrl()).then(r => (r && r.ok ? r.json() : [])).catch(() => [])
       : Promise.resolve([]);
-    const [srvRes, sheetRes] = await Promise.allSettled([
+    const delPromise = (typeof fetch === 'function' && !isStaticHostedSite())
+      ? fetch(`${getLocalApiBase()}/api/deleted-records`, { cache: 'no-store' }).then(r => (r && r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null);
+    const [srvRes, sheetRes, delRes] = await Promise.allSettled([
       srvPromise,
       fetchGoogleSheetRecords(),
+      delPromise,
       refreshServerPublicBaseUrl()
     ]);
+    if (delRes && delRes.status === 'fulfilled' && delRes.value) {
+      const localDel = loadLocalDeletedStore();
+      saveLocalDeletedStore({
+        ids: localDel.ids.concat(Array.isArray(delRes.value.ids) ? delRes.value.ids : []),
+        sigs: localDel.sigs.concat(Array.isArray(delRes.value.sigs) ? delRes.value.sigs : [])
+      });
+    }
     const serverList = srvRes.status === 'fulfilled' && Array.isArray(srvRes.value) ? srvRes.value : [];
     const sheetInfo = sheetRes.status === 'fulfilled' && sheetRes.value ? sheetRes.value : { records: [], legacyGetOnly: false };
     const sheetList = Array.isArray(sheetInfo.records) ? sheetInfo.records : [];
     const localList = getStoredSubmissions();
     const combined = mergeSubmissionLists([localList, serverList, sheetList]);
+    const delStoreNow = loadLocalDeletedStore();
+    const delRemovedLocal = localList.some(r => isRecordDeletedLocal(r, delStoreNow));
 
-    if (combined.length > 0 && (combined.length !== localList.length || sheetList.length > 0 || serverList.some(it => Array.isArray(it.detailedReview)))) {
+    if (delRemovedLocal || (combined.length > 0 && (combined.length !== localList.length || sheetList.length > 0 || serverList.some(it => Array.isArray(it.detailedReview))))) {
       saveStoredSubmissions(combined);
     } else {
       renderAdminDashboard();
@@ -5632,7 +5704,21 @@ function renderReminderSnapshot(snap) {
       `<span>👥 Unique Students: <strong>${snap.totalUniqueStudents || 0}</strong></span>` +
       `<span>⏳ Due Now: <strong>${snap.dueCount || 0}</strong></span>` +
       `<span>${snap.waReady ? '🟢 WA Ready' : '⚪ WA Not Connected'}</span>` +
+      `<span>🔒 Tab-Locked: <strong>${snap.tabLockLockedCount || 0}</strong></span>` +
       `<span>🕒 Last Run: <strong>${escapeHtml(cfg.lastRunAt || 'Never')}</strong></span>`;
+  }
+  const lockBadge = document.getElementById('tabLockCountBadge');
+  const lockListEl = document.getElementById('tabLockPreviewList');
+  const lockedArr = Array.isArray(snap.tabLockLockedStudents) ? snap.tabLockLockedStudents : [];
+  if (lockBadge) lockBadge.textContent = `${lockedArr.length} Locked`;
+  if (lockListEl) {
+    if (lockedArr.length === 0) {
+      lockListEl.innerHTML = '<em>✅ Abhi koi student tab-switch locked (re-exam pending) nahi hai.</em>';
+    } else {
+      lockListEl.innerHTML = lockedArr.map((st, idx) =>
+        `<div>${idx + 1}. <strong>${escapeHtml(st.name)}</strong> (${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)}) — ${escapeHtml((st.lockedSubjects || []).join(', '))}</div>`
+      ).join('');
+    }
   }
   const elEnabled = document.getElementById('remEnabled');
   const elFreq = document.getElementById('remFrequency');
@@ -5695,6 +5781,57 @@ async function openAdminReminderModal() {
     setReminderActionStatus('Server unreachable: Start node server.js (start_server.bat) to manage reminders.', true);
   }
 }
+
+window.sendTabLockReexamAlertsUi = async function(isTest) {
+  const statusEl = document.getElementById('tabLockActionStatus');
+  const btnAll = document.getElementById('btnTabLockSendAll');
+  const btnTest = document.getElementById('btnTabLockSendTest');
+  const setSt = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.style.background = isErr ? '#fee2e2' : '#dcfce7';
+    statusEl.style.color = isErr ? '#991b1b' : '#166534';
+    statusEl.style.border = `1px solid ${isErr ? '#fca5a5' : '#6ee7b7'}`;
+  };
+  try {
+    const testPhone = isTest ? (document.getElementById('remTestPhone')?.value.trim() || '') : '';
+    if (isTest && testPhone.replace(/\D/g, '').length < 10) {
+      setSt('Pehle upar Test box mein valid 10-digit mobile number daalein.', true);
+      return;
+    }
+    if (!isTest) {
+      const badgeTxt = (document.getElementById('tabLockCountBadge')?.textContent || '').trim();
+      if (/^0\b/.test(badgeTxt)) {
+        setSt('✅ Abhi koi student tab-switch locked (re-exam pending) nahi hai.', false);
+        return;
+      }
+      const ok = confirm('Kya aap sabhi tab-switch locked students ko dobara exam (Re-Exam) dene ka WhatsApp/SMS abhi bhejna chahte hain?');
+      if (!ok) return;
+    }
+    if (btnAll) btnAll.disabled = true;
+    if (btnTest) btnTest.disabled = true;
+    setSt(isTest ? '⏳ Sample Re-Exam SMS bheja ja raha hai...' : '⏳ Tab-switch locked students ko Re-Exam SMS bheja ja raha hai...', false);
+    const res = await fetchWaBridge('/api/tab-lock-alert/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testPhone })
+    });
+    const data = await res.json();
+    if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
+    if (data && data.status === 'ok') {
+      const errDetail = (data.details && data.details[0] && data.details[0].error) ? ` (${data.details[0].error})` : '';
+      setSt(`Done! Sent: ${data.sent}, Failed: ${data.failed} (Targeted: ${data.targeted})${data.failed ? errDetail : ''}`, data.sent === 0 && data.failed > 0);
+    } else {
+      setSt(data?.message || 'Send failed.', true);
+    }
+  } catch (e) {
+    setSt('Error: ' + e.message, true);
+  } finally {
+    if (btnAll) btnAll.disabled = false;
+    if (btnTest) btnTest.disabled = false;
+  }
+};
 
 window.sendCrAdminReport = async function(section, crName, inputId) {
   const statusEl = document.getElementById('crReportStatus');
@@ -6108,9 +6245,43 @@ window.viewAdminRecord = function(id) {
 
 window.deleteAdminRecord = function(id) {
   if (!requireSuperAdmin()) return;
-  if (!confirm('Kya aap is student ka record delete karna chahte hain?')) return;
-  const list = getStoredSubmissions().filter(s => s.id !== id);
+  if (!confirm('⚠️ Kya aap is student ka record PERMANENTLY delete karna chahte hain? (Ye refresh / sync ke baad bhi wapas nahi aayega)')) return;
+  const all = getStoredSubmissions();
+  const target = all.find(s => Number(s.id) === Number(id)) || null;
+  const tSig = target ? makeClientDeleteSig(target) : '';
+  const delStore = loadLocalDeletedStore();
+  if (id !== undefined && id !== null && !isSyntheticFallbackId(id)) delStore.ids.push(String(id));
+  if (target) {
+    if (tSig) delStore.sigs.push(tSig);
+    if (target.id !== undefined && target.id !== null && !isSyntheticFallbackId(target.id)) delStore.ids.push(String(target.id));
+  }
+  saveLocalDeletedStore(delStore);
+
+  const list = all.filter(s => Number(s.id) !== Number(id) && (!tSig || makeClientDeleteSig(s) !== tSig));
   saveStoredSubmissions(list);
+
+  // Permanently delete on server (students_database.json + google_sheet_snapshot.json + deleted_records.json)
+  if (typeof fetch === 'function' && !isStaticHostedSite()) {
+    fetch(`${getLocalApiBase()}/api/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, record: target })
+    })
+      .then(r => {
+        if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : 'ERR'));
+        return r.json();
+      })
+      .then(() => {
+        if (typeof showAdminWaPdfToast === 'function') {
+          showAdminWaPdfToast(`🗑️ ${target && target.name ? target.name : 'Record'} permanently delete ho gaya!`);
+        }
+      })
+      .catch(() => {
+        if (typeof showAdminWaPdfToast === 'function') {
+          showAdminWaPdfToast('⚠️ Sirf browser se delete hua — local server (port 3000) chalakar dobara check karein.', true);
+        }
+      });
+  }
 };
 
 function addAdminDemoStudent() {
@@ -6163,8 +6334,22 @@ function clearAllAdminRecords() {
     alert('Sheet already empty hai.');
     return;
   }
-  if (confirm('⚠️ Warning: Kya aap sach mein poora data clear karna chahte hain?')) {
+  if (confirm('⚠️ Warning: Kya aap sach mein poora data PERMANENTLY clear karna chahte hain? (Refresh / sync ke baad bhi wapas nahi aayega)')) {
+    const delStore = loadLocalDeletedStore();
+    list.forEach(r => {
+      if (r && r.id !== undefined && r.id !== null && !isSyntheticFallbackId(r.id)) delStore.ids.push(String(r.id));
+      const sig = makeClientDeleteSig(r);
+      if (sig) delStore.sigs.push(sig);
+    });
+    saveLocalDeletedStore(delStore);
     saveStoredSubmissions([]);
+    if (typeof fetch === 'function' && !isStaticHostedSite()) {
+      fetch(`${getLocalApiBase()}/api/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearAll: true, records: list })
+      }).catch(() => {});
+    }
   }
 }
 

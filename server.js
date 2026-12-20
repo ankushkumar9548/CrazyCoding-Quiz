@@ -25,6 +25,67 @@ const PORT = Number(process.env.PORT) || 3000;
 const DATA_FILE = path.join(__dirname, 'students_database.json');
 const REMINDER_CONFIG_FILE = path.join(__dirname, 'reminders_config.json');
 const REMINDER_LOG_FILE = path.join(__dirname, 'reminders_log.json');
+const DELETED_RECORDS_FILE = path.join(__dirname, 'deleted_records.json');
+
+function isSyntheticFallbackId(id) {
+  const n = Number(id);
+  return !Number.isFinite(n) || n <= 0 || (n >= 1700000000000 && n < 1700000100000);
+}
+function normDelTime(t) {
+  const s = String(t || '').trim().toLowerCase();
+  if (!s || s === '\u2014' || s === '-') return '';
+  const m = s.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (m) {
+    const a = Number(m[1]);
+    const b = String(Number(m[2])).padStart(2, '0');
+    if (m[3] !== undefined && Number(m[3]) !== 0) return `${a}:${b}:${String(Number(m[3])).padStart(2, '0')}`;
+    return `${a}:${b}`;
+  }
+  const ms = s.match(/^(\d+)m\s*(\d+)s$/);
+  if (ms) return `${Number(ms[1])}:${String(Number(ms[2])).padStart(2, '0')}`;
+  return s.replace(/\s+/g, '');
+}
+function normDelSubj(s) {
+  return String(s || '').toLowerCase().replace(/[\u2013\u2014\u2022\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function makeDeleteSig(rec) {
+  if (!rec || typeof rec !== 'object') return '';
+  const q = String(rec.quid || '').trim().toLowerCase();
+  const n = String(rec.name || '').trim().toLowerCase();
+  const sj = normDelSubj(rec.subject || rec.subjectFull || '');
+  const sc = Number(rec.score !== undefined ? rec.score : rec.correct) || 0;
+  const tot = Number(rec.total) || 0;
+  const tm = normDelTime(rec.timeTaken || '');
+  return `${q}|${n}|${sj}|${sc}|${tot}|${tm}`;
+}
+function loadDeletedStore() {
+  try {
+    if (fs.existsSync(DELETED_RECORDS_FILE)) {
+      const p = JSON.parse(fs.readFileSync(DELETED_RECORDS_FILE, 'utf8') || '{}');
+      return {
+        ids: Array.isArray(p.ids) ? p.ids.map(String) : [],
+        sigs: Array.isArray(p.sigs) ? p.sigs.map(String) : []
+      };
+    }
+  } catch (e) {}
+  return { ids: [], sigs: [] };
+}
+function saveDeletedStore(store) {
+  const clean = {
+    ids: Array.from(new Set((store.ids || []).map(String))),
+    sigs: Array.from(new Set((store.sigs || []).filter(Boolean).map(String)))
+  };
+  fs.writeFileSync(DELETED_RECORDS_FILE, JSON.stringify(clean, null, 2), 'utf8');
+  return clean;
+}
+function isDeletedOnServer(rec, delStore) {
+  if (!rec || !delStore) return false;
+  const idStr = rec.id !== undefined && rec.id !== null ? String(rec.id) : '';
+  if (idStr && !isSyntheticFallbackId(idStr) && delStore.ids.includes(idStr)) return true;
+  const sig = makeDeleteSig(rec);
+  if (sig && delStore.sigs.includes(sig)) return true;
+  return false;
+}
 const WA_AUTH_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'CrazyCodingQuiz_WA_Auth');
 const WA_LINKED_FLAG = path.join(WA_AUTH_DIR, '.wa_linked');
 const waSendingKeys = new Set();
@@ -705,10 +766,11 @@ function getUniqueStudentsForReminders() {
     }
   };
 
+  const delStore = loadDeletedStore();
   // 1. Local server submissions (students_database.json)
   try {
     const localRows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
-    (Array.isArray(localRows) ? localRows : []).forEach((r, i) => upsert(r, i, 2000 + i));
+    (Array.isArray(localRows) ? localRows : []).filter(r => !isDeletedOnServer(r, delStore)).forEach((r, i) => upsert(r, i, 2000 + i));
   } catch (e) {}
 
   // 2. Google Sheet snapshot (google_sheet_snapshot.json — real students across all sections)
@@ -716,7 +778,7 @@ function getUniqueStudentsForReminders() {
     const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
     if (fs.existsSync(snapPath)) {
       const snapRows = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
-      (Array.isArray(snapRows) ? snapRows : []).forEach((r, i) => upsert(r, i, 1000 + i));
+      (Array.isArray(snapRows) ? snapRows : []).filter(r => !isDeletedOnServer(r, delStore)).forEach((r, i) => upsert(r, i, 1000 + i));
     }
   } catch (e) {}
 
@@ -942,6 +1004,241 @@ async function sendReminderWhatsApp(digits, message) {
 }
 
 let reminderRunInProgress = false;
+let tabLockSendInProgress = false;
+const tabLockAlertCooldown = new Map();
+
+function canonicalSubjUnitKey(rawSubj) {
+  const s = String(rawSubj || '').trim();
+  const codeMatch = s.match(/\b([A-Z]{2,4}\d{4,6})\b/i);
+  const code = codeMatch ? codeMatch[1].toLowerCase() : '';
+  const unitMatch = s.match(/\bunit\s*(v|iv|iii|ii|i|[1-5])\b/i);
+  let unit = '';
+  if (unitMatch) {
+    const u = unitMatch[1].toLowerCase();
+    const mapNum = { '1': 'i', '2': 'ii', '3': 'iii', '4': 'iv', '5': 'v' };
+    unit = 'unit_' + (mapNum[u] || u);
+  } else if (/all\s*units|main\s*cbt|cbt\s*100/i.test(s)) {
+    unit = 'all_units';
+  }
+  if (code && unit) return `${code}|${unit}`;
+  return normDelSubj(s);
+}
+
+function getTabSwitchLockedStudents() {
+  const delStore = loadDeletedStore();
+  const rows = [];
+  try {
+    const loc = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+    if (Array.isArray(loc)) rows.push(...loc.filter(r => !isDeletedOnServer(r, delStore)));
+  } catch (e) {}
+  try {
+    const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+    if (fs.existsSync(snapPath)) {
+      const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
+      if (Array.isArray(snap)) rows.push(...snap.filter(r => !isDeletedOnServer(r, delStore)));
+    }
+  } catch (e) {}
+
+  // Build QID -> phone fallback map from section_roster.json
+  const rosterPhoneByQid = new Map();
+  try {
+    if (fs.existsSync(ROSTER_FILE)) {
+      const roster = JSON.parse(fs.readFileSync(ROSTER_FILE, 'utf8') || '{}');
+      Object.keys(roster).forEach(sec => {
+        (Array.isArray(roster[sec]) ? roster[sec] : []).forEach(st => {
+          const d = normalizeIndiaPhoneDigits(st && st.phone);
+          const q = String((st && st.qid) || '').trim().toLowerCase();
+          if (q && d && !rosterPhoneByQid.has(q)) rosterPhoneByQid.set(q, d);
+        });
+      });
+    }
+  } catch (e) {}
+
+  const resolveDigits = r => {
+    const direct = normalizeIndiaPhoneDigits(r && r.phone);
+    if (direct) return direct;
+    const q = String((r && r.quid) || '').trim().toLowerCase();
+    return (q && rosterPhoneByQid.get(q)) || '';
+  };
+
+  // Track subjects/units where student already PASSED cleanly (tabSwitches < 3)
+  const cleanPassedKeys = new Set();
+  rows.forEach(r => {
+    const digits = resolveDigits(r);
+    if (!digits) return;
+    const subjKey = canonicalSubjUnitKey(r.subject || r.subjectFull || '');
+    const pct = Number(r.percent !== undefined ? r.percent : (r.total ? (Number(r.score) / Number(r.total)) * 100 : 0));
+    const tabs = Number(r.tabSwitches) || 0;
+    if (pct >= 40 && tabs < 3 && subjKey) {
+      cleanPassedKeys.add(`${digits}|${subjKey}`);
+    }
+  });
+
+  const byPhone = new Map();
+  rows.forEach(r => {
+    if (!r) return;
+    const tabs = Number(r.tabSwitches) || 0;
+    const isLocked = tabs >= 3 || r.autoLockedByTabSwitch === true;
+    if (!isLocked) return;
+    const digits = resolveDigits(r);
+    if (!digits) return;
+    const subjLabel = String(r.subject || r.subjectFull || 'Quiz Exam').trim();
+    const subjKey = canonicalSubjUnitKey(subjLabel);
+    if (subjKey && cleanPassedKeys.has(`${digits}|${subjKey}`)) return;
+
+    if (!byPhone.has(digits)) {
+      byPhone.set(digits, {
+        quid: String(r.quid || 'N/A').trim(),
+        name: String(r.name || 'Student').trim(),
+        section: String(r.section || 'I').trim().toUpperCase(),
+        phone: String(r.phone || '').trim(),
+        phoneDigits: digits,
+        lockedSubjects: [],
+        lockedCount: 0,
+        maxTabSwitches: tabs
+      });
+    }
+    const entry = byPhone.get(digits);
+    entry.lockedCount++;
+    if (tabs > entry.maxTabSwitches) entry.maxTabSwitches = tabs;
+    if (subjLabel && !entry.lockedSubjects.includes(subjLabel)) {
+      entry.lockedSubjects.push(subjLabel);
+    }
+  });
+
+  return Array.from(byPhone.values());
+}
+
+function formatTabLockReexamMessage(student, portalUrl) {
+  const name = student.name || 'Student';
+  const quid = student.quid || 'N/A';
+  const sec = student.section || '-';
+  const subjList = Array.isArray(student.lockedSubjects) && student.lockedSubjects.length > 0
+    ? student.lockedSubjects.map((s, i) => `${i + 1}. ${s}`).join('\n')
+    : '1. CS31105 — Front-End Web Development';
+  return [
+    `Dear Student (*${name}*),`,
+    ``,
+    `⚠️ *Exam Auto-Locked Alert (Tab Switch)*`,
+    `🆔 QID: ${quid}  |  🏫 Section: ${sec}`,
+    ``,
+    `Aapka neeche diya gaya exam *3 baar Tab/App switch* hone ki wajah se auto-lock (auto-submit) ho gaya tha:`,
+    subjList,
+    ``,
+    `✅ *Aap is exam ko dobara (Re-Attempt) de sakte hain.*`,
+    `Kripya dhyan rakhein:`,
+    `• Quiz shuru karne ke baad Tab / App switch na karein`,
+    `• Fullscreen mode se bahar na jayein`,
+    `• Kam se kam 40% score laakar exam cleanly complete karein`,
+    ``,
+    `🔗 *Re-Exam Portal Link:*`,
+    portalUrl,
+    ``,
+    `Best of luck!`,
+    `— *Prof. Ankush* (Asst. Prof., CSE)`
+  ].join('\n');
+}
+
+async function sendTabLockReexamAlerts(options = {}) {
+  const isManualBulk = !options.dryRun && !options.testPhone && !options.targetStudent;
+  if (isManualBulk && tabLockSendInProgress) {
+    return { status: 'busy', message: 'Re-exam SMS alert job already running.' };
+  }
+  if (isManualBulk) tabLockSendInProgress = true;
+  try {
+  const cfg = loadReminderConfig();
+  const logData = loadReminderLog();
+  const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
+  const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
+  const allLocked = getTabSwitchLockedStudents();
+
+  let targets = [];
+  if (options.targetStudent && options.targetStudent.phoneDigits) {
+    targets = [options.targetStudent];
+  } else if (testPhoneDigits) {
+    const matched = allLocked.find(s => s.phoneDigits === testPhoneDigits);
+    targets = [matched || {
+      quid: 'TEST-LOCK',
+      name: 'Sample Student',
+      section: 'I',
+      phoneDigits: testPhoneDigits,
+      lockedSubjects: ['CS31105 — Front-End Web Development • Unit II'],
+      lockedCount: 1,
+      maxTabSwitches: 3
+    }];
+  } else {
+    targets = allLocked;
+  }
+
+  if (options.dryRun) {
+    return {
+      status: 'dry_run',
+      targeted: targets.length,
+      students: targets.map(s => ({ quid: s.quid, name: s.name, section: s.section, phoneDigits: s.phoneDigits, lockedSubjects: s.lockedSubjects, lockedCount: s.lockedCount })),
+      sampleMessage: targets[0] ? formatTabLockReexamMessage(targets[0], portalUrl) : ''
+    };
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const details = [];
+
+  for (const student of targets) {
+    const msg = formatTabLockReexamMessage(student, portalUrl);
+    const sentVia = [];
+    const errors = [];
+
+    if (cfg.channel === 'whatsapp' || cfg.channel === 'both') {
+      try {
+        await sendReminderWhatsApp(student.phoneDigits, msg);
+        sentVia.push('whatsapp');
+      } catch (e) {
+        errors.push('WA: ' + e.message);
+      }
+    }
+    if (cfg.channel === 'sms' || cfg.channel === 'both') {
+      try {
+        const prov = await sendReminderSms(student.phoneDigits, msg, cfg);
+        sentVia.push(prov);
+      } catch (e) {
+        errors.push('SMS: ' + e.message);
+      }
+    }
+
+    if (sentVia.length > 0) {
+      sent++;
+      logData.history.unshift({
+        at: new Date().toLocaleString('en-IN'),
+        name: student.name,
+        phone: student.phoneDigits,
+        via: sentVia.join('+') + ' [tab-lock]',
+        status: 'sent'
+      });
+      details.push({ phone: student.phoneDigits, name: student.name, status: 'sent', via: sentVia });
+    } else {
+      failed++;
+      logData.history.unshift({
+        at: new Date().toLocaleString('en-IN'),
+        name: student.name,
+        phone: student.phoneDigits,
+        via: cfg.channel + ' [tab-lock]',
+        status: 'failed',
+        error: errors.join(' | ')
+      });
+      details.push({ phone: student.phoneDigits, name: student.name, status: 'failed', error: errors.join(' | ') });
+    }
+
+    if (targets.length > 1) {
+      await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+
+  saveReminderLog(logData);
+  return { status: 'ok', targeted: targets.length, sent, failed, details };
+  } finally {
+    if (isManualBulk) tabLockSendInProgress = false;
+  }
+}
 
 async function runStudentReminders(options = {}) {
   if (reminderRunInProgress) {
@@ -1073,6 +1370,7 @@ function getReminderStatusSnapshot() {
     return !prev || !prev.lastSentAt || (now - Number(prev.lastSentAt)) >= intervalMs;
   }).length;
 
+  const tabLockedStudents = getTabSwitchLockedStudents();
   return {
     config: {
       enabled: !!cfg.enabled,
@@ -1086,6 +1384,14 @@ function getReminderStatusSnapshot() {
       twilioFrom: cfg.twilioFrom || '',
       crPhones: cfg.crPhones || {}
     },
+    tabLockLockedCount: tabLockedStudents.length,
+    tabLockLockedStudents: tabLockedStudents.map(s => ({
+      quid: s.quid,
+      name: s.name,
+      section: s.section,
+      lockedCount: s.lockedCount,
+      lockedSubjects: s.lockedSubjects
+    })),
     totalUniqueStudents: students.length,
     dueCount,
     waReady: waState.status === 'ready',
@@ -1241,6 +1547,32 @@ function updateRosterPhone(quid, name, section, phone) {
         // Auto-save student contact number into section_roster.json
         updateRosterPhone(newRecord.quid, newRecord.name, newRecord.section, newRecord.phone);
 
+        // Auto-send re-exam WhatsApp/SMS if exam got auto-locked by tab switching (3+ violations)
+        const recTabs = Number(newRecord.tabSwitches) || 0;
+        if (recTabs >= 3 || newRecord.autoLockedByTabSwitch === true) {
+          const recDigits = normalizeIndiaPhoneDigits(newRecord.phone);
+          const subjLabel = String(newRecord.subject || newRecord.subjectFull || 'Quiz Exam').trim();
+          const cdKey = `${recDigits}|${normDelSubj(subjLabel)}`;
+          const lastAt = tabLockAlertCooldown.get(cdKey) || 0;
+          if (recDigits && (Date.now() - lastAt) > 10 * 60 * 1000) {
+            tabLockAlertCooldown.set(cdKey, Date.now());
+            const autoStudent = {
+              quid: String(newRecord.quid || 'N/A').trim(),
+              name: String(newRecord.name || 'Student').trim(),
+              section: String(newRecord.section || 'I').trim().toUpperCase(),
+              phoneDigits: recDigits,
+              lockedSubjects: [subjLabel],
+              lockedCount: 1,
+              maxTabSwitches: recTabs
+            };
+            setTimeout(() => {
+              sendTabLockReexamAlerts({ targetStudent: autoStudent })
+                .then(r => console.log(`[TAB-LOCK AUTO SMS] ${autoStudent.name} (${recDigits}): sent=${r.sent} failed=${r.failed}`))
+                .catch(e => console.warn('[TAB-LOCK AUTO SMS WARN]', e.message));
+            }, 1500);
+          }
+        }
+
         console.log(`[SUCCESS] New student quiz saved to JSON: ${newRecord.name} (QUID: ${newRecord.quid}, Score: ${newRecord.score}/${newRecord.total})`);
 
         // Automatically push update to GitHub repository asynchronously
@@ -1275,16 +1607,87 @@ function updateRosterPhone(quid, name, section, phone) {
     return;
   }
 
-  // API 2: GET /api/submissions — Fetch all saved JSON submissions
-  if (req.method === 'GET' && req.url === '/api/submissions') {
+  // API 2: GET /api/submissions — Fetch all saved JSON submissions (excluding permanently deleted)
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/submissions') {
     try {
-      const data = fs.readFileSync(DATA_FILE, 'utf8') || '[]';
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(data);
+      const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+      const del = loadDeletedStore();
+      const filtered = (Array.isArray(raw) ? raw : []).filter(r => !isDeletedOnServer(r, del));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(filtered));
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 'error', message: err.message }));
     }
+    return;
+  }
+
+  // API 2B: GET /api/deleted-records — Permanent delete tombstones (keeps deleted rows hidden across sync/refresh)
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/deleted-records') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(loadDeletedStore()));
+    return;
+  }
+
+  // API 2C: POST /api/delete — Permanently delete one record (or clearAll) from JSON DB, snapshot & tombstone list
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/delete') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const del = loadDeletedStore();
+        const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+        let localRows = [];
+        let snapRows = [];
+        try { localRows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]'); } catch (e) { localRows = []; }
+        try { if (fs.existsSync(snapPath)) snapRows = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]'); } catch (e) { snapRows = []; }
+
+        if (payload.clearAll) {
+          const allRecs = [].concat(localRows, snapRows, Array.isArray(payload.records) ? payload.records : []);
+          allRecs.forEach(r => {
+            if (r && r.id !== undefined && r.id !== null && !isSyntheticFallbackId(r.id)) del.ids.push(String(r.id));
+            const s = makeDeleteSig(r);
+            if (s) del.sigs.push(s);
+          });
+          localRows = [];
+          snapRows = [];
+        } else {
+          const targetId = payload.id !== undefined && payload.id !== null ? String(payload.id) : '';
+          const localMatch = targetId && !isSyntheticFallbackId(targetId) ? localRows.find(r => String(r.id) === targetId) : null;
+          const snapMatch = targetId && !isSyntheticFallbackId(targetId) ? snapRows.find(r => String(r.id) === targetId) : null;
+          const targetRec = payload.record || localMatch || snapMatch || null;
+          if (targetId && !isSyntheticFallbackId(targetId)) del.ids.push(targetId);
+          [targetRec, localMatch, snapMatch].forEach(rec => {
+            if (!rec) return;
+            const s = makeDeleteSig(rec);
+            if (s) del.sigs.push(s);
+            if (rec.id !== undefined && rec.id !== null && !isSyntheticFallbackId(rec.id)) del.ids.push(String(rec.id));
+          });
+          localRows = localRows.filter(r => !isDeletedOnServer(r, del));
+          snapRows = snapRows.filter(r => !isDeletedOnServer(r, del));
+        }
+
+        const savedDel = saveDeletedStore(del);
+        fs.writeFileSync(DATA_FILE, JSON.stringify(localRows, null, 2), 'utf8');
+        if (fs.existsSync(snapPath) || snapRows.length > 0) {
+          fs.writeFileSync(snapPath, JSON.stringify(snapRows, null, 2), 'utf8');
+        }
+
+        console.log(`[PERMANENT DELETE] ${payload.clearAll ? 'CLEARED ALL' : 'Deleted ID ' + (payload.id || '')} | local=${localRows.length} snap=${snapRows.length} tombstones=${savedDel.sigs.length}`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          status: 'deleted',
+          localRemaining: localRows.length,
+          snapshotRemaining: snapRows.length,
+          deleted: savedDel
+        }));
+      } catch (err) {
+        console.error('[DELETE ERROR]', err);
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
     return;
   }
 
@@ -1579,6 +1982,27 @@ function updateRosterPhone(quid, name, section, phone) {
     return;
   }
 
+  // API 12B: POST /api/tab-lock-alert/send — Send re-exam SMS/WA to students whose exam locked due to tab switching
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/tab-lock-alert/send') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const result = await sendTabLockReexamAlerts({
+          testPhone: payload.testPhone || '',
+          dryRun: !!payload.dryRun
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot() })));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
   // API 13: POST /api/cr-report/send — Send section-wise pending students report to CR Admin on WhatsApp (no marks)
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/cr-report/send') {
     let body = '';
@@ -1600,17 +2024,18 @@ function updateRosterPhone(quid, name, section, phone) {
           return;
         }
 
-        // Gather all submissions across local DB + Google Sheet snapshot
+        // Gather all submissions across local DB + Google Sheet snapshot (excluding permanently deleted)
+        const delStoreCr = loadDeletedStore();
         const allRows = [];
         try {
           const loc = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
-          if (Array.isArray(loc)) allRows.push(...loc);
+          if (Array.isArray(loc)) allRows.push(...loc.filter(r => !isDeletedOnServer(r, delStoreCr)));
         } catch (e) {}
         try {
           const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
           if (fs.existsSync(snapPath)) {
             const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
-            if (Array.isArray(snap)) allRows.push(...snap);
+            if (Array.isArray(snap)) allRows.push(...snap.filter(r => !isDeletedOnServer(r, delStoreCr)));
           }
         } catch (e) {}
 

@@ -1455,36 +1455,6 @@
     "source": "google_sheet"
   },
   {
-    "timestamp": "12/20/2026 21:54:24",
-    "quid": "121",
-    "name": "ak",
-    "section": "K",
-    "phone": "911111111111",
-    "subject": "CS31105 — Front-End Web Development • All Units (I–V)",
-    "score": 6,
-    "total": 100,
-    "percent": 6,
-    "status": "FAILED",
-    "timeTaken": "0:38",
-    "tabSwitches": 0,
-    "source": "google_sheet"
-  },
-  {
-    "timestamp": "12/20/2026 21:55:45",
-    "quid": "121",
-    "name": "ak",
-    "section": "K",
-    "phone": "911111111111",
-    "subject": "CS31105 — Front-End Web Development • All Units (I–V)",
-    "score": 1,
-    "total": 100,
-    "percent": 1,
-    "status": "FAILED",
-    "timeTaken": "0:23",
-    "tabSwitches": 3,
-    "source": "google_sheet"
-  },
-  {
     "timestamp": "12/20/2026 22:14:52",
     "quid": "26010529",
     "name": "Krish Malik",
