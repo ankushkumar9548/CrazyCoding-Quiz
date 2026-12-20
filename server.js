@@ -483,6 +483,47 @@ if (!fs.existsSync(DATA_FILE)) {
 /* ════════════════════════════════════════════════════════════
    AUTOMATED STUDENT REMINDER ENGINE (Daily / Weekly — WA + SMS)
 ════════════════════════════════════════════════════════════ */
+const vm = require('vm');
+let _catalogCache = null;
+function loadSubjectsCatalogServer() {
+  if (_catalogCache) return _catalogCache;
+  try {
+    const catFile = path.join(__dirname, 'subjects_catalog.js');
+    if (fs.existsSync(catFile)) {
+      const ctx = { window: {}, globalThis: {} };
+      vm.createContext(ctx);
+      vm.runInContext(fs.readFileSync(catFile, 'utf8'), ctx);
+      const list = Array.isArray(ctx.window.QU_SUBJECTS) ? ctx.window.QU_SUBJECTS : [];
+      const byCode = new Map();
+      const bySem = new Map();
+      list.forEach(s => {
+        if (!s || !s.code) return;
+        const code = String(s.code).trim().toUpperCase();
+        byCode.set(code, s);
+        const sem = Number(s.semester) || 1;
+        if (!bySem.has(sem)) bySem.set(sem, []);
+        bySem.get(sem).push(s);
+      });
+      _catalogCache = { list, byCode, bySem };
+      return _catalogCache;
+    }
+  } catch (e) {
+    console.warn('[CATALOG LOAD WARN]', e.message);
+  }
+  _catalogCache = { list: [], byCode: new Map(), bySem: new Map() };
+  return _catalogCache;
+}
+
+const DEFAULT_FULL_REMINDER_TEMPLATE =
+  '*CRAZYCODING - B.TECH CSE QUIZ REPORT*\n' +
+  'Namaste *{name}*! (QUID: {quid} | Sec {section})\n\n' +
+  '*Semester {semester} - Pending Subjects Full Details:*\n' +
+  '{semesterDetails}\n\n' +
+  '*Summary:* {clearedCount}/{totalSubjects} Subjects Clear | *{pendingCount} Pending*\n' +
+  'Kripya apne sabhi pending subjects ke MCQs ki practice jald complete karein!\n' +
+  'Portal: {portalUrl}\n' +
+  '- Prof. Ankush (Asst. Prof., Dept. of CSE)';
+
 const DEFAULT_REMINDER_CONFIG = {
   enabled: false,
   frequency: 'weekly', // 'daily' | 'weekly'
@@ -492,7 +533,7 @@ const DEFAULT_REMINDER_CONFIG = {
   twilioAccountSid: '',
   twilioAuthToken: '',
   twilioFrom: '',
-  messageTemplate: 'Namaste {name}! Aapko CS31105 (Front-End Web Development) ke MCQ ki practice karni hai. Kripya portal par login karke apna MAIN CBT - 100 Special MCQs test zaroor attempt karein! Portal: {portalUrl} - Prof. Ankush (CSE)',
+  messageTemplate: DEFAULT_FULL_REMINDER_TEMPLATE,
   lastRunAt: null
 };
 
@@ -559,7 +600,52 @@ function extractPassedUnitSet(row) {
   return s;
 }
 
+function buildSemesterPendingReport(bySubjCode, preferredSem = 1) {
+  const cat = loadSubjectsCatalogServer();
+  const sem = Number(preferredSem) || 1;
+  const semSubjects = (cat.bySem.get(sem) || []).slice();
+  const allUnits = ['I', 'II', 'III', 'IV', 'V'];
+  const lines = [];
+  let clearedCount = 0;
+  let pendingCount = 0;
+
+  semSubjects.forEach((subj, idx) => {
+    const code = String(subj.code || '').toUpperCase();
+    const rec = bySubjCode && bySubjCode.get ? bySubjCode.get(code) : null;
+    if (!rec || (rec.attemptedUnits.size === 0 && rec.passedUnits.size === 0)) {
+      pendingCount++;
+      lines.push(`${idx + 1}. *${code}* - ${subj.title}\n   Status: PENDING (Not Started - Units I to V)`);
+      return;
+    }
+    const done = allUnits.filter(u => rec.passedUnits.has(u));
+    const pend = allUnits.filter(u => !rec.passedUnits.has(u));
+    const bestInfo = rec.bestTotal ? `Best: ${rec.bestScore}/${rec.bestTotal} (${rec.bestPct}%)` : '';
+    if (pend.length === 0) {
+      clearedCount++;
+      lines.push(`${idx + 1}. *${code}* - ${subj.title}\n   Status: *ALL 5 UNITS PASSED* ${bestInfo ? `(${bestInfo})` : ''}`);
+    } else {
+      pendingCount++;
+      const doneStr = done.length ? done.join(', ') : 'None';
+      lines.push(`${idx + 1}. *${code}* - ${subj.title}\n   Status: PENDING | Passed: [${doneStr}] | Left: ${pend.join(', ')}${bestInfo ? ` | ${bestInfo}` : ''}`);
+    }
+  });
+
+  if (!lines.length) {
+    lines.push('1. *CS31105* - Front-End Web Development\n   Status: PENDING (Units I to V)');
+    pendingCount = 1;
+  }
+
+  return {
+    semester: sem,
+    totalSubjects: semSubjects.length || lines.length,
+    clearedCount,
+    pendingCount,
+    semesterDetails: lines.join('\n')
+  };
+}
+
 function getUniqueStudentsForReminders() {
+  const cat = loadSubjectsCatalogServer();
   const map = new Map();
   const upsert = (raw, idx, tsFallback = 0) => {
     const rec = normalizeServerRecord(raw, idx);
@@ -569,11 +655,51 @@ function getUniqueStudentsForReminders() {
     const existing = map.get(digits);
     const recId = Number(rec.id) || tsFallback;
     const passedSet = existing && existing._passedSet ? existing._passedSet : new Set();
-    extractPassedUnitSet(rec).forEach(u => passedSet.add(u));
+    const bySubjCode = existing && existing._bySubjCode ? existing._bySubjCode : new Map();
+
+    // Extract units (attempted + passed) per subject code
+    const rawSubjStr = `${rec.unitLabel || ''} | ${rec.subject || ''} | ${rec.subjectFull || ''}`;
+    const cm = String(rec.subjectCode || '').trim().toUpperCase() || ((rawSubjStr.match(/\b([A-Z]{2,4}\d{4,6})\b/i) || [])[1] || '').toUpperCase();
+    const pUnits = extractPassedUnitSet(rec);
+    pUnits.forEach(u => passedSet.add(u));
+
+    if (cm) {
+      if (!bySubjCode.has(cm)) {
+        bySubjCode.set(cm, { passedUnits: new Set(), attemptedUnits: new Set(), bestScore: 0, bestTotal: 0, bestPct: -1 });
+      }
+      const sEntry = bySubjCode.get(cm);
+      pUnits.forEach(u => sEntry.passedUnits.add(u));
+      if (/all\s*units|i\s*[-–—]\s*v/i.test(rawSubjStr)) {
+        ['I', 'II', 'III', 'IV', 'V'].forEach(u => sEntry.attemptedUnits.add(u));
+      } else {
+        if (/\bIII\b|\bUnit\s*3\b/i.test(rawSubjStr)) sEntry.attemptedUnits.add('III');
+        if (/\bIV\b|\bUnit\s*4\b/i.test(rawSubjStr)) sEntry.attemptedUnits.add('IV');
+        if (/\bII\b|\bUnit\s*2\b/i.test(rawSubjStr)) sEntry.attemptedUnits.add('II');
+        if (/\bV\b|\bUnit\s*5\b/i.test(rawSubjStr)) sEntry.attemptedUnits.add('V');
+        if (/\bI\b|\bUnit\s*1\b/i.test(rawSubjStr)) sEntry.attemptedUnits.add('I');
+      }
+      if (Number(rec.percent) >= sEntry.bestPct) {
+        sEntry.bestPct = Number(rec.percent) || 0;
+        sEntry.bestScore = Number(rec.score) || 0;
+        sEntry.bestTotal = Number(rec.total) || 0;
+      }
+    }
+
+    const catSubj = cm ? cat.byCode.get(cm) : null;
+    const detectedSem = Number(rec.semester) || (catSubj ? Number(catSubj.semester) : 1) || 1;
+
     if (!existing || recId > (Number(existing.id) || 0)) {
-      map.set(digits, Object.assign({}, rec, { id: recId, phoneDigits: digits, _passedSet: passedSet }));
+      map.set(digits, Object.assign({}, rec, {
+        id: recId,
+        phoneDigits: digits,
+        semester: detectedSem,
+        _passedSet: passedSet,
+        _bySubjCode: bySubjCode
+      }));
     } else {
       existing._passedSet = passedSet;
+      existing._bySubjCode = bySubjCode;
+      if (!existing.semester && detectedSem) existing.semester = detectedSem;
     }
   };
 
@@ -607,13 +733,15 @@ function getUniqueStudentsForReminders() {
             quid: st.qid || 'N/A',
             name: st.name || 'Student',
             section: sec,
+            semester: 1,
             phone: st.phone,
             phoneDigits: digits,
             subject: 'CS31105 - Front-End Web Development',
             score: 0,
             total: 100,
             percent: 0,
-            _passedSet: new Set()
+            _passedSet: new Set(),
+            _bySubjCode: new Map()
           });
         });
       });
@@ -624,14 +752,21 @@ function getUniqueStudentsForReminders() {
   return Array.from(map.values()).map(st => {
     const pSet = st._passedSet || new Set();
     const pendingUnits = allUnits.filter(u => !pSet.has(u));
-    const isAllPassed = pendingUnits.length === 0;
+    const semReport = buildSemesterPendingReport(st._bySubjCode, st.semester || 1);
+    const isAllPassed = semReport.pendingCount === 0;
     const out = Object.assign({}, st, {
       passedUnits: allUnits.filter(u => pSet.has(u)),
       pendingUnits,
+      semester: semReport.semester,
+      totalSubjects: semReport.totalSubjects,
+      clearedCount: semReport.clearedCount,
+      pendingCount: semReport.pendingCount,
+      semesterDetails: semReport.semesterDetails,
       isAllPassed,
       overallStatus: isAllPassed ? 'PASSED' : 'PENDING'
     });
     delete out._passedSet;
+    delete out._bySubjCode;
     return out;
   });
 }
@@ -640,14 +775,21 @@ function formatReminderMessage(template, student, portalUrl) {
   const pendText = Array.isArray(student.pendingUnits) && student.pendingUnits.length
     ? student.pendingUnits.map(u => `Unit ${u}`).join(', ')
     : 'All 5 Units Clear';
+  const semFallback = student.semesterDetails || buildSemesterPendingReport(new Map(), student.semester || 1).semesterDetails;
   return String(template || DEFAULT_REMINDER_CONFIG.messageTemplate)
     .replace(/\{name\}/gi, student.name || 'Student')
     .replace(/\{quid\}/gi, student.quid || 'N/A')
+    .replace(/\{section\}/gi, student.section || 'I')
+    .replace(/\{semester\}/gi, String(student.semester || 1))
     .replace(/\{subject\}/gi, student.subject || 'Quiz')
     .replace(/\{score\}/gi, String(student.score ?? 0))
     .replace(/\{total\}/gi, String(student.total ?? 50))
     .replace(/\{percent\}/gi, String(student.percent ?? 0))
     .replace(/\{pendingUnits\}/gi, pendText)
+    .replace(/\{semesterDetails\}/gi, semFallback)
+    .replace(/\{clearedCount\}/gi, String(student.clearedCount ?? 0))
+    .replace(/\{pendingCount\}/gi, String(student.pendingCount ?? (student.totalSubjects || 6)))
+    .replace(/\{totalSubjects\}/gi, String(student.totalSubjects || 6))
     .replace(/\{portalUrl\}/gi, portalUrl);
 }
 
@@ -746,13 +888,54 @@ async function sendReminderSms(digits, message, cfg) {
   return 'fast2sms';
 }
 
+async function resolveWaChatCandidates(digits) {
+  const cleanDigits = normalizeIndiaPhoneDigits(digits) || String(digits || '').replace(/\D/g, '');
+  const candidates = [];
+  const add = id => { if (id && !candidates.includes(id)) candidates.push(id); };
+
+  const numObj = await waClient.getNumberId(cleanDigits).catch(() => null);
+  const baseChatId = numObj && numObj._serialized ? numObj._serialized : `${cleanDigits}@c.us`;
+  const lidInfo = await waClient.getContactLidAndPhone([baseChatId]).catch(() => []);
+  if (Array.isArray(lidInfo) && lidInfo[0]) {
+    if (lidInfo[0].lid) add(lidInfo[0].lid);
+    if (lidInfo[0].pn) add(lidInfo[0].pn);
+  }
+  add(baseChatId);
+  add(`${cleanDigits}@c.us`);
+  return { candidates, exists: numObj !== null };
+}
+
+async function sendWaMessageWithLidFallback(digits, content, options = {}) {
+  const { candidates, exists } = await resolveWaChatCandidates(digits);
+  if (!exists && candidates.length <= 1) {
+    throw new Error(`Number +${digits} WhatsApp par registered nahi mila.`);
+  }
+  const sendOpts = Object.assign({ sendSeen: false }, options || {});
+  let lastErr = null;
+  for (const chatId of candidates) {
+    try {
+      await waClient.sendMessage(chatId, content, sendOpts);
+      return chatId;
+    } catch (err) {
+      lastErr = err;
+      const msg = String((err && err.message) || err);
+      if (!/no lid|lid|invalid wid|chat not found|markedunread/i.test(msg)) {
+        throw err;
+      }
+    }
+  }
+  const rawErr = String((lastErr && lastErr.message) || lastErr || '');
+  if (/no lid/i.test(rawErr)) {
+    throw new Error(`Number +${digits} ka WhatsApp LID nahi mila (pehle phone mein contact save karein ya number check karein).`);
+  }
+  throw lastErr || new Error(`Number +${digits} ko WhatsApp message nahi bheja ja saka.`);
+}
+
 async function sendReminderWhatsApp(digits, message) {
   if (!waState.available || waState.status !== 'ready' || !waClient) {
     throw new Error('WhatsApp bridge not connected (scan QR first).');
   }
-  const numObj = await waClient.getNumberId(digits).catch(() => null);
-  const chatId = numObj && numObj._serialized ? numObj._serialized : `${digits}@c.us`;
-  await waClient.sendMessage(chatId, message);
+  await sendWaMessageWithLidFallback(digits, message);
   return 'whatsapp';
 }
 
@@ -774,15 +957,17 @@ async function runStudentReminders(options = {}) {
     let targets = [];
     if (testPhoneDigits) {
       const matched = getUniqueStudentsForReminders().find(s => s.phoneDigits === testPhoneDigits);
-      targets = [matched || {
+      targets = [matched || Object.assign({
         name: 'Test Student',
         quid: 'TEST-01',
-        subject: 'Practice Quiz',
+        section: 'I',
+        semester: 1,
+        subject: 'CS31105 - Front-End Web Development',
         score: 42,
         total: 50,
         percent: 84,
         phoneDigits: testPhoneDigits
-      }];
+      }, buildSemesterPendingReport(new Map(), 1))];
     } else {
       targets = getUniqueStudentsForReminders().filter(s => {
         // Only keep reminding students until they attend AND pass ALL 5 units!
@@ -1308,20 +1493,8 @@ function updateRosterPhone(quid, name, section, phone) {
           const safeQuid = String(primary.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
           const fileName = `CrazyCoding_Result_${safeName}_${safeQuid}.pdf`;
 
-          const numObj = await waClient.getNumberId(digits).catch(() => null);
-          if (numObj === null) {
-            // Verify whether getNumberId returned null specifically because not on WhatsApp vs error
-            const fallbackChatId = `${digits}@c.us`;
-            const isReg = await waClient.isRegisteredUser(fallbackChatId).catch(() => true);
-            if (isReg === false) {
-              res.writeHead(400, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({ status: 'error', message: `Number +${digits} WhatsApp par registered nahi mila.` }));
-              return;
-            }
-          }
-          const chatId = numObj && numObj._serialized ? numObj._serialized : `${digits}@c.us`;
           const media = new MessageMedia('application/pdf', pdfBuf.toString('base64'), fileName);
-          await waClient.sendMessage(chatId, media, { sendMediaAsDocument: true });
+          await sendWaMessageWithLidFallback(digits, media, { sendMediaAsDocument: true });
 
           console.log(`[WA PDF SENT] Sent ${fileName} to +${digits}`);
           res.writeHead(200, { 'Content-Type': 'application/json' });

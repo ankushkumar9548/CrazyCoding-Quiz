@@ -7,6 +7,6 @@
   "twilioAccountSid": "",
   "twilioAuthToken": "",
   "twilioFrom": "",
-  "messageTemplate": "Namaste {name}! CrazyCoding Quiz Reminder: Apni taiyari strong rakhne ke liye aaj ek naya Unit MCQ test zaroor practice karein. Last score: {score}/{total} ({percent}%). Portal: {portalUrl} — Prof. Ankush (CSE)",
+  "messageTemplate": "*CRAZYCODING - B.TECH CSE QUIZ REPORT*\nNamaste *{name}*! (QUID: {quid} | Sec {section})\n\n*Semester {semester} - Pending Subjects Full Details:*\n{semesterDetails}\n\n*Summary:* {clearedCount}/{totalSubjects} Subjects Clear | *{pendingCount} Pending*\nKripya apne sabhi pending subjects ke MCQs ki practice jald complete karein!\nPortal: {portalUrl}\n- Prof. Ankush (Asst. Prof., Dept. of CSE)",
   "lastRunAt": "20/12/2026, 10:23:40 pm"
 }
