@@ -521,6 +521,7 @@
             <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
             <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
             <button id="btnAdminOpenReminders" class="btn btn-outline super-admin-only" style="border-color:#d97706; color:#b45309; font-weight:700;" title="Send MCQ Practice Reminder to All Students via WhatsApp / SMS">📣 Send MCQ Alert (All SMS/WA)</button>
+            <button id="btnAdminQuickCrReport" class="btn btn-outline super-admin-only" style="border-color:#7c3aed; color:#6d28d9; font-weight:700;" title="Send Pending Student Report to CR1, CR2 & CR3">👑 Send CR1+CR2+CR3 Report</button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
 
             <div class="admin-sidebar-group-label super-admin-only">Data &amp; Export</div>
@@ -978,6 +979,31 @@
           <div id="remActionStatus" style="display:none; margin-top:8px; font-size:0.82rem; padding:6px 10px; border-radius:6px;"></div>
         </div>
 
+        <div id="crAdminReportBox" style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <div style="font-size:0.78rem; font-weight:700;">👑 Send Pending Report to CR Admins (No Marks)</div>
+            <button type="button" id="btnSendAllCrReports" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#7c3aed,#5b21b6); border:none; font-weight:700;" onclick="sendAllCrAdminReports()">🚀 Send to ALL 3 CRs (CR1 + CR2 + CR3)</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span style="min-width:155px; font-size:0.78rem; font-weight:700;">Sec I • Hariom Kumar</span>
+              <input type="tel" id="crPhoneI" class="admin-search-input" style="flex:1; min-width:130px; font-size:0.78rem;" value="7906672898" placeholder="10-digit WhatsApp no." />
+              <button type="button" class="btn btn-sm btn-outline" onclick="sendCrAdminReport('I','Hariom Kumar','crPhoneI')">📲 Send Report</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span style="min-width:155px; font-size:0.78rem; font-weight:700;">Sec J • Aryan Katariya</span>
+              <input type="tel" id="crPhoneJ" class="admin-search-input" style="flex:1; min-width:130px; font-size:0.78rem;" value="9548003892" placeholder="10-digit WhatsApp no." />
+              <button type="button" class="btn btn-sm btn-outline" onclick="sendCrAdminReport('J','Mr. Aryan Katariya','crPhoneJ')">📲 Send Report</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span style="min-width:155px; font-size:0.78rem; font-weight:700;">Sec L • Sudhanshu Chauhan</span>
+              <input type="tel" id="crPhoneL" class="admin-search-input" style="flex:1; min-width:130px; font-size:0.78rem;" value="6397310667" placeholder="10-digit WhatsApp no." />
+              <button type="button" class="btn btn-sm btn-outline" onclick="sendCrAdminReport('L','Sudhanshu Chauhan','crPhoneL')">📲 Send Report</button>
+            </div>
+          </div>
+          <div id="crReportStatus" style="display:none; margin-top:8px; font-size:0.8rem; padding:6px 10px; border-radius:6px;"></div>
+        </div>
+
         <div>
           <div style="font-size:0.78rem; font-weight:700; margin-bottom:4px;">📜 Recent Reminder Logs</div>
           <div id="remLogsList" style="font-size:0.76rem; color:var(--clr-text-muted); max-height:130px; overflow-y:auto; border:1px solid var(--clr-border); border-radius:6px; padding:0.5rem;"></div>
@@ -1298,6 +1324,6 @@
   <script src="bank_sem8.js"></script>
   <script src="bank_board_10.js?v=20261228"></script>
   <script src="bank_board_12.js?v=20261228"></script>
-  <script src="script.js?v=20261228-mft14"></script>
+  <script src="script.js?v=20261228-mft18"></script>
 </body>
 </html>

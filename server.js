@@ -514,13 +514,15 @@ function loadSubjectsCatalogServer() {
   return _catalogCache;
 }
 
+const PUBLIC_PORTAL_URL = 'https://ankushkumar9548.github.io/CrazyCoding-Quiz/';
+
 const DEFAULT_FULL_REMINDER_TEMPLATE =
   '*CRAZYCODING - B.TECH CSE QUIZ REPORT*\n' +
-  'Namaste *{name}*! (QUID: {quid} | Sec {section})\n\n' +
+  'Dear Student (*{name}*), (QUID: {quid} | Sec {section})\n\n' +
   '*Semester {semester} - Pending Subjects Full Details:*\n' +
   '{semesterDetails}\n\n' +
   '*Summary:* {clearedCount}/{totalSubjects} Subjects Clear | *{pendingCount} Pending*\n' +
-  'Kripya apne sabhi pending subjects ke MCQs ki practice jald complete karein!\n' +
+  'Please complete your pending MCQ practice quizzes at the earliest!\n' +
   'Portal: {portalUrl}\n' +
   '- Prof. Ankush (Asst. Prof., Dept. of CSE)';
 
@@ -951,7 +953,7 @@ async function runStudentReminders(options = {}) {
     const logData = loadReminderLog();
     const intervalMs = cfg.frequency === 'daily' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    const portalUrl = `http://${getLocalIP()}:${PORT}`;
+    const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
 
     const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
     let targets = [];
@@ -1081,7 +1083,8 @@ function getReminderStatusSnapshot() {
       lastRunAt: cfg.lastRunAt,
       hasFast2smsKey: Boolean(cfg.fast2smsApiKey || process.env.FAST2SMS_API_KEY),
       hasTwilioCreds: Boolean((cfg.twilioAccountSid || process.env.TWILIO_ACCOUNT_SID) && (cfg.twilioAuthToken || process.env.TWILIO_AUTH_TOKEN) && (cfg.twilioFrom || process.env.TWILIO_FROM)),
-      twilioFrom: cfg.twilioFrom || ''
+      twilioFrom: cfg.twilioFrom || '',
+      crPhones: cfg.crPhones || {}
     },
     totalUniqueStudents: students.length,
     dueCount,
@@ -1541,7 +1544,8 @@ function updateRosterPhone(quid, name, section, phone) {
           twilioAuthToken: (typeof incoming.twilioAuthToken === 'string' && incoming.twilioAuthToken.trim()) ? incoming.twilioAuthToken.trim() : current.twilioAuthToken,
           twilioFrom: (typeof incoming.twilioFrom === 'string' && incoming.twilioFrom.trim()) ? incoming.twilioFrom.trim() : current.twilioFrom,
           messageTemplate: (typeof incoming.messageTemplate === 'string' && incoming.messageTemplate.trim()) ? incoming.messageTemplate.trim() : current.messageTemplate,
-          lastRunAt: current.lastRunAt
+          lastRunAt: current.lastRunAt,
+          crPhones: current.crPhones || {}
         };
         saveReminderConfig(updated);
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1568,6 +1572,170 @@ function updateRosterPhone(quid, name, section, phone) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot() })));
       } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API 13: POST /api/cr-report/send — Send section-wise pending students report to CR Admin on WhatsApp (no marks)
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/cr-report/send') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const sec = String(payload.section || '').trim().toUpperCase();
+        const crName = String(payload.crName || `CR Admin (Sec ${sec})`).trim();
+        const digits = normalizeIndiaPhoneDigits(payload.phone || '');
+        if (!sec || !digits) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ status: 'error', message: 'Valid section aur 10-digit WhatsApp number enter karein.' }));
+          return;
+        }
+        if (!waState.available || waState.status !== 'ready' || !waClient) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ status: 'needs_qr', message: 'WhatsApp connected nahi hai (pehle QR scan karein).' }));
+          return;
+        }
+
+        // Gather all submissions across local DB + Google Sheet snapshot
+        const allRows = [];
+        try {
+          const loc = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+          if (Array.isArray(loc)) allRows.push(...loc);
+        } catch (e) {}
+        try {
+          const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+          if (fs.existsSync(snapPath)) {
+            const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
+            if (Array.isArray(snap)) allRows.push(...snap);
+          }
+        } catch (e) {}
+
+        const rosterPath = path.join(__dirname, 'section_roster.json');
+        let rosterList = [];
+        try {
+          if (fs.existsSync(rosterPath)) {
+            const rObj = JSON.parse(fs.readFileSync(rosterPath, 'utf8') || '{}');
+            if (Array.isArray(rObj[sec])) rosterList = rObj[sec];
+          }
+        } catch (e) {}
+
+        const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const secSubs = allRows.filter(r => String(r.section || '').trim().toUpperCase() === sec);
+        const allSubQids = new Set(allRows.map(r => String(r.quid || '').trim().toLowerCase()).filter(Boolean));
+        const secSubNames = new Set(secSubs.map(r => normName(r.name)).filter(Boolean));
+
+        const givenNames = [];
+        const pendingNames = [];
+        if (rosterList.length > 0) {
+          rosterList.forEach(st => {
+            const q = String(st.qid || '').trim().toLowerCase();
+            const n = normName(st.name);
+            const hasSub = (q && allSubQids.has(q)) || (n && secSubNames.has(n));
+            if (hasSub) givenNames.push(`${st.name} (${st.qid})`);
+            else pendingNames.push(`${st.name} (${st.qid})${st.flagged === 'red' ? ' [FLAG]' : ''}`);
+          });
+        } else {
+          const uniq = new Map();
+          secSubs.forEach(r => {
+            const k = String(r.quid || r.name || '').trim().toLowerCase();
+            if (k && !uniq.has(k)) uniq.set(k, `${r.name || 'Student'} (${r.quid || 'N/A'})`);
+          });
+          givenNames.push(...uniq.values());
+        }
+
+        const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
+        const messagesToSend = [];
+        if (rosterList.length > 0) {
+          const pctDone = rosterList.length > 0 ? Math.round((givenNames.length / rosterList.length) * 100) : 0;
+          const part1 = [
+            `*CRAZYCODING - FULL CR SECTION REPORT (SEC ${sec})*`,
+            `Dear *${crName}* (CR Admin - Section ${sec}),`,
+            '',
+            `*Total Students:* ${rosterList.length}`,
+            `*Given (Attempted):* ${givenNames.length} (${pctDone}%)`,
+            `*Pending (Not Started):* ${pendingNames.length}`,
+            '',
+            `*✅ GIVEN STUDENTS LIST (${givenNames.length}):*`
+          ];
+          if (givenNames.length > 0) {
+            givenNames.forEach((nm, i) => part1.push(`${i + 1}. ${nm}`));
+          } else {
+            part1.push('None yet.');
+          }
+          part1.push('');
+          part1.push(`*🔴 PENDING STUDENTS LIST (${pendingNames.length}):*`);
+          const pendLines = pendingNames.length > 0
+            ? pendingNames.map((nm, i) => `${i + 1}. ${nm}`)
+            : ['All students in Section ' + sec + ' have attempted!'];
+          const footerLines = [
+            '',
+            'Please remind all pending students to complete their CS31105 MCQs & all Sem 1 subjects.',
+            `Portal: ${portalUrl}`,
+            '- Prof. Ankush (Asst. Prof., Dept. of CSE)'
+          ];
+
+          const combinedText = part1.concat(pendLines, footerLines).join('\n');
+          if (combinedText.length <= 3600) {
+            messagesToSend.push(combinedText);
+          } else {
+            // Split cleanly into 2 messages so zero names get truncated
+            messagesToSend.push(part1.slice(0, part1.length - 1).join('\n'));
+            const part2 = [
+              `*CRAZYCODING - SEC ${sec} PENDING LIST (${pendingNames.length} Students)*`,
+              ''
+            ].concat(pendLines, footerLines).join('\n');
+            messagesToSend.push(part2);
+          }
+        } else {
+          const lines = [
+            `*CRAZYCODING - FULL CR SECTION REPORT (SEC ${sec})*`,
+            `Dear *${crName}* (CR Admin - Section ${sec}),`,
+            '',
+            `*Given (Unique Students):* ${givenNames.length}`,
+            `_(Note: Full roster list for Section ${sec} is not uploaded yet.)_`
+          ];
+          if (givenNames.length > 0) {
+            lines.push('');
+            lines.push(`*✅ GIVEN STUDENTS LIST (${givenNames.length}):*`);
+            givenNames.forEach((nm, i) => lines.push(`${i + 1}. ${nm}`));
+          }
+          lines.push('');
+          lines.push('Please remind all remaining students to complete their CS31105 MCQs & all Sem 1 subjects.');
+          lines.push(`Portal: ${portalUrl}`);
+          lines.push('- Prof. Ankush (Asst. Prof., Dept. of CSE)');
+          messagesToSend.push(lines.join('\n'));
+        }
+
+        for (const mText of messagesToSend) {
+          await sendWaMessageWithLidFallback(digits, mText);
+        }
+
+        // Remember CR phone in reminders_config.json (unless skipSave is true for self-test)
+        if (!payload.skipSave) {
+          try {
+            const cfg = loadReminderConfig();
+            cfg.crPhones = Object.assign({}, cfg.crPhones || {});
+            cfg.crPhones[sec] = digits;
+            saveReminderConfig(cfg);
+          } catch (e) {}
+        }
+
+        console.log(`[CR REPORT SENT] Sec ${sec} report sent to ${crName} (+${digits})`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          status: 'sent',
+          section: sec,
+          to: digits,
+          total: rosterList.length,
+          given: givenNames.length,
+          pending: pendingNames.length
+        }));
+      } catch (err) {
+        console.error('[CR REPORT ERROR]', err.message);
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ status: 'error', message: err.message }));
       }

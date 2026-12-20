@@ -2982,6 +2982,14 @@ function wireEvents() {
   if (dom.btnAdminWaConnect) dom.btnAdminWaConnect.addEventListener('click', openAdminWaQrModal);
   const btnOpenReminders = document.getElementById('btnAdminOpenReminders');
   if (btnOpenReminders) btnOpenReminders.addEventListener('click', openAdminReminderModal);
+  const btnQuickCr = document.getElementById('btnAdminQuickCrReport');
+  if (btnQuickCr) btnQuickCr.addEventListener('click', () => {
+    openAdminReminderModal();
+    setTimeout(() => {
+      const box = document.getElementById('crAdminReportBox');
+      if (box && typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 200);
+  });
   const btnCloseRemTop = document.getElementById('btnCloseAdminReminderModal');
   const btnCloseRemBot = document.getElementById('btnCloseAdminReminderBottom');
   const remModalEl = document.getElementById('adminReminderModal');
@@ -3415,9 +3423,9 @@ const ADMIN_CR_SECTION_KEY = 'crazycoding_admin_cr_section_v1';
 const CR_ADMINS_KEY = 'crazycoding_cr_admins_v2';
 const DEFAULT_ADMIN_PIN = 'Ankush@123';
 const DEFAULT_CR_ADMINS = [
-  { id: 'cr1', name: 'Anshika Katariya', section: 'I', roleLabel: 'Student • CR Admin (Section I)', pin: 'CR1@123', photo: '' },
+  { id: 'cr1', name: 'Hariom Kumar', section: 'I', roleLabel: 'Student • CR Admin (Section I)', pin: 'CR1@123', photo: '' },
   { id: 'cr2', name: 'Mr. Aryan Katariya', section: 'J', roleLabel: 'Student • CR Admin (Section J)', pin: 'CR2@123', photo: '' },
-  { id: 'cr3', name: 'Mr. Samarag', section: 'L', roleLabel: 'Student • CR Admin (Section L)', pin: 'CR3@123', photo: '' }
+  { id: 'cr3', name: 'Sudhanshu Chauhan', section: 'L', roleLabel: 'Student • CR Admin (Section L)', pin: 'CR3@123', photo: '' }
 ];
 let _pendingCrPhotoDataUrl = null;
 
@@ -5639,6 +5647,15 @@ function renderReminderSnapshot(snap) {
   if (elProv) elProv.value = cfg.smsProvider || 'fast2sms';
   if (elTpl && !elTpl.dataset.dirty) elTpl.value = cfg.messageTemplate || '';
   if (elTwFrom && cfg.twilioFrom) elTwFrom.value = cfg.twilioFrom;
+  if (cfg.crPhones && typeof cfg.crPhones === 'object') {
+    ['I', 'J', 'L'].forEach(sec => {
+      const inp = document.getElementById('crPhone' + sec);
+      if (inp && cfg.crPhones[sec]) {
+        const d = String(cfg.crPhones[sec]).replace(/\D/g, '');
+        inp.value = d.length > 10 ? d.slice(-10) : d;
+      }
+    });
+  }
   if (elHint) {
     const parts = [];
     if (cfg.hasFast2smsKey) parts.push('Fast2SMS Key Saved ✓');
@@ -5678,6 +5695,102 @@ async function openAdminReminderModal() {
     setReminderActionStatus('Server unreachable: Start node server.js (start_server.bat) to manage reminders.', true);
   }
 }
+
+window.sendCrAdminReport = async function(section, crName, inputId) {
+  const statusEl = document.getElementById('crReportStatus');
+  const setSt = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.style.background = isErr ? '#fef2f2' : '#ecfdf5';
+    statusEl.style.color = isErr ? '#b91c1c' : '#065f46';
+    statusEl.style.border = `1px solid ${isErr ? '#fca5a5' : '#6ee7b7'}`;
+  };
+  const inp = document.getElementById(inputId);
+  const phone = inp ? inp.value.trim() : '';
+  if (phone.replace(/\D/g, '').length < 10) {
+    setSt(`⚠️ Please enter a valid 10-digit WhatsApp number for Section ${section} CR.`, true);
+    return;
+  }
+  setSt(`⏳ Sending Section ${section} pending report to ${crName}...`, false);
+  try {
+    const res = await fetchWaBridge('/api/cr-report/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ section, crName, phone })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.ok && out.status === 'sent') {
+      setSt(`✅ Section ${section} Report sent to ${crName} (+${out.to})! Given: ${out.given} | Pending: ${out.pending}`, false);
+    } else {
+      setSt(`❌ ${out.message || 'Failed to send CR report.'}`, true);
+    }
+  } catch (e) {
+    setSt(`❌ Error: ${e.message}`, true);
+  }
+};
+
+window.sendAllCrAdminReports = async function() {
+  const crs = [
+    { label: 'CR1', section: 'I', crName: 'Hariom Kumar', inputId: 'crPhoneI' },
+    { label: 'CR2', section: 'J', crName: 'Mr. Aryan Katariya', inputId: 'crPhoneJ' },
+    { label: 'CR3', section: 'L', crName: 'Sudhanshu Chauhan', inputId: 'crPhoneL' }
+  ];
+  const ready = crs.map(c => {
+    const inp = document.getElementById(c.inputId);
+    const phone = inp ? inp.value.trim() : '';
+    return Object.assign({}, c, { phone, valid: phone.replace(/\D/g, '').length >= 10 });
+  });
+  const toSend = ready.filter(c => c.valid);
+  const skipped = ready.filter(c => !c.valid);
+  const statusEl = document.getElementById('crReportStatus');
+  const setSt = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.style.background = isErr ? '#fef2f2' : '#ecfdf5';
+    statusEl.style.color = isErr ? '#b91c1c' : '#065f46';
+    statusEl.style.border = `1px solid ${isErr ? '#fca5a5' : '#6ee7b7'}`;
+  };
+  if (toSend.length === 0) {
+    setSt('⚠️ Kam se kam ek CR Admin ka 10-digit WhatsApp number enter karein (CR1 / CR2 / CR3).', true);
+    return;
+  }
+  const summaryNames = toSend.map(c => `${c.label} (${c.crName} - Sec ${c.section})`).join(', ');
+  if (!confirm(`Kya aap pending report in CR Admins ko ek saath bhejna chahte hain?\n\n${summaryNames}${skipped.length ? `\n\nSkipped (no number): ${skipped.map(s => s.label).join(', ')}` : ''}`)) {
+    return;
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const notes = [];
+  setSt(`⏳ Sending reports to ${toSend.length} CR Admin(s)...`, false);
+
+  for (const c of toSend) {
+    try {
+      const res = await fetchWaBridge('/api/cr-report/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: c.section, crName: c.crName, phone: c.phone })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (res.ok && out.status === 'sent') {
+        sent++;
+        notes.push(`✅ ${c.label}: Sent (Given ${out.given} / Pending ${out.pending})`);
+      } else {
+        failed++;
+        notes.push(`❌ ${c.label}: ${out.message || 'Failed'}`);
+      }
+    } catch (e) {
+      failed++;
+      notes.push(`❌ ${c.label}: ${e.message}`);
+    }
+  }
+  if (skipped.length) {
+    notes.push(`⏭ Skipped (no number): ${skipped.map(s => s.label).join(', ')}`);
+  }
+  setSt(`Done! Sent: ${sent}, Failed: ${failed} | ${notes.join('  •  ')}`, sent === 0 && failed > 0);
+};
 
 function closeAdminReminderModal() {
   const modal = document.getElementById('adminReminderModal');
