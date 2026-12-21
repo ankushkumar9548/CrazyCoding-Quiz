@@ -1,0 +1,13 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    "**/*.json",
+    "reminders_log.json",
+    "reminders_config.json",
+    "students_database.json",
+    "google_sheet_snapshot.json",
+    "deleted_records.json",
+    "section_roster.json",
+    "**/*.csv",
+    "**/*.log"
+  ]
+}

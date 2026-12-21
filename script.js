@@ -424,6 +424,9 @@ function showScreen(name) {
   }
   if (name === 'admin') {
     applyAdminRoleUi();
+    try { sessionStorage.setItem('crazycoding_admin_screen_active_v1', 'true'); } catch (e) {}
+  } else {
+    try { sessionStorage.removeItem('crazycoding_admin_screen_active_v1'); } catch (e) {}
   }
   Object.entries(dom.screens).forEach(([key, el]) => {
     if (el) el.classList.toggle('active', key === name);
@@ -2983,22 +2986,29 @@ function wireEvents() {
   if (dom.btnAdminRefreshServer) dom.btnAdminRefreshServer.addEventListener('click', () => syncSubmissionsFromServer(true));
   if (dom.btnAdminWaConnect) dom.btnAdminWaConnect.addEventListener('click', openAdminWaQrModal);
   const btnOpenReminders = document.getElementById('btnAdminOpenReminders');
-  if (btnOpenReminders) btnOpenReminders.addEventListener('click', openAdminReminderModal);
+  if (btnOpenReminders) btnOpenReminders.addEventListener('click', () => {
+    openAdminReminderModal();
+    setTimeout(() => { if (typeof window.filterReminderHubTab === 'function') window.filterReminderHubTab('mcq'); }, 40);
+  });
+  const btnLowScore = document.getElementById('btnAdminLowScoreAlert');
+  if (btnLowScore) btnLowScore.addEventListener('click', () => {
+    openAdminReminderModal();
+    setTimeout(() => { if (typeof window.filterReminderHubTab === 'function') window.filterReminderHubTab('guidance'); }, 40);
+  });
+  const btnTopTen = document.getElementById('btnAdminTopTenAlert');
+  if (btnTopTen) btnTopTen.addEventListener('click', () => {
+    openAdminReminderModal();
+    setTimeout(() => { if (typeof window.filterReminderHubTab === 'function') window.filterReminderHubTab('top10'); }, 40);
+  });
   const btnTabLock = document.getElementById('btnAdminTabLockAlert');
   if (btnTabLock) btnTabLock.addEventListener('click', () => {
     openAdminReminderModal();
-    setTimeout(() => {
-      const box = document.getElementById('tabLockAlertBox');
-      if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 180);
+    setTimeout(() => { if (typeof window.filterReminderHubTab === 'function') window.filterReminderHubTab('tablock'); }, 40);
   });
   const btnQuickCr = document.getElementById('btnAdminQuickCrReport');
   if (btnQuickCr) btnQuickCr.addEventListener('click', () => {
     openAdminReminderModal();
-    setTimeout(() => {
-      const box = document.getElementById('crAdminReportBox');
-      if (box && typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 200);
+    setTimeout(() => { if (typeof window.filterReminderHubTab === 'function') window.filterReminderHubTab('cr'); }, 40);
   });
   const btnCloseRemTop = document.getElementById('btnCloseAdminReminderModal');
   const btnCloseRemBot = document.getElementById('btnCloseAdminReminderBottom');
@@ -3713,6 +3723,7 @@ function logoutAdmin() {
   sessionStorage.removeItem(ADMIN_CR_ID_KEY);
   sessionStorage.removeItem(ADMIN_CR_NAME_KEY);
   sessionStorage.removeItem(ADMIN_CR_SECTION_KEY);
+  try { sessionStorage.removeItem('crazycoding_admin_screen_active_v1'); } catch (e) {}
   if (dom.adminSectionFilter) {
     dom.adminSectionFilter.disabled = false;
     dom.adminSectionFilter.value = 'ALL';
@@ -5695,18 +5706,28 @@ function setReminderActionStatus(msg, isError) {
   el.textContent = msg;
 }
 
+window.filterReminderHubTab = function(tabKey) {
+  const key = String(tabKey || 'all').toLowerCase();
+  document.querySelectorAll('#hubTabsBar .hub-tab-pill').forEach(btn => {
+    btn.classList.toggle('active', (btn.dataset.hubTab || '') === key);
+  });
+  document.querySelectorAll('#adminReminderModal [data-hub-section]').forEach(sec => {
+    const tags = String(sec.dataset.hubSection || '').split(/\s+/);
+    const show = key === 'all' || tags.includes('test') || tags.includes(key) || (key === 'mcq' && tags.includes('logs'));
+    sec.classList.toggle('hub-section-hidden', !show);
+  });
+};
+
 function renderReminderSnapshot(snap) {
   if (!snap || !snap.config) return;
   const cfg = snap.config;
   const statsBar = document.getElementById('reminderStatsBar');
   if (statsBar) {
     statsBar.innerHTML =
-      `<span>👥 Unique Students: <strong>${snap.totalUniqueStudents || 0}</strong></span>` +
-      `<span>⏳ Due Now: <strong>${snap.dueCount || 0}</strong></span>` +
-      `<span>${snap.waReady ? '🟢 WA Ready' : '⚪ WA Not Connected'}</span>` +
-      `<span>🔒 Locked (3+): <strong>${snap.tabLockLockedCount || 0}</strong></span>` +
-      `<span>⚠️ Tab-Switch (1+): <strong>${snap.tabSwitchAnyCount || 0}</strong></span>` +
-      `<span>🕒 Last Run: <strong>${escapeHtml(cfg.lastRunAt || 'Never')}</strong></span>`;
+      `<div class="hub-kpi-card"><span class="hub-kpi-label">👥 Unique Students</span><span class="hub-kpi-val">${snap.totalUniqueStudents || 0}</span><span class="hub-kpi-sub">Active with phone</span></div>` +
+      `<div class="hub-kpi-card ${(snap.dueCount || 0) > 0 ? 'is-warn' : ''}"><span class="hub-kpi-label">⏳ Due Reminders</span><span class="hub-kpi-val">${snap.dueCount || 0}</span><span class="hub-kpi-sub">Last: ${escapeHtml(cfg.lastRunAt ? String(cfg.lastRunAt).split(',')[0] : 'Never')}</span></div>` +
+      `<div class="hub-kpi-card ${snap.waReady ? 'is-ready' : ''}"><span class="hub-kpi-label">📱 WA Bridge</span><span class="hub-kpi-val">${snap.waReady ? '🟢 Ready' : '⚪ Offline'}</span><span class="hub-kpi-sub">${snap.waReady ? 'Auto-PDF & SMS Live' : 'Scan QR to connect'}</span></div>` +
+      `<div class="hub-kpi-card"><span class="hub-kpi-label">⚠️ Tab-Switch</span><span class="hub-kpi-val">${snap.tabSwitchAnyCount || 0} <span style="font-size:0.74rem; color:#dc2626;">(${snap.tabLockLockedCount || 0} locked)</span></span><span class="hub-kpi-sub">1+ switched (3+ locked)</span></div>`;
   }
   const lockBadge = document.getElementById('tabLockCountBadge');
   const anyBadge = document.getElementById('tabSwitchAnyCountBadge');
@@ -5717,11 +5738,67 @@ function renderReminderSnapshot(snap) {
   if (anyBadge) anyBadge.textContent = `${anyArr.length} Switched (1+)`;
   if (lockListEl) {
     if (anyArr.length === 0) {
-      lockListEl.innerHTML = '<em>✅ Abhi kisi student ne tab switch nahi kiya hai.</em>';
+      lockListEl.innerHTML = '<div class="hub-list-row"><em>✅ Abhi kisi student ne tab switch nahi kiya hai.</em></div>';
     } else {
-      lockListEl.innerHTML = anyArr.map((st, idx) =>
-        `<div>${idx + 1}. <strong>${escapeHtml(st.name)}</strong> (${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)} • <strong>${Number(st.maxTabSwitches) || 1}x tab</strong>) — ${escapeHtml((st.lockedSubjects || []).join(', '))}</div>`
-      ).join('');
+      lockListEl.innerHTML = anyArr.map((st, idx) => {
+        const tabs = Number(st.maxTabSwitches) || 1;
+        return `<div class="hub-list-row">` +
+          `<div class="hub-list-row-main"><span style="font-weight:800; opacity:0.65;">${idx + 1}.</span><span class="hub-list-row-name">${escapeHtml(st.name)}</span><span class="hub-list-row-meta">${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)}</span></div>` +
+          `<span class="hub-row-pill ${tabs >= 3 ? 'red' : 'amber'}">${tabs}x tab</span>` +
+        `</div>`;
+      }).join('');
+    }
+  }
+  const topTenBadge = document.getElementById('topTenCountBadge');
+  const topTenListEl = document.getElementById('topTenPreviewList');
+  const topTenArr = Array.isArray(snap.topTenStudents) ? snap.topTenStudents : [];
+  if (topTenBadge) topTenBadge.textContent = `Top ${topTenArr.length}`;
+  if (topTenListEl) {
+    if (topTenArr.length === 0) {
+      topTenListEl.innerHTML = '<div class="hub-list-row"><em>Abhi koi Top 10 record available nahi hai.</em></div>';
+    } else {
+      topTenListEl.innerHTML = topTenArr.map(st => {
+        const medal = st.rank === 1 ? '🥇' : (st.rank === 2 ? '🥈' : (st.rank === 3 ? '🥉' : '🏅'));
+        return `<div class="hub-list-row">` +
+          `<div class="hub-list-row-main"><span>${medal}</span><span class="hub-list-row-name">#${st.rank} ${escapeHtml(st.name)}</span><span class="hub-list-row-meta">${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)} • Avg ${st.avgPercent}%</span></div>` +
+          `<span class="hub-row-pill gold">${st.bestScore}/${st.bestTotal} (${st.bestPercent}%)</span>` +
+        `</div>`;
+      }).join('');
+    }
+  }
+  const perfSubjSel = document.getElementById('perfSubjectFilter');
+  if (perfSubjSel && Array.isArray(snap.availableSubjects)) {
+    const prevVal = snap.selectedSubject || perfSubjSel.value || 'ALL';
+    perfSubjSel.innerHTML = '<option value="ALL">All Subjects (Overall)</option>' +
+      snap.availableSubjects.map(s => `<option value="${escapeHtml(s.code)}">${escapeHtml(s.label)} (${s.uniqueStudents} students)</option>`).join('');
+    perfSubjSel.value = Array.from(perfSubjSel.options).some(o => o.value === prevVal) ? prevVal : 'ALL';
+    if (!perfSubjSel.dataset.bound) {
+      perfSubjSel.dataset.bound = '1';
+      perfSubjSel.addEventListener('change', async () => {
+        try {
+          const r = await fetchWaBridge(`/api/reminders/status?subject=${encodeURIComponent(perfSubjSel.value || 'ALL')}`);
+          if (r && r.ok) renderReminderSnapshot(await r.json());
+        } catch (e) {}
+      });
+    }
+  }
+  const lowFailBadge = document.getElementById('lowScoreFailedBadge');
+  const lowB10Badge = document.getElementById('lowScoreBottom10Badge');
+  const lowListEl = document.getElementById('lowScorePreviewList');
+  const lowArr = Array.isArray(snap.lowScoreBottom10Students) ? snap.lowScoreBottom10Students : [];
+  if (lowFailBadge) lowFailBadge.textContent = `${snap.lowScoreFailedCount || 0} Weak (<40%)`;
+  if (lowB10Badge) lowB10Badge.textContent = `${snap.lowScoreBottom10Count || 0} Low (<60%)`;
+  if (lowListEl) {
+    if (lowArr.length === 0) {
+      lowListEl.innerHTML = '<div class="hub-list-row"><em>✅ Koi bhi student low-score category (&lt;60%) mein nahi hai!</em></div>';
+    } else {
+      lowListEl.innerHTML = lowArr.map(st => {
+        const isVeryWeak = st.avgPercent < 40;
+        return `<div class="hub-list-row">` +
+          `<div class="hub-list-row-main"><span>${isVeryWeak ? '🔴' : '🟡'}</span><span class="hub-list-row-name">#${st.pos} ${escapeHtml(st.name)}</span><span class="hub-list-row-meta">${escapeHtml(st.quid)} • Sec ${escapeHtml(st.section)} • Pass ${st.passedCount}/${st.attemptsCount}</span></div>` +
+          `<span class="hub-row-pill ${isVeryWeak ? 'red' : 'sky'}">Avg ${st.avgPercent}%</span>` +
+        `</div>`;
+      }).join('');
     }
   }
   const elEnabled = document.getElementById('remEnabled');
@@ -5845,6 +5922,122 @@ window.sendTabLockReexamAlertsUi = async function(isTest, scope = 'locked') {
   } finally {
     if (btnAll) btnAll.disabled = false;
     if (btnAny) btnAny.disabled = false;
+    if (btnTest) btnTest.disabled = false;
+  }
+};
+
+window.sendLowScoreGuidanceUi = async function(isTest, scope = 'failed') {
+  const mode = scope === 'bottom10' ? 'bottom10' : 'failed';
+  const statusEl = document.getElementById('lowScoreActionStatus');
+  const btnFail = document.getElementById('btnLowScoreSendFailed');
+  const btnB10 = document.getElementById('btnLowScoreSendBottom10');
+  const btnTest = document.getElementById('btnLowScoreSendTest');
+  const setSt = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.style.background = isErr ? '#fee2e2' : '#dcfce7';
+    statusEl.style.color = isErr ? '#991b1b' : '#166534';
+    statusEl.style.border = `1px solid ${isErr ? '#fca5a5' : '#6ee7b7'}`;
+  };
+  try {
+    const testPhone = isTest ? (document.getElementById('remTestPhone')?.value.trim() || '') : '';
+    const subjSel = document.getElementById('perfSubjectFilter');
+    const subjectCode = subjSel ? (subjSel.value || 'ALL') : 'ALL';
+    const subjName = subjSel ? (subjSel.options[subjSel.selectedIndex]?.text || subjectCode) : subjectCode;
+    if (isTest && testPhone.replace(/\D/g, '').length < 10) {
+      setSt('Pehle upar Test box mein valid 10-digit mobile number daalein.', true);
+      return;
+    }
+    if (!isTest) {
+      const badgeId = mode === 'bottom10' ? 'lowScoreBottom10Badge' : 'lowScoreFailedBadge';
+      const badgeTxt = (document.getElementById(badgeId)?.textContent || '').trim();
+      if (/^0\b/.test(badgeTxt)) {
+        setSt('✅ Is category mein abhi koi student nahi hai.', false);
+        return;
+      }
+      const confirmMsg = mode === 'bottom10'
+        ? `Subject: ${subjName}\n\nKya aap low-score Bottom 10 students (${badgeTxt}) ko Subject-wise Progress Report Card PDF + motivating guidance bhejna chahte hain?`
+        : `Subject: ${subjName}\n\nKya aap bahut kam score wale students (${badgeTxt}) ko Subject-wise Progress Report Card PDF + motivating guidance bhejna chahte hain?`;
+      if (!confirm(confirmMsg)) return;
+    }
+    if (btnFail) btnFail.disabled = true;
+    if (btnB10) btnB10.disabled = true;
+    if (btnTest) btnTest.disabled = true;
+    setSt(
+      isTest ? '⏳ Sample Progress Report Card + Guidance bheja ja raha hai...' : '⏳ Students ko Subject-wise Progress Report Card PDF + Guidance bheja ja raha hai...',
+      false
+    );
+    const res = await fetchWaBridge('/api/low-score/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testPhone, scope: mode, subjectCode })
+    });
+    const data = await res.json();
+    if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
+    if (data && data.status === 'ok') {
+      const errDetail = (data.details && data.details.find(d => d.error)?.error) ? ` (${data.details.find(d => d.error).error})` : '';
+      setSt(`📈 Done! Sent: ${data.sent}, Failed: ${data.failed} (Targeted: ${data.targeted})${data.failed ? errDetail : ''}`, data.sent === 0 && data.failed > 0);
+    } else {
+      setSt(data?.message || 'Send failed.', true);
+    }
+  } catch (e) {
+    setSt('Error: ' + e.message, true);
+  } finally {
+    if (btnFail) btnFail.disabled = false;
+    if (btnB10) btnB10.disabled = false;
+    if (btnTest) btnTest.disabled = false;
+  }
+};
+
+window.sendTopTenReportCardsUi = async function(isTest) {
+  const statusEl = document.getElementById('topTenActionStatus');
+  const btnAll = document.getElementById('btnTopTenSendAll');
+  const btnTest = document.getElementById('btnTopTenSendTest');
+  const setSt = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.style.background = isErr ? '#fee2e2' : '#dcfce7';
+    statusEl.style.color = isErr ? '#991b1b' : '#166534';
+    statusEl.style.border = `1px solid ${isErr ? '#fca5a5' : '#6ee7b7'}`;
+  };
+  try {
+    const testPhone = isTest ? (document.getElementById('remTestPhone')?.value.trim() || '') : '';
+    const subjSel = document.getElementById('perfSubjectFilter');
+    const subjectCode = subjSel ? (subjSel.value || 'ALL') : 'ALL';
+    const subjName = subjSel ? (subjSel.options[subjSel.selectedIndex]?.text || subjectCode) : subjectCode;
+    if (isTest && testPhone.replace(/\D/g, '').length < 10) {
+      setSt('Pehle upar Test box mein valid 10-digit mobile number daalein.', true);
+      return;
+    }
+    if (!isTest) {
+      const ok = confirm(`Subject: ${subjName}\n\nKya aap TOP 10 students ko unka Subject-wise A5 Report Card PDF + Best Wishes WhatsApp par abhi bhejna chahte hain?`);
+      if (!ok) return;
+    }
+    if (btnAll) btnAll.disabled = true;
+    if (btnTest) btnTest.disabled = true;
+    setSt(
+      isTest ? '⏳ Sample Top 10 Report Card PDF + Best Wishes bheja ja raha hai...' : '⏳ TOP 10 students ko Subject-wise A5 Report Card PDF + Best Wishes bheja ja raha hai...',
+      false
+    );
+    const res = await fetchWaBridge('/api/top-ten/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testPhone, subjectCode })
+    });
+    const data = await res.json();
+    if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
+    if (data && data.status === 'ok') {
+      const errDetail = (data.details && data.details.find(d => d.error)?.error) ? ` (${data.details.find(d => d.error).error})` : '';
+      setSt(`🏆 Done! Sent: ${data.sent}, Failed: ${data.failed} (Targeted: ${data.targeted})${data.failed ? errDetail : ''}`, data.sent === 0 && data.failed > 0);
+    } else {
+      setSt(data?.message || 'Send failed.', true);
+    }
+  } catch (e) {
+    setSt('Error: ' + e.message, true);
+  } finally {
+    if (btnAll) btnAll.disabled = false;
     if (btnTest) btnTest.disabled = false;
   }
 };
@@ -6128,6 +6321,7 @@ function closeAdminWaQrModal() {
 }
 
 async function disconnectAdminWaBridge() {
+  if (!confirm('Kya aap sach mein WhatsApp QR bridge disconnect karna chahte hain? (Dobara QR scan karna padega)')) return;
   try {
     await fetchWaBridge('/api/whatsapp/logout', { method: 'POST' });
   } catch (e) {}
@@ -6579,7 +6773,19 @@ document.addEventListener('DOMContentLoaded', () => {
   wireEvents();
   checkActiveQuizSession();
   refreshServerPublicBaseUrl();
-  showScreen('details');
+  let restoreAdmin = false;
+  try {
+    restoreAdmin = isAdminAuthenticated() && sessionStorage.getItem('crazycoding_admin_screen_active_v1') === 'true';
+  } catch (e) {}
+  if (restoreAdmin) {
+    applyAdminRoleUi();
+    showScreen('admin');
+    renderAdminDashboard();
+    ensureSectionRosterLoaded();
+    syncSubmissionsFromServer();
+  } else {
+    showScreen('details');
+  }
 
   // Direct PDF link support (?resultPdf=QUID)
   try {

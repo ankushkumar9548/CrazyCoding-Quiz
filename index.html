@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261228-mft14" />
+  <link rel="stylesheet" href="style.css?v=20261228-mft15" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
 </head>
 <body>
@@ -520,9 +520,41 @@
             <div class="admin-sidebar-group-label super-admin-only">WhatsApp &amp; Results</div>
             <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
             <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
-            <button id="btnAdminOpenReminders" class="btn btn-outline super-admin-only" style="border-color:#d97706; color:#b45309; font-weight:700;" title="Send MCQ Practice Reminder to All Students via WhatsApp / SMS">📣 Send MCQ Alert (All SMS/WA)</button>
-            <button id="btnAdminTabLockAlert" class="btn btn-outline super-admin-only" style="border-color:#dc2626; color:#b91c1c; font-weight:700;" title="Send Re-Exam SMS/WhatsApp to students whose exam locked due to tab switching">🔒 Re-Exam SMS (Tab-Locked)</button>
-            <button id="btnAdminQuickCrReport" class="btn btn-outline super-admin-only" style="border-color:#7c3aed; color:#6d28d9; font-weight:700;" title="Send Pending Student Report to CR1, CR2 & CR3">👑 Send CR1+CR2+CR3 Report</button>
+            <button id="btnAdminOpenReminders" class="btn admin-hub-btn hub-emerald super-admin-only" title="Send MCQ Practice Reminder to All Students via WhatsApp / SMS">
+              <span class="hub-ico">📣</span>
+              <span class="hub-txt">
+                <span class="hub-title">Send MCQ Alert</span>
+                <span class="hub-sub">All Pending • SMS / WA</span>
+              </span>
+            </button>
+            <button id="btnAdminTabLockAlert" class="btn admin-hub-btn hub-rose super-admin-only" title="Send Re-Exam SMS/WhatsApp to students whose exam locked due to tab switching">
+              <span class="hub-ico">🔒</span>
+              <span class="hub-txt">
+                <span class="hub-title">Re-Exam SMS</span>
+                <span class="hub-sub">Tab-Locked &amp; 1+ Switch</span>
+              </span>
+            </button>
+            <button id="btnAdminTopTenAlert" class="btn admin-hub-btn hub-gold super-admin-only" title="Send A5 Report Card PDF + Best Wishes to Top 10 students">
+              <span class="hub-ico">🏆</span>
+              <span class="hub-txt">
+                <span class="hub-title">Top 10 Report Cards</span>
+                <span class="hub-sub">A5 PDF + Best Wishes</span>
+              </span>
+            </button>
+            <button id="btnAdminLowScoreAlert" class="btn admin-hub-btn hub-sky super-admin-only" title="Send Progress Report Card PDF + Practice Guidance to weak/low-scoring students">
+              <span class="hub-ico">📈</span>
+              <span class="hub-txt">
+                <span class="hub-title">Weak Students Guidance</span>
+                <span class="hub-sub">Progress PDF + Study Tips</span>
+              </span>
+            </button>
+            <button id="btnAdminQuickCrReport" class="btn admin-hub-btn hub-violet super-admin-only" title="Send Pending Student Report to CR1, CR2 & CR3">
+              <span class="hub-ico">👑</span>
+              <span class="hub-txt">
+                <span class="hub-title">CR1 + CR2 + CR3 Report</span>
+                <span class="hub-sub">Full Pending (No Marks)</span>
+              </span>
+            </button>
             <button id="btnAdminRefreshServer" class="btn btn-blue" title="Fetch latest student submissions from Server">🔄 Live Sync</button>
 
             <div class="admin-sidebar-group-label super-admin-only">Data &amp; Export</div>
@@ -906,128 +938,199 @@
        AUTO REMINDER (DAILY / WEEKLY SMS & WHATSAPP) MODAL
   ════════════════════════════════════════════════ -->
   <div id="adminReminderModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminReminderTitle">
-    <div class="modal-card" style="max-width:640px;">
-      <div class="modal-header" style="background:linear-gradient(135deg, #1e3a8a, #0f172a); color:#fff; padding:1rem 1.2rem; display:flex; justify-content:space-between; align-items:center;">
-        <h3 id="adminReminderTitle" style="font-size:1.08rem; font-weight:800; margin:0;">⏰ Student Auto-Reminders (Daily / Weekly SMS &amp; WhatsApp)</h3>
-        <button id="btnCloseAdminReminderModal" class="modal-close" style="color:#fff; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+    <div class="modal-card hub-modal-card">
+      <div class="modal-header hub-modal-header">
+        <div class="hub-head-wrap">
+          <div class="hub-head-icon">📣</div>
+          <div>
+            <h3 id="adminReminderTitle" style="font-size:1.1rem; font-weight:800; margin:0; letter-spacing:-0.01em;">Messaging &amp; Alerts Hub</h3>
+            <div class="hub-head-sub">WhatsApp &amp; SMS Automation • Top 10 • Guidance • Tab-Switch • CR Reports</div>
+          </div>
+        </div>
+        <button id="btnCloseAdminReminderModal" class="modal-close" style="color:#fff; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.22); border-radius:10px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-size:1.35rem; cursor:pointer;">&times;</button>
       </div>
-      <div class="modal-body" style="padding:1.2rem; max-height:74vh; overflow-y:auto;">
-        <div id="reminderStatsBar" style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1rem; padding:0.7rem 0.85rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); font-size:0.82rem; font-weight:600;">
-          Loading status...
+      <div class="modal-body hub-modal-body">
+        <div id="reminderStatsBar" class="hub-kpi-grid">
+          <div class="hub-kpi-card"><span class="hub-kpi-label">Loading</span><span class="hub-kpi-val">...</span></div>
         </div>
 
-        <div class="form-row-2" style="margin-bottom:0.85rem;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="remEnabled">⚡ Auto-Scheduler</label>
-            <select id="remEnabled" class="admin-search-input" style="width:100%;">
-              <option value="false">OFF (Manual Only)</option>
-              <option value="true">ON (Auto-Send in Background)</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="remFrequency">📅 Reminder Frequency</label>
-            <select id="remFrequency" class="admin-search-input" style="width:100%;">
-              <option value="daily">After 1 Day (Every 24 Hours)</option>
-              <option value="weekly">Weekly (Every 7 Days)</option>
-            </select>
-          </div>
+        <div class="hub-tabs-bar" id="hubTabsBar">
+          <button type="button" class="hub-tab-pill active" data-hub-tab="all" onclick="filterReminderHubTab('all')">✨ All Tools</button>
+          <button type="button" class="hub-tab-pill" data-hub-tab="top10" onclick="filterReminderHubTab('top10')">🏆 Top 10</button>
+          <button type="button" class="hub-tab-pill" data-hub-tab="guidance" onclick="filterReminderHubTab('guidance')">📈 Guidance</button>
+          <button type="button" class="hub-tab-pill" data-hub-tab="tablock" onclick="filterReminderHubTab('tablock')">🔒 Tab-Switch</button>
+          <button type="button" class="hub-tab-pill" data-hub-tab="cr" onclick="filterReminderHubTab('cr')">👑 CR Reports</button>
+          <button type="button" class="hub-tab-pill" data-hub-tab="mcq" onclick="filterReminderHubTab('mcq')">📣 MCQ Alert</button>
         </div>
 
-        <div class="form-row-2" style="margin-bottom:0.85rem;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="remChannel">📨 Delivery Channel</label>
-            <select id="remChannel" class="admin-search-input" style="width:100%;">
-              <option value="whatsapp">WhatsApp (Free via QR Bridge)</option>
-              <option value="sms">Real SMS (Fast2SMS / Twilio)</option>
-              <option value="both">Both (WhatsApp + Real SMS)</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="remSmsProvider">📡 SMS Gateway Provider</label>
-            <select id="remSmsProvider" class="admin-search-input" style="width:100%;">
-              <option value="fast2sms">Fast2SMS (India)</option>
-              <option value="twilio">Twilio (Global)</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="remSmsCredsBox" style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
-          <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">🔑 SMS API Credentials <span id="remCredStatusHint" style="font-weight:500; color:var(--clr-text-muted);"></span></div>
-          <div id="remFast2SmsFields">
-            <input type="password" id="remFast2SmsKey" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Paste Fast2SMS API Key (leave blank to keep saved)" />
-          </div>
-          <div id="remTwilioFields" style="display:none; gap:6px; flex-direction:column;">
-            <input type="text" id="remTwilioSid" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Account SID (AC...)" />
-            <input type="password" id="remTwilioToken" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Auth Token (leave blank to keep saved)" />
-            <input type="text" id="remTwilioFrom" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio From Number (e.g. +14155238886)" />
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:0.85rem;">
-          <label for="remMessageTemplate">💬 Reminder Message Template</label>
-          <textarea id="remMessageTemplate" rows="7" class="admin-search-input" style="width:100%; font-size:0.8rem; padding:0.55rem; font-family:ui-monospace,Consolas,monospace;"></textarea>
-          <span style="font-size:0.74rem; color:var(--clr-text-muted);">Placeholders: <code>{name}</code>, <code>{quid}</code>, <code>{section}</code>, <code>{semester}</code>, <code>{semesterDetails}</code>, <code>{clearedCount}</code>, <code>{pendingCount}</code>, <code>{totalSubjects}</code>, <code>{portalUrl}</code></span>
-        </div>
-
-        <div style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
-          <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">🧪 Test Single Student Reminder</div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <input type="tel" id="remTestPhone" class="admin-search-input" style="flex:1; min-width:160px; font-size:0.82rem;" placeholder="10-digit mobile number (e.g. 9876543210)" />
-            <button type="button" id="btnRemSendTest" class="btn btn-sm btn-blue">🧪 Send Test</button>
-            <button type="button" id="btnRemRunNow" class="btn btn-sm btn-outline">🚀 Due Only</button>
-            <button type="button" id="btnRemRunNowAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#059669,#047857); border:none;">📣 Send to ALL Students Now</button>
-          </div>
-          <div id="remActionStatus" style="display:none; margin-top:8px; font-size:0.82rem; padding:6px 10px; border-radius:6px;"></div>
-        </div>
-
-        <div id="tabLockAlertBox" style="padding:0.75rem; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; margin-bottom:0.85rem;">
+        <div class="hub-card" data-hub-section="all test">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <div style="font-size:0.8rem; font-weight:800; color:#991b1b;">⚠️ Tab-Switch Alerts — Re-Exam SMS/WA</div>
-            <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <span id="tabLockCountBadge" style="background:#dc2626; color:#fff; padding:2px 8px; border-radius:999px; font-size:0.73rem; font-weight:700;">0 Locked (3+)</span>
-              <span id="tabSwitchAnyCountBadge" style="background:#d97706; color:#fff; padding:2px 8px; border-radius:999px; font-size:0.73rem; font-weight:700;">0 Switched (1+)</span>
+            <div style="font-size:0.8rem; font-weight:800;">🧪 Quick Test Number <span style="font-weight:500; color:var(--clr-text-muted); font-size:0.72rem;">(Sabhi buttons ka sample yahan aayega)</span></div>
+          </div>
+          <div class="hub-actions">
+            <input type="tel" id="remTestPhone" class="admin-search-input" style="flex:1; min-width:190px; font-size:0.82rem; border-radius:9px;" placeholder="Enter 10-digit WhatsApp mobile no. (e.g. 9568326772)" />
+            <button type="button" id="btnRemSendTest" class="btn btn-sm btn-blue">🧪 Test MCQ</button>
+            <button type="button" id="btnRemRunNow" class="btn btn-sm btn-outline">🚀 Due Only</button>
+            <button type="button" id="btnRemRunNowAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#059669,#047857); border:none; font-weight:700;">📣 Send ALL Students</button>
+          </div>
+          <div id="remActionStatus" class="hub-status-msg"></div>
+        </div>
+
+        <div class="hub-subj-bar" data-hub-section="top10 guidance">
+          <label for="perfSubjectFilter" style="font-size:0.8rem; font-weight:800; margin:0; white-space:nowrap;">📚 Report Card Subject:</label>
+          <select id="perfSubjectFilter" class="admin-search-input" style="flex:1; min-width:210px; font-size:0.8rem; padding:0.4rem 0.6rem; border-radius:9px;">
+            <option value="ALL">All Subjects (Overall)</option>
+          </select>
+        </div>
+
+        <div id="topTenReportBox" class="hub-card hub-card-gold" data-hub-section="top10">
+          <div class="hub-card-head">
+            <div>
+              <div class="hub-card-title">🏆 Top 10 Achievers — Report Card PDF + Best Wishes</div>
+              <div class="hub-card-sub">Highest score, avg % &amp; clean attempts ke basis par ranked list</div>
+            </div>
+            <span id="topTenCountBadge" class="hub-badge gold">Top 10</span>
+          </div>
+          <div id="topTenPreviewList" class="hub-list">Loading Top 10 students...</div>
+          <div class="hub-actions">
+            <button type="button" id="btnTopTenSendTest" class="btn btn-sm btn-outline" style="border-color:#d97706; color:#92400e; background:#fff;" onclick="sendTopTenReportCardsUi(true)">🧪 Send Sample</button>
+            <button type="button" id="btnTopTenSendAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#f59e0b,#b45309); border:none; font-weight:700;" onclick="sendTopTenReportCardsUi(false)">🏆 Send Report Cards to TOP 10</button>
+          </div>
+          <div id="topTenActionStatus" class="hub-status-msg"></div>
+        </div>
+
+        <div id="lowScoreReportBox" class="hub-card hub-card-sky" data-hub-section="guidance">
+          <div class="hub-card-head">
+            <div>
+              <div class="hub-card-title">📈 Weak Students — Progress PDF + Practice Guidance</div>
+              <div class="hub-card-sub">Motivating &amp; respectful tips with subject-wise A5 progress card</div>
+            </div>
+            <div class="hub-badges">
+              <span id="lowScoreFailedBadge" class="hub-badge red">0 Weak (&lt;40%)</span>
+              <span id="lowScoreBottom10Badge" class="hub-badge sky">0 Low (&lt;60%)</span>
             </div>
           </div>
-          <div id="tabLockPreviewList" style="font-size:0.75rem; color:#7f1d1d; margin-bottom:8px; max-height:115px; overflow-y:auto;">Loading tab-switch students...</div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" id="btnTabLockSendTest" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c;" onclick="sendTabLockReexamAlertsUi(true, 'any')">🧪 Sample (Test No.)</button>
-            <button type="button" id="btnTabLockSendAll" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c; font-weight:700;" onclick="sendTabLockReexamAlertsUi(false, 'locked')">🔒 Send Only Locked (3+)</button>
+          <div id="lowScorePreviewList" class="hub-list">Loading low-score students...</div>
+          <div class="hub-actions">
+            <button type="button" id="btnLowScoreSendTest" class="btn btn-sm btn-outline" style="border-color:#0284c7; color:#0369a1; background:#fff;" onclick="sendLowScoreGuidanceUi(true, 'failed')">🧪 Send Sample</button>
+            <button type="button" id="btnLowScoreSendFailed" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c; background:#fff; font-weight:700;" onclick="sendLowScoreGuidanceUi(false, 'failed')">📉 Send Very Weak (&lt;40%)</button>
+            <button type="button" id="btnLowScoreSendBottom10" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#0284c7,#0369a1); border:none; font-weight:700;" onclick="sendLowScoreGuidanceUi(false, 'bottom10')">📈 Send Bottom 10 Guidance</button>
+          </div>
+          <div id="lowScoreActionStatus" class="hub-status-msg"></div>
+        </div>
+
+        <div id="tabLockAlertBox" class="hub-card hub-card-rose" data-hub-section="tablock">
+          <div class="hub-card-head">
+            <div>
+              <div class="hub-card-title">🔒 Tab-Switch Alerts — Re-Exam SMS/WA</div>
+              <div class="hub-card-sub">Auto-locked (3+) ya 1+ tab switch wale students ko re-attempt notice</div>
+            </div>
+            <div class="hub-badges">
+              <span id="tabLockCountBadge" class="hub-badge red">0 Locked (3+)</span>
+              <span id="tabSwitchAnyCountBadge" class="hub-badge amber">0 Switched (1+)</span>
+            </div>
+          </div>
+          <div id="tabLockPreviewList" class="hub-list">Loading tab-switch students...</div>
+          <div class="hub-actions">
+            <button type="button" id="btnTabLockSendTest" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c; background:#fff;" onclick="sendTabLockReexamAlertsUi(true, 'any')">🧪 Send Sample</button>
+            <button type="button" id="btnTabLockSendAll" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c; background:#fff; font-weight:700;" onclick="sendTabLockReexamAlertsUi(false, 'locked')">🔒 Send Only Locked (3+)</button>
             <button type="button" id="btnTabSwitchAnySendAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#d97706,#b45309); border:none; font-weight:700;" onclick="sendTabLockReexamAlertsUi(false, 'any')">⚠️ Send to ALL Tab-Switchers (1+)</button>
           </div>
-          <div id="tabLockActionStatus" style="display:none; margin-top:8px; font-size:0.8rem; padding:6px 10px; border-radius:6px;"></div>
+          <div id="tabLockActionStatus" class="hub-status-msg"></div>
         </div>
 
-        <div id="crAdminReportBox" style="padding:0.75rem; border-radius:8px; background:var(--clr-surface2); border:1px solid var(--clr-border); margin-bottom:0.85rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-            <div style="font-size:0.78rem; font-weight:700;">👑 Send Pending Report to CR Admins (No Marks)</div>
-            <button type="button" id="btnSendAllCrReports" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#7c3aed,#5b21b6); border:none; font-weight:700;" onclick="sendAllCrAdminReports()">🚀 Send to ALL 3 CRs (CR1 + CR2 + CR3)</button>
+        <div id="crAdminReportBox" class="hub-card hub-card-violet" data-hub-section="cr">
+          <div class="hub-card-head">
+            <div>
+              <div class="hub-card-title">👑 CR Admins Pending Report (No Marks)</div>
+              <div class="hub-card-sub">Full Given + Pending students list directly to CR1, CR2 &amp; CR3</div>
+            </div>
+            <button type="button" id="btnSendAllCrReports" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#7c3aed,#5b21b6); border:none; font-weight:700;" onclick="sendAllCrAdminReports()">🚀 Send ALL 3 CRs</button>
           </div>
-          <div style="display:flex; flex-direction:column; gap:6px;">
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span style="min-width:155px; font-size:0.78rem; font-weight:700;">Sec I • Hariom Kumar</span>
-              <input type="tel" id="crPhoneI" class="admin-search-input" style="flex:1; min-width:130px; font-size:0.78rem;" value="7906672898" placeholder="10-digit WhatsApp no." />
-              <button type="button" class="btn btn-sm btn-outline" onclick="sendCrAdminReport('I','Hariom Kumar','crPhoneI')">📲 Send Report</button>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <div class="hub-cr-row">
+              <span style="font-size:0.79rem; font-weight:800;">CR1 • Sec I • Hariom Kumar</span>
+              <input type="tel" id="crPhoneI" class="admin-search-input" style="font-size:0.79rem; border-radius:8px;" value="7906672898" placeholder="10-digit WhatsApp no." />
+              <button type="button" class="btn btn-sm btn-outline" style="border-color:#7c3aed; color:#6d28d9; font-weight:700;" onclick="sendCrAdminReport('I','Hariom Kumar','crPhoneI')">📲 Send</button>
             </div>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span style="min-width:155px; font-size:0.78rem; font-weight:700;">Sec J • Aryan Katariya</span>
-              <input type="tel" id="crPhoneJ" class="admin-search-input" style="flex:1; min-width:130px; font-size:0.78rem;" value="9548003892" placeholder="10-digit WhatsApp no." />
-              <button type="button" class="btn btn-sm btn-outline" onclick="sendCrAdminReport('J','Mr. Aryan Katariya','crPhoneJ')">📲 Send Report</button>
+            <div class="hub-cr-row">
+              <span style="font-size:0.79rem; font-weight:800;">CR2 • Sec J • Aryan Katariya</span>
+              <input type="tel" id="crPhoneJ" class="admin-search-input" style="font-size:0.79rem; border-radius:8px;" value="9548003892" placeholder="10-digit WhatsApp no." />
+              <button type="button" class="btn btn-sm btn-outline" style="border-color:#7c3aed; color:#6d28d9; font-weight:700;" onclick="sendCrAdminReport('J','Mr. Aryan Katariya','crPhoneJ')">📲 Send</button>
             </div>
-            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span style="min-width:155px; font-size:0.78rem; font-weight:700;">Sec L • Sudhanshu Chauhan</span>
-              <input type="tel" id="crPhoneL" class="admin-search-input" style="flex:1; min-width:130px; font-size:0.78rem;" value="6397310667" placeholder="10-digit WhatsApp no." />
-              <button type="button" class="btn btn-sm btn-outline" onclick="sendCrAdminReport('L','Sudhanshu Chauhan','crPhoneL')">📲 Send Report</button>
+            <div class="hub-cr-row">
+              <span style="font-size:0.79rem; font-weight:800;">CR3 • Sec L • Sudhanshu Chauhan</span>
+              <input type="tel" id="crPhoneL" class="admin-search-input" style="font-size:0.79rem; border-radius:8px;" value="6397310667" placeholder="10-digit WhatsApp no." />
+              <button type="button" class="btn btn-sm btn-outline" style="border-color:#7c3aed; color:#6d28d9; font-weight:700;" onclick="sendCrAdminReport('L','Sudhanshu Chauhan','crPhoneL')">📲 Send</button>
             </div>
           </div>
-          <div id="crReportStatus" style="display:none; margin-top:8px; font-size:0.8rem; padding:6px 10px; border-radius:6px;"></div>
+          <div id="crReportStatus" class="hub-status-msg"></div>
         </div>
 
-        <div>
-          <div style="font-size:0.78rem; font-weight:700; margin-bottom:4px;">📜 Recent Reminder Logs</div>
-          <div id="remLogsList" style="font-size:0.76rem; color:var(--clr-text-muted); max-height:130px; overflow-y:auto; border:1px solid var(--clr-border); border-radius:6px; padding:0.5rem;"></div>
+        <div class="hub-card hub-card-emerald" data-hub-section="mcq">
+          <div class="hub-card-head">
+            <div>
+              <div class="hub-card-title">📣 Auto-Scheduler &amp; MCQ Reminder Template</div>
+              <div class="hub-card-sub">Daily/Weekly WhatsApp &amp; SMS settings and message format</div>
+            </div>
+          </div>
+          <div class="form-row-2" style="margin-bottom:0.7rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="remEnabled">⚡ Auto-Scheduler</label>
+              <select id="remEnabled" class="admin-search-input" style="width:100%;">
+                <option value="false">OFF (Manual Only)</option>
+                <option value="true">ON (Auto-Send in Background)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="remFrequency">📅 Reminder Frequency</label>
+              <select id="remFrequency" class="admin-search-input" style="width:100%;">
+                <option value="daily">After 1 Day (Every 24 Hours)</option>
+                <option value="weekly">Weekly (Every 7 Days)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-2" style="margin-bottom:0.7rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="remChannel">📨 Delivery Channel</label>
+              <select id="remChannel" class="admin-search-input" style="width:100%;">
+                <option value="whatsapp">WhatsApp (Free via QR Bridge)</option>
+                <option value="sms">Real SMS (Fast2SMS / Twilio)</option>
+                <option value="both">Both (WhatsApp + Real SMS)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="remSmsProvider">📡 SMS Gateway Provider</label>
+              <select id="remSmsProvider" class="admin-search-input" style="width:100%;">
+                <option value="fast2sms">Fast2SMS (India)</option>
+                <option value="twilio">Twilio (Global)</option>
+              </select>
+            </div>
+          </div>
+          <div id="remSmsCredsBox" style="padding:0.65rem; border-radius:9px; background:var(--clr-surface); border:1px solid var(--clr-border); margin-bottom:0.7rem;">
+            <div style="font-size:0.76rem; font-weight:700; margin-bottom:5px;">🔑 SMS API Credentials <span id="remCredStatusHint" style="font-weight:500; color:var(--clr-text-muted);"></span></div>
+            <div id="remFast2SmsFields">
+              <input type="password" id="remFast2SmsKey" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Paste Fast2SMS API Key (leave blank to keep saved)" />
+            </div>
+            <div id="remTwilioFields" style="display:none; gap:6px; flex-direction:column;">
+              <input type="text" id="remTwilioSid" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Account SID (AC...)" />
+              <input type="password" id="remTwilioToken" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio Auth Token (leave blank to keep saved)" />
+              <input type="text" id="remTwilioFrom" class="admin-search-input" style="width:100%; font-size:0.8rem;" placeholder="Twilio From Number (e.g. +14155238886)" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="remMessageTemplate">💬 Reminder Message Template</label>
+            <textarea id="remMessageTemplate" rows="6" class="admin-search-input" style="width:100%; font-size:0.79rem; padding:0.55rem; font-family:ui-monospace,Consolas,monospace; border-radius:9px;"></textarea>
+            <span style="font-size:0.72rem; color:var(--clr-text-muted);">Placeholders: <code>{name}</code>, <code>{quid}</code>, <code>{section}</code>, <code>{semester}</code>, <code>{semesterDetails}</code>, <code>{clearedCount}</code>, <code>{pendingCount}</code>, <code>{totalSubjects}</code>, <code>{portalUrl}</code></span>
+          </div>
+        </div>
+
+        <div class="hub-card" data-hub-section="all logs">
+          <div style="font-size:0.78rem; font-weight:800; margin-bottom:6px;">📜 Recent Delivery Logs</div>
+          <div id="remLogsList" style="font-size:0.75rem; color:var(--clr-text-muted); max-height:130px; overflow-y:auto; border:1px solid var(--clr-border); border-radius:9px; padding:0.5rem; background:var(--clr-surface);"></div>
         </div>
       </div>
-      <div class="modal-footer" style="padding:0.8rem 1.2rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem;">
+      <div class="modal-footer" style="padding:0.8rem 1.3rem; border-top:1px solid var(--clr-border); display:flex; justify-content:space-between; gap:0.5rem; background:var(--clr-surface);">
         <button type="button" id="btnRemSaveConfig" class="btn btn-primary btn-sm">💾 Save Settings</button>
         <button type="button" id="btnCloseAdminReminderBottom" class="btn btn-secondary btn-sm">Close</button>
       </div>
@@ -1342,6 +1445,6 @@
   <script src="bank_sem8.js"></script>
   <script src="bank_board_10.js?v=20261228"></script>
   <script src="bank_board_12.js?v=20261228"></script>
-  <script src="script.js?v=20261228-mft23"></script>
+  <script src="script.js?v=20261228-mft28"></script>
 </body>
 </html>

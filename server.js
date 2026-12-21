@@ -21,6 +21,13 @@ try {
   console.warn('[WA BRIDGE] Optional whatsapp-web.js/qrcode not loaded:', e.message);
 }
 
+let buildOfficialReportCardPngBuffer = null;
+try {
+  ({ buildOfficialReportCardPngBuffer } = require('./report_card_image.js'));
+} catch (e) {
+  console.warn('[REPORT CARD IMG] report_card_image.js not loaded:', e.message);
+}
+
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_FILE = path.join(__dirname, 'students_database.json');
 const REMINDER_CONFIG_FILE = path.join(__dirname, 'reminders_config.json');
@@ -952,14 +959,24 @@ async function sendReminderSms(digits, message, cfg) {
   return 'fast2sms';
 }
 
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label || 'Operation'} timeout (${Math.round(ms / 1000)}s)`)), ms);
+    Promise.resolve(promise).then(
+      val => { clearTimeout(timer); resolve(val); },
+      err => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+
 async function resolveWaChatCandidates(digits) {
   const cleanDigits = normalizeIndiaPhoneDigits(digits) || String(digits || '').replace(/\D/g, '');
   const candidates = [];
   const add = id => { if (id && !candidates.includes(id)) candidates.push(id); };
 
-  const numObj = await waClient.getNumberId(cleanDigits).catch(() => null);
+  const numObj = await withTimeout(waClient.getNumberId(cleanDigits), 10000, 'WA lookup').catch(() => null);
   const baseChatId = numObj && numObj._serialized ? numObj._serialized : `${cleanDigits}@c.us`;
-  const lidInfo = await waClient.getContactLidAndPhone([baseChatId]).catch(() => []);
+  const lidInfo = await withTimeout(waClient.getContactLidAndPhone([baseChatId]), 8000, 'WA LID lookup').catch(() => []);
   if (Array.isArray(lidInfo) && lidInfo[0]) {
     if (lidInfo[0].lid) add(lidInfo[0].lid);
     if (lidInfo[0].pn) add(lidInfo[0].pn);
@@ -978,11 +995,14 @@ async function sendWaMessageWithLidFallback(digits, content, options = {}) {
   let lastErr = null;
   for (const chatId of candidates) {
     try {
-      await waClient.sendMessage(chatId, content, sendOpts);
+      await withTimeout(waClient.sendMessage(chatId, content, sendOpts), 18000, 'WA sendMessage');
       return chatId;
     } catch (err) {
       lastErr = err;
       const msg = String((err && err.message) || err);
+      if (/timeout/i.test(msg)) {
+        throw err;
+      }
       if (!/no lid|lid|invalid wid|chat not found|markedunread/i.test(msg)) {
         throw err;
       }
@@ -1004,8 +1024,471 @@ async function sendReminderWhatsApp(digits, message) {
 }
 
 let reminderRunInProgress = false;
+let reminderRunStartedAt = 0;
+let reminderCancelRequested = false;
+let reminderProgress = { running: false, total: 0, done: 0, sent: 0, failed: 0, currentName: '' };
 let tabLockSendInProgress = false;
+let topTenSendInProgress = false;
+let lowScoreSendInProgress = false;
 const tabLockAlertCooldown = new Map();
+
+function extractSubjCodeFromRow(r) {
+  const explicit = String((r && r.subjectCode) || '').trim().toUpperCase();
+  if (/^[A-Z]{2,4}\d{4,6}$/.test(explicit)) return explicit;
+  const raw = String((r && (r.subject || r.subjectFull)) || '').trim();
+  const m = raw.match(/\b([A-Z]{2,4}\d{4,6})\b/i);
+  return m ? m[1].toUpperCase() : '';
+}
+
+function getAvailableReportSubjects() {
+  const delStore = loadDeletedStore();
+  const rows = [];
+  try {
+    const loc = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+    if (Array.isArray(loc)) rows.push(...loc.filter(r => !isDeletedOnServer(r, delStore)));
+  } catch (e) {}
+  try {
+    const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+    if (fs.existsSync(snapPath)) {
+      const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
+      if (Array.isArray(snap)) rows.push(...snap.filter(r => !isDeletedOnServer(r, delStore)));
+    }
+  } catch (e) {}
+
+  const byCode = new Map();
+  rows.forEach(r => {
+    const qKey = String((r && r.quid) || '').trim().toLowerCase();
+    if (!qKey || qKey === 'n/a' || qKey === 'quid-101' || qKey === '121' || qKey.startsWith('test')) return;
+    const code = extractSubjCodeFromRow(r);
+    if (!code) return;
+    if (!byCode.has(code)) {
+      const raw = String(r.subject || r.subjectFull || '').trim();
+      const titlePart = raw.replace(new RegExp('^' + code + '\\s*[—\\-–•]*\\s*', 'i'), '').split('•')[0].trim();
+      byCode.set(code, { code, title: titlePart || code, students: new Set(), count: 0 });
+    }
+    const entry = byCode.get(code);
+    entry.students.add(qKey);
+    entry.count++;
+  });
+
+  return Array.from(byCode.values())
+    .map(e => ({
+      code: e.code,
+      title: e.title,
+      label: e.title && e.title !== e.code ? `${e.code} — ${e.title}` : e.code,
+      uniqueStudents: e.students.size,
+      count: e.count
+    }))
+    .sort((a, b) => (b.uniqueStudents - a.uniqueStudents) || a.code.localeCompare(b.code));
+}
+
+function getSubjectDisplayLabel(subjectCode) {
+  const code = String(subjectCode || 'ALL').trim().toUpperCase();
+  if (!code || code === 'ALL') return 'All Subjects (Overall)';
+  const found = getAvailableReportSubjects().find(s => s.code === code);
+  return found ? found.label : code;
+}
+
+function buildStudentPerfList(subjectCode = 'ALL') {
+  const filterCode = String(subjectCode || 'ALL').trim().toUpperCase();
+  const isAllSubj = !filterCode || filterCode === 'ALL';
+  const delStore = loadDeletedStore();
+  const rows = [];
+  try {
+    const loc = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]');
+    if (Array.isArray(loc)) rows.push(...loc.filter(r => !isDeletedOnServer(r, delStore)).map((r, i) => normalizeServerRecord(r, i)).filter(Boolean));
+  } catch (e) {}
+  try {
+    const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+    if (fs.existsSync(snapPath)) {
+      const snap = JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]');
+      if (Array.isArray(snap)) rows.push(...snap.filter(r => !isDeletedOnServer(r, delStore)).map((r, i) => normalizeServerRecord(r, 1000 + i)).filter(Boolean));
+    }
+  } catch (e) {}
+
+  const scopedRows = isAllSubj ? rows : rows.filter(r => extractSubjCodeFromRow(r) === filterCode);
+
+  const rosterPhoneByQid = new Map();
+  try {
+    if (fs.existsSync(ROSTER_FILE)) {
+      const roster = JSON.parse(fs.readFileSync(ROSTER_FILE, 'utf8') || '{}');
+      Object.keys(roster).forEach(sec => {
+        (Array.isArray(roster[sec]) ? roster[sec] : []).forEach(st => {
+          const d = normalizeIndiaPhoneDigits(st && st.phone);
+          const q = String((st && st.qid) || '').trim().toLowerCase();
+          if (q && d && !rosterPhoneByQid.has(q)) rosterPhoneByQid.set(q, d);
+        });
+      });
+    }
+  } catch (e) {}
+
+  const byQuid = new Map();
+  scopedRows.forEach(r => {
+    const qRaw = String(r.quid || '').trim();
+    const qKey = qRaw.toLowerCase();
+    if (!qKey || qKey === 'n/a' || qKey === 'quid-101' || qKey === '121' || qKey.startsWith('test')) return;
+    if (!byQuid.has(qKey)) byQuid.set(qKey, []);
+    byQuid.get(qKey).push(r);
+  });
+
+  return Array.from(byQuid.values()).map(list => {
+    const best = list.slice().sort((a, b) =>
+      (Number(b.percent) - Number(a.percent)) ||
+      (Number(b.total) - Number(a.total)) ||
+      ((Number(a.tabSwitches) || 0) - (Number(b.tabSwitches) || 0))
+    )[0];
+    const worst = list.slice().sort((a, b) =>
+      (Number(a.percent) - Number(b.percent)) ||
+      (Number(b.total) - Number(a.total))
+    )[0];
+    const avgPercent = Math.round(list.reduce((sum, x) => sum + (Number(x.percent) || 0), 0) / list.length);
+    const passedCount = list.filter(x => Number(x.percent) >= 40).length;
+    const minTabSwitches = Math.min(...list.map(x => Number(x.tabSwitches) || 0));
+    const foundPhone = list.map(x => normalizeIndiaPhoneDigits(x.phone)).find(Boolean) || rosterPhoneByQid.get(String(best.quid || '').trim().toLowerCase()) || '';
+    const primaryRec = Object.assign({}, best, { phone: foundPhone || best.phone || '' });
+    const worstRec = Object.assign({}, worst, { phone: foundPhone || worst.phone || '' });
+    return {
+      quid: String(best.quid || 'N/A').trim(),
+      name: String(best.name || 'Student').trim(),
+      section: String(best.section || 'I').trim().toUpperCase(),
+      phoneDigits: foundPhone,
+      bestScore: Number(best.score) || 0,
+      bestTotal: Number(best.total) || 100,
+      bestPercent: Math.round(Number(best.percent) || 0),
+      worstScore: Number(worst.score) || 0,
+      worstTotal: Number(worst.total) || 100,
+      worstPercent: Math.round(Number(worst.percent) || 0),
+      avgPercent,
+      passedCount,
+      attemptsCount: list.length,
+      minTabSwitches,
+      primaryRecord: primaryRec,
+      worstRecord: worstRec,
+      allRecords: list
+    };
+  });
+}
+
+function getLowScoreStudents(scope = 'failed', subjectCode = 'ALL') {
+  const all = buildStudentPerfList(subjectCode)
+    .sort((a, b) => (a.avgPercent - b.avgPercent) || (a.bestPercent - b.bestPercent) || (a.passedCount - b.passedCount) || a.name.localeCompare(b.name));
+  const filtered = scope === 'bottom10'
+    ? all.filter(s => s.avgPercent < 60).slice(0, 10)
+    : all.filter(s => s.avgPercent < 40);
+  return filtered.map((s, idx) => Object.assign({ pos: idx + 1 }, s));
+}
+
+function formatLowScoreGuidanceMessage(st, portalUrl, subjectLabel = '') {
+  const subjLine = subjectLabel ? `📚 *Subject:* ${subjectLabel}` : '';
+  return [
+    `Dear Student (*${st.name}*),`,
+    ``,
+    `📊 *Quiz Performance Report & Practice Guidance*`,
+    subjLine,
+    `🆔 *QID:* ${st.quid}  |  🏫 *Section:* ${st.section}`,
+    ``,
+    `Aapka ab tak ka quiz performance *expected level se kaafi kam* raha hai:`,
+    `• Lowest Score: *${st.worstScore}/${st.worstTotal} (${st.worstPercent}%)*`,
+    `• Average Score: *${st.avgPercent}%*  |  Passed Quizzes: *${st.passedCount}/${st.attemptsCount}*`,
+    ``,
+    `📄 Aapka *CrazyCoding Progress Report Card*${subjectLabel ? ` (${subjectLabel})` : ''} upar image mein hai.`,
+    ``,
+    `💪 *Chinta bilkul mat karein — regular practice se aap easily improve kar sakte hain!*`,
+    `Kripya ye 3 steps follow karein:`,
+    `1️⃣ Roz 1 Unit ke MCQs practice karein aur har galat answer ki *explanation + example* padhein`,
+    `2️⃣ Bina Tab/App switch kiye cleanly exam re-attempt karein`,
+    `3️⃣ Target rakhein: pehle *40%+ PASS*, phir *75%+ score*!`,
+    ``,
+    `Agar kisi topic mein doubt ho to aap class ya lab mein seedha pooch sakte hain.`,
+    ``,
+    `🔗 *Practice Portal Link:* ${portalUrl}`,
+    `All the best!`,
+    `— *Prof. Ankush* (Asst. Prof., Dept. of CSE)`
+  ].filter((l, i, arr) => !(l === '' && arr[i - 1] === '') && (l !== subjLine || subjectLabel)).join('\n');
+}
+
+async function sendLowScoreGuidanceCards(options = {}) {
+  const scope = options.scope === 'bottom10' ? 'bottom10' : 'failed';
+  const subjectCode = String(options.subjectCode || 'ALL').trim().toUpperCase() || 'ALL';
+  const subjectLabel = getSubjectDisplayLabel(subjectCode);
+  const subjSlug = subjectCode !== 'ALL' ? `_${subjectCode}` : '';
+  const isManualBulk = !options.dryRun && !options.testPhone;
+  if (isManualBulk && lowScoreSendInProgress) {
+    return { status: 'busy', message: 'Low-score guidance job already running.' };
+  }
+  if (isManualBulk) lowScoreSendInProgress = true;
+  try {
+    const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
+    const logData = loadReminderLog();
+    const list = getLowScoreStudents(scope, subjectCode);
+    const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
+
+    let targets = [];
+    if (testPhoneDigits) {
+      const sample = list[0] || {
+        pos: 1,
+        quid: 'TEST-LOW',
+        name: 'Sample Student',
+        section: 'I',
+        phoneDigits: testPhoneDigits,
+        worstScore: 15,
+        worstTotal: 100,
+        worstPercent: 15,
+        avgPercent: 15,
+        passedCount: 0,
+        attemptsCount: 1,
+        worstRecord: normalizeServerRecord({ quid: 'TEST-LOW', name: 'Sample Student', section: 'I', phone: testPhoneDigits, score: 15, total: 100, percent: 15, status: 'FAILED', timeTaken: '08:10', tabSwitches: 0, subject: 'CS31105 — Front-End Web Development • All Units (I–V)' }, 0),
+        allRecords: []
+      };
+      targets = [Object.assign({}, sample, { phoneDigits: testPhoneDigits })];
+    } else {
+      targets = list;
+    }
+
+    if (options.dryRun) {
+      return {
+        status: 'dry_run',
+        scope,
+        targeted: targets.length,
+        students: targets.map(s => ({
+          pos: s.pos,
+          quid: s.quid,
+          name: s.name,
+          section: s.section,
+          phoneDigits: s.phoneDigits,
+          worstScore: s.worstScore,
+          worstTotal: s.worstTotal,
+          worstPercent: s.worstPercent,
+          avgPercent: s.avgPercent,
+          passedCount: s.passedCount,
+          attemptsCount: s.attemptsCount
+        })),
+        sampleMessage: targets[0] ? formatLowScoreGuidanceMessage(targets[0], portalUrl, subjectLabel) : ''
+      };
+    }
+
+    if (!waState.available || waState.status !== 'ready' || !waClient) {
+      return { status: 'error', message: 'WhatsApp bridge not connected (scan QR first).', targeted: targets.length, sent: 0, failed: targets.length };
+    }
+
+    let sent = 0;
+    let failed = 0;
+    const details = [];
+
+    for (const st of targets) {
+      if (!st.phoneDigits) {
+        failed++;
+        details.push({ pos: st.pos, name: st.name, phone: '', status: 'failed', error: 'No phone number saved' });
+        continue;
+      }
+      try {
+        const msg = formatLowScoreGuidanceMessage(st, portalUrl, subjectLabel);
+        const recList = Array.isArray(st.allRecords) && st.allRecords.length ? st.allRecords : [st.worstRecord];
+        const safeName = String(st.name || 'Student').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
+        const safeQuid = String(st.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
+        const fileName = `CrazyCoding_Progress${subjSlug}_${safeName}_${safeQuid}.png`;
+        if (!buildOfficialReportCardPngBuffer) throw new Error('Report Card image renderer unavailable.');
+        const sharedBrowser = (waClient && waClient.pupBrowser) ? waClient.pupBrowser : null;
+        const imgBuf = await buildOfficialReportCardPngBuffer(st.worstRecord, recList, { mode: 'guidance', subjectLabel }, sharedBrowser);
+        const media = new MessageMedia('image/png', imgBuf.toString('base64'), fileName);
+
+        await sendWaMessageWithLidFallback(st.phoneDigits, media, { caption: msg });
+
+        sent++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: st.name,
+          phone: st.phoneDigits,
+          via: 'whatsapp [guidance]',
+          status: 'sent'
+        });
+        details.push({ pos: st.pos, name: st.name, phone: st.phoneDigits, status: 'sent', fileName });
+        console.log(`[LOW SCORE SENT] ${st.name} (+${st.phoneDigits}, avg=${st.avgPercent}%) -> ${fileName}`);
+      } catch (err) {
+        failed++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: st.name,
+          phone: st.phoneDigits,
+          via: 'whatsapp [guidance]',
+          status: 'failed',
+          error: err.message
+        });
+        details.push({ pos: st.pos, name: st.name, phone: st.phoneDigits, status: 'failed', error: err.message });
+        console.warn(`[LOW SCORE FAIL] ${st.name} (+${st.phoneDigits}): ${err.message}`);
+      }
+      if (targets.length > 1) {
+        await new Promise(r => setTimeout(r, 700));
+      }
+    }
+
+    saveReminderLog(logData);
+    return { status: 'ok', scope, targeted: targets.length, sent, failed, details };
+  } finally {
+    if (isManualBulk) lowScoreSendInProgress = false;
+  }
+}
+
+function getTopTenStudents(subjectCode = 'ALL') {
+  return buildStudentPerfList(subjectCode)
+    .filter(s => s.bestPercent > 0)
+    .sort((a, b) =>
+      (b.bestPercent - a.bestPercent) ||
+      (b.avgPercent - a.avgPercent) ||
+      (b.passedCount - a.passedCount) ||
+      (a.minTabSwitches - b.minTabSwitches) ||
+      a.name.localeCompare(b.name)
+    )
+    .slice(0, 10)
+    .map((s, idx) => Object.assign({ rank: idx + 1 }, s));
+}
+
+function formatTopTenWishesMessage(st, portalUrl, subjectLabel = '') {
+  const medal = st.rank === 1 ? '🥇' : (st.rank === 2 ? '🥈' : (st.rank === 3 ? '🥉' : '🏅'));
+  const subjLine = subjectLabel ? `📚 *Subject:* ${subjectLabel}` : '';
+  return [
+    `${medal} *CONGRATULATIONS — TOP 10 ACHIEVER!*`,
+    ``,
+    `Dear Student (*${st.name}*),`,
+    ``,
+    `Aapko dil se bahut-bahut badhai! 🎉 Aapne *CrazyCoding Quiz Portal* par${subjectLabel ? ` *${subjectLabel}* mein` : ''} *Rank #${st.rank} (Top 10)* haasil karke shandaar performance di hai.`,
+    ``,
+    subjLine,
+    `🆔 *QID:* ${st.quid}  |  🏫 *Section:* ${st.section}`,
+    `🏆 *Rank:* #${st.rank} of Top 10`,
+    `📊 *Best Score:* ${st.bestScore}/${st.bestTotal} (${st.bestPercent}%)`,
+    `📈 *Average Score:* ${st.avgPercent}%  |  ✅ *Passed Quizzes:* ${st.passedCount}/${st.attemptsCount}`,
+    ``,
+    `🖼️ Aapka official *CrazyCoding Report Card*${subjectLabel ? ` (${subjectLabel})` : ''} upar image mein attached hai.`,
+    ``,
+    `✨ *Best Wishes:*`,
+    `Aise hi lagan aur mehnat se aage badhte rahein! Aapka aane wala exam aur future career dono bright & successful ho — dher saari shubhkamnayein! 🌟`,
+    ``,
+    `🔗 *Portal:* ${portalUrl}`,
+    `— *Prof. Ankush* (Asst. Prof., Dept. of CSE)`
+  ].filter((l, i, arr) => !(l === '' && arr[i - 1] === '') && (l !== subjLine || subjectLabel)).join('\n');
+}
+
+async function sendTopTenReportCards(options = {}) {
+  const subjectCode = String(options.subjectCode || 'ALL').trim().toUpperCase() || 'ALL';
+  const subjectLabel = getSubjectDisplayLabel(subjectCode);
+  const subjSlug = subjectCode !== 'ALL' ? `_${subjectCode}` : '';
+  const isManualBulk = !options.dryRun && !options.testPhone;
+  if (isManualBulk && topTenSendInProgress) {
+    return { status: 'busy', message: 'Top 10 report card job already running.' };
+  }
+  if (isManualBulk) topTenSendInProgress = true;
+  try {
+    const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
+    const logData = loadReminderLog();
+    const topTen = getTopTenStudents(subjectCode);
+    const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
+
+    let targets = [];
+    if (testPhoneDigits) {
+      const sample = topTen[0] || {
+        rank: 1,
+        quid: 'TEST-TOP10',
+        name: 'Sample Topper',
+        section: 'I',
+        phoneDigits: testPhoneDigits,
+        bestScore: 98,
+        bestTotal: 100,
+        bestPercent: 98,
+        avgPercent: 97,
+        passedCount: 5,
+        attemptsCount: 5,
+        minTabSwitches: 0,
+        primaryRecord: normalizeServerRecord({ quid: 'TEST-TOP10', name: 'Sample Topper', section: 'I', phone: testPhoneDigits, score: 98, total: 100, percent: 98, status: 'PASSED', timeTaken: '15:20', tabSwitches: 0, subject: 'CS31105 — Front-End Web Development • All Units (I–V)' }, 0),
+        allRecords: []
+      };
+      targets = [Object.assign({}, sample, { phoneDigits: testPhoneDigits })];
+    } else {
+      targets = topTen;
+    }
+
+    if (options.dryRun) {
+      return {
+        status: 'dry_run',
+        targeted: targets.length,
+        students: targets.map(s => ({
+          rank: s.rank,
+          quid: s.quid,
+          name: s.name,
+          section: s.section,
+          phoneDigits: s.phoneDigits,
+          bestScore: s.bestScore,
+          bestTotal: s.bestTotal,
+          bestPercent: s.bestPercent,
+          avgPercent: s.avgPercent,
+          passedCount: s.passedCount,
+          attemptsCount: s.attemptsCount
+        })),
+        sampleMessage: targets[0] ? formatTopTenWishesMessage(targets[0], portalUrl, subjectLabel) : ''
+      };
+    }
+
+    if (!waState.available || waState.status !== 'ready' || !waClient) {
+      return { status: 'error', message: 'WhatsApp bridge not connected (scan QR first).', targeted: targets.length, sent: 0, failed: targets.length };
+    }
+
+    let sent = 0;
+    let failed = 0;
+    const details = [];
+
+    for (const st of targets) {
+      if (!st.phoneDigits) {
+        failed++;
+        details.push({ rank: st.rank, name: st.name, phone: '', status: 'failed', error: 'No phone number saved' });
+        continue;
+      }
+      try {
+        const msg = formatTopTenWishesMessage(st, portalUrl, subjectLabel);
+        const recList = Array.isArray(st.allRecords) && st.allRecords.length ? st.allRecords : [st.primaryRecord];
+        const safeName = String(st.name || 'Student').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
+        const safeQuid = String(st.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
+        const fileName = `CrazyCoding_Top10${subjSlug}_Rank${st.rank}_${safeName}_${safeQuid}.png`;
+        if (!buildOfficialReportCardPngBuffer) throw new Error('Report Card image renderer unavailable.');
+        const sharedBrowser = (waClient && waClient.pupBrowser) ? waClient.pupBrowser : null;
+        const imgBuf = await buildOfficialReportCardPngBuffer(st.primaryRecord, recList, { mode: 'top10', rank: st.rank, subjectLabel }, sharedBrowser);
+        const media = new MessageMedia('image/png', imgBuf.toString('base64'), fileName);
+
+        await sendWaMessageWithLidFallback(st.phoneDigits, media, { caption: msg });
+
+        sent++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: `#${st.rank} ${st.name}`,
+          phone: st.phoneDigits,
+          via: 'whatsapp [top-10]',
+          status: 'sent'
+        });
+        details.push({ rank: st.rank, name: st.name, phone: st.phoneDigits, status: 'sent', fileName });
+        console.log(`[TOP 10 SENT] #${st.rank} ${st.name} (+${st.phoneDigits}) -> ${fileName}`);
+      } catch (err) {
+        failed++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: `#${st.rank} ${st.name}`,
+          phone: st.phoneDigits,
+          via: 'whatsapp [top-10]',
+          status: 'failed',
+          error: err.message
+        });
+        details.push({ rank: st.rank, name: st.name, phone: st.phoneDigits, status: 'failed', error: err.message });
+        console.warn(`[TOP 10 FAIL] #${st.rank} ${st.name} (+${st.phoneDigits}): ${err.message}`);
+      }
+      if (targets.length > 1) {
+        await new Promise(r => setTimeout(r, 700));
+      }
+    }
+
+    saveReminderLog(logData);
+    return { status: 'ok', targeted: targets.length, sent, failed, details };
+  } finally {
+    if (isManualBulk) topTenSendInProgress = false;
+  }
+}
 
 function canonicalSubjUnitKey(rawSubj) {
   const s = String(rawSubj || '').trim();
@@ -1254,9 +1737,22 @@ async function sendTabLockReexamAlerts(options = {}) {
 
 async function runStudentReminders(options = {}) {
   if (reminderRunInProgress) {
-    return { status: 'busy', message: 'Reminder job already running.' };
+    // Auto-recover if a previous job somehow stalled for more than 8 minutes
+    if (reminderRunStartedAt && (Date.now() - reminderRunStartedAt) > 8 * 60 * 1000) {
+      console.warn('[REMINDER] Auto-clearing stale reminder lock (>8m).');
+      reminderRunInProgress = false;
+    } else {
+      const p = reminderProgress;
+      return {
+        status: 'busy',
+        message: `Reminder job already running (${p.done}/${p.total} done, sent=${p.sent}, failed=${p.failed}${p.currentName ? ', current: ' + p.currentName : ''}).`,
+        progress: p
+      };
+    }
   }
   reminderRunInProgress = true;
+  reminderRunStartedAt = Date.now();
+  reminderCancelRequested = false;
   try {
     const cfg = loadReminderConfig();
     const logData = loadReminderLog();
@@ -1292,9 +1788,16 @@ async function runStudentReminders(options = {}) {
 
     let sent = 0;
     let failed = 0;
+    let done = 0;
     const details = [];
+    reminderProgress = { running: true, total: targets.length, done: 0, sent: 0, failed: 0, currentName: '' };
 
     for (const student of targets) {
+      if (reminderCancelRequested) {
+        console.log(`[REMINDER] Cancelled after ${done}/${targets.length}.`);
+        break;
+      }
+      reminderProgress.currentName = student.name || '';
       const msg = formatReminderMessage(cfg.messageTemplate, student, portalUrl);
       const sentVia = [];
       const errors = [];
@@ -1316,6 +1819,7 @@ async function runStudentReminders(options = {}) {
         }
       }
 
+      done++;
       if (sentVia.length > 0) {
         sent++;
         if (!testPhoneDigits) {
@@ -1334,6 +1838,7 @@ async function runStudentReminders(options = {}) {
           status: 'sent'
         });
         details.push({ phone: student.phoneDigits, name: student.name, status: 'sent', via: sentVia });
+        console.log(`[REMINDER] ${done}/${targets.length} SENT -> ${student.name} (+${student.phoneDigits})`);
       } else {
         failed++;
         logData.history.unshift({
@@ -1345,10 +1850,13 @@ async function runStudentReminders(options = {}) {
           error: errors.join(' | ')
         });
         details.push({ phone: student.phoneDigits, name: student.name, status: 'failed', error: errors.join(' | ') });
+        console.warn(`[REMINDER] ${done}/${targets.length} FAIL -> ${student.name} (+${student.phoneDigits}): ${errors.join(' | ')}`);
       }
+      reminderProgress = { running: true, total: targets.length, done, sent, failed, currentName: student.name || '' };
+      saveReminderLog(logData);
 
-      if (targets.length > 1) {
-        await new Promise(r => setTimeout(r, 1200));
+      if (targets.length > 1 && done < targets.length && !reminderCancelRequested) {
+        await new Promise(r => setTimeout(r, 600));
       }
     }
 
@@ -1363,14 +1871,19 @@ async function runStudentReminders(options = {}) {
       targeted: targets.length,
       sent,
       failed,
+      cancelled: reminderCancelRequested,
       details: details.slice(0, 20)
     };
   } finally {
     reminderRunInProgress = false;
+    reminderRunStartedAt = 0;
+    reminderCancelRequested = false;
+    reminderProgress = { running: false, total: 0, done: 0, sent: 0, failed: 0, currentName: '' };
   }
 }
 
-function getReminderStatusSnapshot() {
+function getReminderStatusSnapshot(subjectCode = 'ALL') {
+  const selSubj = String(subjectCode || 'ALL').trim().toUpperCase() || 'ALL';
   const cfg = loadReminderConfig();
   const logData = loadReminderLog();
   const students = getUniqueStudentsForReminders();
@@ -1382,9 +1895,15 @@ function getReminderStatusSnapshot() {
     return !prev || !prev.lastSentAt || (now - Number(prev.lastSentAt)) >= intervalMs;
   }).length;
 
+  const availableSubjects = getAvailableReportSubjects();
   const tabLockedStudents = getTabSwitchLockedStudents(3, false);
   const tabSwitchAnyStudents = getTabSwitchLockedStudents(1, true);
+  const topTenStudents = getTopTenStudents(selSubj);
+  const lowScoreFailed = getLowScoreStudents('failed', selSubj);
+  const lowScoreBottom10 = getLowScoreStudents('bottom10', selSubj);
   return {
+    selectedSubject: selSubj,
+    availableSubjects,
     config: {
       enabled: !!cfg.enabled,
       frequency: cfg.frequency,
@@ -1397,6 +1916,34 @@ function getReminderStatusSnapshot() {
       twilioFrom: cfg.twilioFrom || '',
       crPhones: cfg.crPhones || {}
     },
+    lowScoreFailedCount: lowScoreFailed.length,
+    lowScoreBottom10Count: lowScoreBottom10.length,
+    lowScoreBottom10Students: lowScoreBottom10.map(s => ({
+      pos: s.pos,
+      quid: s.quid,
+      name: s.name,
+      section: s.section,
+      hasPhone: !!s.phoneDigits,
+      worstScore: s.worstScore,
+      worstTotal: s.worstTotal,
+      worstPercent: s.worstPercent,
+      avgPercent: s.avgPercent,
+      passedCount: s.passedCount,
+      attemptsCount: s.attemptsCount
+    })),
+    topTenStudents: topTenStudents.map(s => ({
+      rank: s.rank,
+      quid: s.quid,
+      name: s.name,
+      section: s.section,
+      hasPhone: !!s.phoneDigits,
+      bestScore: s.bestScore,
+      bestTotal: s.bestTotal,
+      bestPercent: s.bestPercent,
+      avgPercent: s.avgPercent,
+      passedCount: s.passedCount,
+      attemptsCount: s.attemptsCount
+    })),
     tabLockLockedCount: tabLockedStudents.length,
     tabLockLockedStudents: tabLockedStudents.map(s => ({
       quid: s.quid,
@@ -1418,6 +1965,7 @@ function getReminderStatusSnapshot() {
     totalUniqueStudents: students.length,
     dueCount,
     waReady: waState.status === 'ready',
+    reminderProgress,
     recentHistory: (logData.history || []).slice(0, 15)
   };
 }
@@ -1917,15 +2465,18 @@ function updateRosterPhone(quid, name, section, phone) {
             ? payload.allRecords.map((r, i) => normalizeServerRecord(r, i)).filter(Boolean)
             : [primary];
 
-          const pdfBuf = buildOfficialResultPdfBuffer(primary, allRecords);
           const safeName = String(primary.name || 'Student').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
           const safeQuid = String(primary.quid || 'Result').replace(/[^a-z0-9_-]+/gi, '_') || 'Result';
-          const fileName = `CrazyCoding_Result_${safeName}_${safeQuid}.pdf`;
+          const fileName = `CrazyCoding_ReportCard_${safeName}_${safeQuid}.png`;
 
-          const media = new MessageMedia('application/pdf', pdfBuf.toString('base64'), fileName);
-          await sendWaMessageWithLidFallback(digits, media, { sendMediaAsDocument: true });
+          if (!buildOfficialReportCardPngBuffer) throw new Error('Report Card image renderer unavailable.');
+          const sharedBrowser = (waClient && waClient.pupBrowser) ? waClient.pupBrowser : null;
+          const imgBuf = await buildOfficialReportCardPngBuffer(primary, allRecords, { mode: 'result' }, sharedBrowser);
+          const media = new MessageMedia('image/png', imgBuf.toString('base64'), fileName);
+          const caption = `Dear Student (*${primary.name || 'Student'}*),\n🎓 *CrazyCoding Official Report Card*\n🆔 QID: ${primary.quid || 'N/A'} | 🏫 Section: ${primary.section || '-'}\n— *Prof. Ankush* (Asst. Prof., Dept. of CSE)`;
+          await sendWaMessageWithLidFallback(digits, media, { caption });
 
-          console.log(`[WA PDF SENT] Sent ${fileName} to +${digits}`);
+          console.log(`[WA IMAGE SENT] Sent ${fileName} to +${digits}`);
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({
             status: 'sent',
@@ -1947,8 +2498,10 @@ function updateRosterPhone(quid, name, section, phone) {
 
   // API 10: GET /api/reminders/status
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/reminders/status') {
+    const qUrl = new URL(req.url, 'http://localhost');
+    const subjParam = (qUrl.searchParams.get('subject') || 'ALL').trim().toUpperCase();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify(getReminderStatusSnapshot()));
+    res.end(JSON.stringify(getReminderStatusSnapshot(subjParam)));
     return;
   }
 
@@ -2005,6 +2558,20 @@ function updateRosterPhone(quid, name, section, phone) {
     return;
   }
 
+  // API 12A: POST /api/reminders/cancel — Request stop / clear stale lock on running reminder job
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/reminders/cancel') {
+    reminderCancelRequested = true;
+    const elapsedMs = reminderRunStartedAt ? (Date.now() - reminderRunStartedAt) : 0;
+    if (elapsedMs > 60 * 1000) {
+      reminderRunInProgress = false;
+      reminderRunStartedAt = 0;
+      reminderProgress = { running: false, total: 0, done: 0, sent: 0, failed: 0, currentName: '' };
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'cancelling', elapsedSec: Math.round(elapsedMs / 1000), snapshot: getReminderStatusSnapshot() }));
+    return;
+  }
+
   // API 12B: POST /api/tab-lock-alert/send — Send re-exam SMS/WA to students whose exam locked due to tab switching
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/tab-lock-alert/send') {
     let body = '';
@@ -2019,6 +2586,53 @@ function updateRosterPhone(quid, name, section, phone) {
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot() })));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API 12C: POST /api/top-ten/send — Send A5 Report Card PDF + Best Wishes to Top 10 students
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/top-ten/send') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const subjCode = (payload.subjectCode || 'ALL').trim().toUpperCase();
+        const result = await sendTopTenReportCards({
+          testPhone: payload.testPhone || '',
+          subjectCode: subjCode,
+          dryRun: !!payload.dryRun
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot(subjCode) })));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API 12D: POST /api/low-score/send — Send Progress Report Card PDF + encouraging guidance to weak students
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/low-score/send') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const subjCode = (payload.subjectCode || 'ALL').trim().toUpperCase();
+        const result = await sendLowScoreGuidanceCards({
+          testPhone: payload.testPhone || '',
+          scope: payload.scope === 'bottom10' ? 'bottom10' : 'failed',
+          subjectCode: subjCode,
+          dryRun: !!payload.dryRun
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot(subjCode) })));
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ status: 'error', message: err.message }));

@@ -8,7 +8,7 @@
   "twilioAuthToken": "",
   "twilioFrom": "",
   "messageTemplate": "*CRAZYCODING - B.TECH CSE QUIZ REPORT*\nDear Student (*{name}*), (QUID: {quid} | Sec {section})\n\n*Semester {semester} - Pending Subjects Full Details:*\n{semesterDetails}\n\n*Summary:* {clearedCount}/{totalSubjects} Subjects Clear | *{pendingCount} Pending*\nPlease complete your pending MCQ practice quizzes at the earliest!\nPortal: {portalUrl}\n- Prof. Ankush (Asst. Prof., Dept. of CSE)",
-  "lastRunAt": "20/12/2026, 10:32:42 pm",
+  "lastRunAt": "21/12/2026, 8:06:39 am",
   "crPhones": {
     "J": "919548003892",
     "I": "917906672898",
