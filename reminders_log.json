@@ -315,6 +315,20 @@
   },
   "history": [
     {
+      "at": "21/12/2026, 8:36:27 am",
+      "name": "nikhil kumar singh",
+      "phone": "919568326772",
+      "via": "whatsapp [guidance]",
+      "status": "sent"
+    },
+    {
+      "at": "21/12/2026, 8:36:20 am",
+      "name": "#1 MANI TYAGI",
+      "phone": "919568326772",
+      "via": "whatsapp [top-10]",
+      "status": "sent"
+    },
+    {
       "at": "21/12/2026, 8:30:59 am",
       "name": "nikhil kumar singh",
       "phone": "919568326772",
@@ -1002,21 +1016,6 @@
       "at": "20/12/2026, 10:32:03 pm",
       "name": "Naman Singh",
       "phone": "919762589572",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "20/12/2026, 10:32:01 pm",
-      "name": "Navneet Kumar",
-      "phone": "919396006436",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: Number +919396006436 WhatsApp par registered nahi mila."
-    },
-    {
-      "at": "20/12/2026, 10:31:59 pm",
-      "name": "satyam kumar",
-      "phone": "919548981154",
       "via": "whatsapp",
       "status": "sent"
     }
