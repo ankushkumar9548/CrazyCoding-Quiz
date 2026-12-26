@@ -36,6 +36,14 @@
     };
   }
 
+  function makeChapterCourse(code, title, semester, tracks, chapters) {
+    const units = {};
+    chapters.forEach((ch, idx) => {
+      units['ch' + (idx + 1)] = { title: ch[0], topics: ch[1] || '' };
+    });
+    return { code, title, semester, tracks, unitType: 'chapter', units };
+  }
+
   const ALL_TRACKS = ['CSE', 'AIML', 'CSDF', 'DS', 'FSD', 'CTIS', 'AIR'];
 
   const QU_SUBJECTS = [
@@ -1202,86 +1210,175 @@
       ['वाच्य परिवर्तन, समय व अनुवाद', 'कर्तृवाच्य-कर्मवाच्य, घटिका समय ज्ञान, अशुद्धि संशोधन, संस्कृत अनुवाद']
     ),
 
-    // ════════════════════ CLASS 10 — UP BOARD ════════════════════
-    makeCourse('UP10_MATH', 'Class 10 Mathematics — गणित (UP Board)', 10, ['UP'],
-      ['संख्या पद्धति व बीजगणित', 'वास्तविक संख्याएँ, बहुपद, दो चर वाले रैखिक समीकरण, द्विघात समीकरण, समान्तर श्रेढ़ियाँ'],
-      ['निर्देशांक ज्यामिति व त्रिभुज', 'दूरी सूत्र, विभाजन सूत्र, समरूप त्रिभुज, थेल्स प्रमेय, पाइथागोरस प्रमेय'],
-      ['त्रिकोणमिति व ऊँचाई-दूरी', 'त्रिकोणमितीय अनुपात, सर्वसमिकाएँ, पूरक कोण, उन्नयन व अवनमन कोण'],
-      ['वृत्त, रचनाएँ व क्षेत्रमिति', 'स्पर्श रेखा प्रमेय, वृत्त से संबंधित क्षेत्रफल, पृष्ठीय क्षेत्रफल एवं आयतन (शंकु, बेलन, गोला)'],
-      ['सांख्यिकी व प्रायिकता', 'माध्य, माध्यिका, बहुलक, संचयी बारंबारता वक्र, प्रायिकता']
-    ),
-    makeCourse('UP10_SCI', 'Class 10 Science — विज्ञान (UP Board)', 10, ['UP'],
-      ['रासायनिक अभिक्रियाएँ, अम्ल-क्षार व धातु', 'संतुलित समीकरण, ऑक्सीकरण-अपचयन, pH मान, बेकिंग सोडा, विरंजक चूर्ण, धातु-अधातु'],
-      ['कार्बनिक रसायन व आवर्त सारणी', 'सहसंयोजी आबंध, IUPAC नामकरण, एथेनॉल, एथेनॉइक अम्ल, साबुन व अपमार्जक'],
-      ['जैव प्रक्रम, नियंत्रण व आनुवंशिकता', 'पोषण, श्वसन, परिवहन, उत्सर्जन, तंत्रिका तंत्र, पादप हार्मोन, मेंडल के नियम'],
-      ['प्रकाश, मानव नेत्र व विद्युत', 'दर्पण व लेंस सूत्र, अपवर्तन, निकट/दूर दृष्टि दोष, ओम का नियम, प्रतिरोधों का संयोजन'],
-      ['विद्युत धारा का चुम्बकीय प्रभाव व पर्यावरण', 'फ्लेमिंग के नियम, विद्युत मोटर/जनित्र, ऊर्जा के स्रोत, ओजोन परत, खाद्य श्रृंखला']
-    ),
-    makeCourse('UP10_SST', 'Class 10 Social Science — सामाजिक विज्ञान (UP Board)', 10, ['UP'],
-      ['इतिहास: यूरोप व भारत में राष्ट्रवाद', 'फ्रांसीसी क्रांति, इटली-जर्मनी एकीकरण, असहयोग व सविनय अवज्ञा आंदोलन, मुद्रण संस्कृति'],
-      ['भूगोल: संसाधन, कृषि व उद्योग', 'मृदा के प्रकार, वन एवं वन्य जीव, जल संसाधन, फसलें, खनिज व विनिर्माण उद्योग'],
-      ['नागरिक शास्त्र: सत्ता की साझेदारी व लोकतंत्र', 'संघवाद, लोकतंत्र और विविधता, राजनीतिक दल, लोकतंत्र के परिणाम'],
-      ['अर्थशास्त्र: विकास व भारतीय अर्थव्यवस्था', 'राष्ट्रीय आय, अर्थव्यवस्था के क्षेत्रक, मुद्रा और साख, वैश्वीकरण'],
-      ['उपभोक्ता अधिकार व राष्ट्रीय अर्थव्यवस्था की रेखाएँ', 'परिवहन, संचार, अंतर्राष्ट्रीय व्यापार, उपभोक्ता संरक्षण अधिनियम']
-    ),
-    makeCourse('UP10_HIN', 'Class 10 Hindi — हिन्दी (UP Board)', 10, ['UP'],
-      ['हिन्दी गद्य का विकास व गद्य खंड', 'मित्रता (रामचन्द्र शुक्ल), ममता, क्या लिखूँ, भारतीय संस्कृति, अजन्ता, ईर्ष्या तू न गई'],
-      ['हिन्दी पद्य का विकास व काव्य खंड', 'सूरदास के पद, तुलसीदास (धनुष भंग/वन पथ पर), रसखान, बिहारी, सुभद्रा कुमारी चौहान'],
-      ['संस्कृत परिचायिका व खण्डकाव्य', 'वाराणसी, देशभक्तः चन्द्रशेखरः, भारतीय संस्कृतिः, प्रबुद्धो ग्रामीणः'],
-      ['काव्य सौन्दर्य के तत्व (रस, छन्द, अलंकार)', 'हास्य व करुण रस; उपमा, रूपक, उत्प्रेक्षा अलंकार; रोला व सोरठा छन्द'],
-      ['व्याकरण: उपसर्ग, प्रत्यय, समास, तत्सम-तद्भव', 'उपसर्ग-प्रत्यय, द्वन्द्व/द्विगु/कर्मधारय समास, पर्यायवाची, संधि, शब्द रूप व धातु रूप']
-    ),
-    makeCourse('UP10_ENG', 'Class 10 English (UP Board)', 10, ['UP'],
-      ['Prose (First Flight)', 'A Letter to God, Nelson Mandela, From the Diary of Anne Frank, Glimpses of India, Madam Rides the Bus'],
-      ['Poetry (First Flight)', 'Dust of Snow, Fire and Ice, A Tiger in the Zoo, Amanda, The Trees, Fog'],
-      ['Supplementary Reader (Footprints)', 'A Triumph of Surgery, The Thief Story, Footprints Without Feet, The Necklace, Bholi'],
-      ['English Grammar & Parts of Speech', 'Parts of speech, tenses, passive voice, indirect narration, articles, prepositions'],
-      ['Translation, Reordering & Comprehension', 'Sentence reordering, spelling correction, unseen passage, letter & essay writing']
-    ),
-    makeCourse('UP10_COMP', 'Class 10 Computer — कंप्यूटर (UP Board)', 10, ['UP'],
-      ['प्राथमिक संचार व नेटवर्किंग', 'संचार के माध्यम, प्रोटोकॉल (TCP/IP, HTTP), LAN/MAN/WAN, टोपोलॉजी, मॉडेम'],
-      ['इंटरनेट एवं वेब टेक्नोलॉजी', 'वेब ब्राउज़र, सर्च इंजन, HTML टैग्स, ई-मेल, ई-कॉमर्स, साइबर सुरक्षा'],
-      ['लिनक्स ऑपरेटिंग सिस्टम', 'Linux कर्नल व शेल, डायरेक्टरी संरचना, ls/cd/mkdir/rm/chmod कमांड्स, vi एडिटर'],
-      ['C प्रोग्रामिंग के मूल सिद्धांत', 'C डेटा टाइप, ऑपरेटर्स, if-else, switch, loops (for, while, do-while)'],
-      ['ऐरे, फंक्शन व बाइनरी संख्या प्रणाली', '1D/2D Arrays, Functions, बाइनरी-डेसिमल रूपांतरण, लॉजिक गेट्स (AND, OR, NOT)']
-    ),
+    // ════════════════════ CLASS 10 — UP BOARD (ALL NCERT CHAPTERS) ════════════════════
+    makeChapterCourse('UP10_MATH', 'Class 10 Mathematics — गणित (UP Board)', 10, ['UP'], [
+      ['Real Numbers (वास्तविक संख्याएँ)', 'Euclid division, Fundamental Theorem of Arithmetic, HCF/LCM, irrational numbers'],
+      ['Polynomials (बहुपद)', 'Zeroes of polynomial, relationship between zeroes and coefficients'],
+      ['Pair of Linear Equations in Two Variables (दो चर वाले रैखिक समीकरण युग्म)', 'Graphical, substitution & elimination methods, consistency conditions'],
+      ['Quadratic Equations (द्विघात समीकरण)', 'Factorisation, quadratic formula, discriminant & nature of roots'],
+      ['Arithmetic Progressions (समांतर श्रेढ़ियाँ)', 'nth term, common difference, sum of first n terms'],
+      ['Triangles (त्रिभुज)', 'Similarity criteria (AAA, SAS, SSS), Basic Proportionality (Thales) theorem'],
+      ['Coordinate Geometry (निर्देशांक ज्यामिति)', 'Distance formula, section formula, mid-point formula'],
+      ['Introduction to Trigonometry (त्रिकोणमिति का परिचय)', 'Trig ratios, standard angles (0°–90°), trigonometric identities'],
+      ['Some Applications of Trigonometry (त्रिकोणमिति के कुछ अनुप्रयोग)', 'Angles of elevation & depression, heights and distances'],
+      ['Circles (वृत्त)', 'Tangent to a circle, perpendicularity to radius, equal tangents from external point'],
+      ['Areas Related to Circles (वृत्तों से संबंधित क्षेत्रफल)', 'Area of sector and segment of a circle, arc length'],
+      ['Surface Areas and Volumes (पृष्ठीय क्षेत्रफल और आयतन)', 'Combinations of solids: cube, cuboid, cylinder, cone, sphere, hemisphere'],
+      ['Statistics (सांख्यिकी)', 'Mean, median, mode of grouped data, empirical relationship'],
+      ['Probability (प्रायिकता)', 'Theoretical probability, coins, dice, cards, complementary events']
+    ]),
+    makeChapterCourse('UP10_SCI', 'Class 10 Science — विज्ञान (UP Board)', 10, ['UP'], [
+      ['Chemical Reactions and Equations (रासायनिक अभिक्रियाएँ एवं समीकरण)', 'Balanced equations, combination, decomposition, displacement, double displacement, redox'],
+      ['Acids, Bases and Salts (अम्ल, क्षारक एवं लवण)', 'Indicators, pH scale, baking soda, washing soda, bleaching powder, POP'],
+      ['Metals and Non-metals (धातु एवं अधातु)', 'Physical/chemical properties, reactivity series, ionic bonding, corrosion, metallurgy'],
+      ['Carbon and its Compounds (कार्बन एवं उसके यौगिक)', 'Covalent bonding, homologous series, IUPAC, ethanol, ethanoic acid, soap & detergents'],
+      ['Life Processes (जैव प्रक्रम)', 'Nutrition, respiration, transportation in humans/plants, excretion'],
+      ['Control and Coordination (नियंत्रण एवं समन्वय)', 'Nervous system, reflex arc, human brain, plant hormones, endocrine glands'],
+      ['How do Organisms Reproduce? (जीव जनन कैसे करते हैं?)', 'Asexual/sexual reproduction, flower pollination, human reproductive system, contraception'],
+      ['Heredity (आनुवंशिकता)', 'Mendel laws, monohybrid & dihybrid cross, sex determination, dominant/recessive traits'],
+      ['Light — Reflection and Refraction (प्रकाश — परावर्तन तथा अपवर्तन)', 'Spherical mirrors, mirror/lens formula, magnification, Snell law, refractive index, power'],
+      ['The Human Eye and the Colourful World (मानव नेत्र तथा रंगबिरंगा संसार)', 'Myopia, hypermetropia, presbyopia, prism dispersion, atmospheric refraction, scattering'],
+      ['Electricity (विद्युत)', 'Ohm law, resistivity, series/parallel resistors, Joule heating, electric power'],
+      ['Magnetic Effects of Electric Current (विद्युत धारा के चुंबकीय प्रभाव)', 'Field lines, solenoid, Fleming left-hand rule, domestic electric circuit, fuse/earthing'],
+      ['Our Environment (हमारा पर्यावरण)', 'Ecosystem, food chain/web, 10% energy law, ozone layer depletion, waste management']
+    ]),
+    makeChapterCourse('UP10_SST', 'Class 10 Social Science — सामाजिक विज्ञान (UP Board)', 10, ['UP'], [
+      ['The Rise of Nationalism in Europe (यूरोप में राष्ट्रवाद का उदय)', 'French Revolution, Napoleon, Italy & Germany unification, Romanticism'],
+      ['Nationalism in India (भारत में राष्ट्रवाद)', 'Rowlatt Act, Jallianwala Bagh, Non-Cooperation, Dandi March, Civil Disobedience'],
+      ['The Making of a Global World (भूमंडलीकृत विश्व का बनना)', 'Silk routes, colonialism, Great Depression, Bretton Woods'],
+      ['The Age of Industrialisation (औद्योगीकरण का युग)', 'Proto-industrialisation, spinning jenny, Indian weavers, factories'],
+      ['Print Culture and the Modern World (मुद्रण संस्कृति और आधुनिक दुनिया)', 'Gutenberg press, print in India, reform movements, vernacular press'],
+      ['Resources and Development (संसाधन एवं विकास)', 'Types of resources, Rio Earth Summit, land use, alluvial/black/red/laterite soils'],
+      ['Forest and Wildlife Resources (वन एवं वन्य जीव संसाधन)', 'Biodiversity, Project Tiger, Chipko movement, reserved/protected forests'],
+      ['Water Resources (जल संसाधन)', 'Multi-purpose dams, Narmada/Bhakra/Tehri, rainwater harvesting'],
+      ['Agriculture (कृषि)', 'Kharif/Rabi/Zaid crops, rice, wheat, cotton, tea, Green Revolution'],
+      ['Minerals and Energy Resources (खनिज तथा ऊर्जा संसाधन)', 'Iron ore, mica, coal, petroleum, solar/wind/nuclear energy'],
+      ['Manufacturing Industries (विनिर्माण उद्योग)', 'Cotton, jute, iron-steel, IT industries, industrial pollution'],
+      ['Lifelines of National Economy (राष्ट्रीय अर्थव्यवस्था की जीवन रेखाएँ)', 'Roadways, railways, pipelines, waterways, ports, communication, trade'],
+      ['Power Sharing (सत्ता की साझेदारी)', 'Belgium & Sri Lanka, horizontal/vertical power sharing'],
+      ['Federalism (संघवाद)', 'Union/State/Concurrent lists, linguistic states, Panchayati Raj'],
+      ['Gender, Religion and Caste (जाति, धर्म और लैंगिक मसले)', 'Secularism, women representation, caste politics'],
+      ['Political Parties (राजनीतिक दल)', 'National/state parties, party systems, challenges & reforms'],
+      ['Outcomes of Democracy (लोकतंत्र के परिणाम)', 'Accountable government, economic growth, dignity & freedom'],
+      ['Development (विकास)', 'Per capita income, HDI, BMI, sustainability'],
+      ['Sectors of the Indian Economy (भारतीय अर्थव्यवस्था के क्षेत्रक)', 'Primary, secondary, tertiary, GDP, organized/unorganized, MGNREGA'],
+      ['Money and Credit (मुद्रा और साख)', 'Barter system, RBI, SHGs, formal vs informal credit'],
+      ['Globalisation and the Indian Economy (वैश्वीकरण और भारतीय अर्थव्यवस्था)', 'MNCs, WTO, liberalization, foreign trade & Consumer Rights']
+    ]),
+    makeChapterCourse('UP10_HIN', 'Class 10 Hindi — हिन्दी (UP Board)', 10, ['UP'], [
+      ['हिन्दी गद्य का विकास (History of Hindi Prose)', 'भारतेन्दु, द्विवेदी, शुक्ल एवं शुक्लोत्तर युग के प्रमुख लेखक व रचनाएँ'],
+      ['मित्रता — आचार्य रामचन्द्र शुक्ल', 'सच्चे मित्र की पहचान, कुसंगति से हानि व निबंध सार'],
+      ['ममता — जयशंकर प्रसाद', 'रोहतास दुर्ग, हुमायूँ प्रसंग व ऐतिहासिक कहानी तत्व'],
+      ['क्या लिखूँ / ईर्ष्या तू न गई / भारतीय संस्कृति / अजन्ता', 'बख्शी, दिनकर, डॉ. राजेन्द्र प्रसाद व भगवतशरण उपाध्याय के प्रमुख पाठ'],
+      ['हिन्दी पद्य का विकास (History of Hindi Poetry)', 'आदिकाल, भक्तिकाल, रीतिकाल व आधुनिक काल के कवि व रचनाएँ'],
+      ['पद — सूरदास', 'भक्ति भावना, वात्सल्य व ब्रजभाषा काव्य'],
+      ['धनुष भंग / वन पथ पर — तुलसीदास', 'रामचरितमानस प्रसंग, अवधी व ब्रजभाषा पद'],
+      ['सवैये / कवित्त / भक्ति-नीति (रसखान, बिहारी, सुभद्रा कुमारी)', 'कृष्ण भक्ति, नीति दोहे व वीर रस काव्य'],
+      ['संस्कृत परिचायिका (वाराणसी, चन्द्रशेखर, भारतीय संस्कृतिः)', 'संस्कृत गद्य, श्लोक व प्रबुद्धो ग्रामीणः'],
+      ['काव्य सौन्दर्य: रस, छन्द व अलंकार', 'हास्य/करुण रस; उपमा/रूपक/उत्प्रेक्षा; रोला/सोरठा छन्द'],
+      ['व्याकरण: उपसर्ग, प्रत्यय, समास, तत्सम-तद्भव व संधि', 'द्वन्द्व/द्विगु/कर्मधारय, पर्यायवाची, संधि, शब्द/धातु रूप']
+    ]),
+    makeChapterCourse('UP10_ENG', 'Class 10 English (UP Board)', 10, ['UP'], [
+      ['Prose Ch 1: A Letter to God', 'Lencho, postmaster, faith in God, hailstorm'],
+      ['Prose Ch 2: Nelson Mandela — Long Walk to Freedom', 'Apartheid, courage, twin obligations'],
+      ['Prose Ch 3: From the Diary of Anne Frank', 'Kitty, Mr. Keesing, school essays'],
+      ['Prose Ch 4: Glimpses of India', 'Baker from Goa, Coorg, Tea from Assam'],
+      ['Prose Ch 5: Madam Rides the Bus', 'Valli, bus journey, curiosity'],
+      ['Poetry: Dust of Snow, Fire & Ice, Tiger, Amanda', 'Robert Frost, Leslie Norris, Robin Klein, poetic devices'],
+      ['Supplementary Ch 1: A Triumph of Surgery', 'Tricki, Mrs. Pumphrey, Dr. Herriot'],
+      ['Supplementary Ch 2: The Thief’s Story', 'Hari Singh, Anil, trust and reformation'],
+      ['Supplementary Ch 3: Footprints Without Feet', 'Griffin, invisibility, lawless scientist'],
+      ['Supplementary Ch 4: The Necklace & Bholi', 'Matilda Loisel, Sulekha/Bholi, self-respect'],
+      ['Grammar & Parts of Speech', 'Tenses, passive voice, indirect narration, articles, prepositions'],
+      ['Translation, Reordering, Spelling & Writing', 'Sentence reordering, spellings, letter/application format']
+    ]),
+    makeChapterCourse('UP10_COMP', 'Class 10 Computer — कंप्यूटर (UP Board)', 10, ['UP'], [
+      ['Primary Communication (प्राथमिक संचार)', 'Data communication, simplex/duplex, transmission media, modem'],
+      ['Computer Networking (कंप्यूटर नेटवर्किंग)', 'LAN/MAN/WAN, topologies, TCP/IP, HTTP, protocols'],
+      ['Internet and Web Technology (इंटरनेट एवं वेब टेक्नोलॉजी)', 'Browsers, search engines, HTML tags, email, e-commerce, cyber safety'],
+      ['Linux Operating System (लिनक्स ऑपरेटिंग सिस्टम)', 'Kernel, shell, ls/cd/mkdir/rm/chmod, vi editor'],
+      ['C Programming Basics (C प्रोग्रामिंग के मूल सिद्धांत)', 'Data types, operators, I/O functions, format specifiers'],
+      ['Control Statements & Loops (नियंत्रण कथन व लूप्स)', 'if-else, switch-case, for, while, do-while, break/continue'],
+      ['Arrays and Functions (ऐरे एवं फंक्शन)', '1D/2D arrays, function declaration/call, recursion'],
+      ['Number System & Logic Gates (संख्या प्रणाली व लॉजिक गेट्स)', 'Binary/decimal conversion, AND/OR/NOT/NAND/NOR gates']
+    ]),
 
-    // ════════════════════ CLASS 11 — UP BOARD (PCM, HINDI & ENGLISH) ════════════════════
-    makeCourse('UP11_PHY', 'Class 11 Physics — भौतिक विज्ञान (UP Board)', 11, ['UP'],
-      ['मात्रक, मापन एवं सरल रेखा में गति', 'विमीय विश्लेषण, सार्थक अंक, त्रुटि, औसत चाल, त्वरण, गति के समीकरण, प्रक्षेप्य गति'],
-      ['गति के नियम एवं कार्य, ऊर्जा व शक्ति', 'न्यूटन के नियम, संवेग संरक्षण, घर्षण, अभिकेंद्र बल, कार्य-ऊर्जा प्रमेय, प्रत्यास्थ संघट्ट'],
-      ['घूर्णी गति एवं गुरुत्वाकर्षण', 'बलाघूर्ण, जड़त्व आघूर्ण, कोणीय संवेग संरक्षण, केपलर नियम, पलायन वेग, उपग्रह गति'],
-      ['पदार्थ के यांत्रिक व ऊष्मीय गुण', 'प्रतिबल-विकृति, हुक नियम, बर्नूली प्रमेय, श्यानता, ऊष्मागतिकी के नियम, कार्नो इंजन'],
-      ['अणुगति सिद्धांत, दोलन एवं तरंगें', 'आदर्श गैस समीकरण, RMS चाल, SHM, सरल लोलक, अनुनाद, डॉप्लर प्रभाव व ध्वनि तरंगें']
-    ),
-    makeCourse('UP11_CHEM', 'Class 11 Chemistry — रसायन विज्ञान (UP Board)', 11, ['UP'],
-      ['रसायन की मूल अवधारणाएँ एवं परमाणु संरचना', 'मोल संकल्पना, सीमांत अभिकर्मक, क्वांटम संख्याएँ, ऑफ़बाउ नियम, हुंड नियम, डी-ब्रॉग्ली समीकरण'],
-      ['तत्वों का वर्गीकरण एवं रासायनिक आबंधन', 'आवर्त नियम, आयनन एन्थैल्पी, विद्युत ऋणात्मकता, VSEPR सिद्धांत, संकरण, आणविक कक्षक (MOT)'],
-      ['रासायनिक ऊष्मागतिकी एवं साम्यावस्था', 'हेस नियम, गिब्स ऊर्जा, एन्ट्रॉपी, ला-शातेलिए सिद्धांत, pH, बफर विलयन, विलेयता गुणनफल'],
-      ['अपचयोपचय अभिक्रियाएँ एवं कार्बनिक रसायन', 'ऑक्सीकरण संख्या, IUPAC नामकरण, समावयवता, प्रेरणिक प्रभाव, अनुनाद, कार्बधनायन'],
-      ['हाइड्रोकार्बन (ऐल्केन, ऐल्कीन, ऐल्काइन, बेंजीन)', 'मार्कोनीकॉफ नियम, ओजोनीकरण, एरोमैटिकता, हकल नियम, बेंजीन की इलेक्ट्रॉनरागी अभिक्रियाएँ']
-    ),
-    makeCourse('UP11_MATH', 'Class 11 Mathematics — गणित (UP Board)', 11, ['UP'],
-      ['समुच्चय, सम्बन्ध, फलन एवं त्रिकोणमिति', 'समुच्चय संक्रियाएँ, डोमेन-रेंज, रेडियन माप, त्रिकोणमितीय सर्वसमिकाएँ एवं समीकरण'],
-      ['सम्मिश्र संख्याएँ, असमानताएँ व क्रमचय-संचय', 'काल्पनिक इकाई i, मापांक, रैखिक असमानताएँ, nPr, nCr, द्विपद प्रमेय'],
-      ['अनुक्रम व श्रेणियाँ (AP, GP)', 'समान्तर व गुणोत्तर श्रेणी, nवाँ पद, योग सूत्र, AM-GM असमिका'],
-      ['सरल रेखाएँ एवं शांकव परिच्छेद', 'ढाल, रेखा के समीकरण, दूरी सूत्र, वृत्त, परवलय, दीर्घवृत्त, अतिपरवलय'],
-      ['सीमा, अवकलज, सांख्यिकी एवं प्रायिकता', 'मानक सीमाएँ, अवकलन नियम, माध्य विचलन, प्रसरण, मानक विचलन, प्रायिकता']
-    ),
-    makeCourse('UP11_HIN', 'Class 11 Hindi — सामान्य हिन्दी (UP Board)', 11, ['UP'],
-      ['हिन्दी गद्य साहित्य का इतिहास व गद्य खंड', 'भारतेन्दु/द्विवेदी/शुक्ल युग, आचरण की सभ्यता, भारतवर्षोन्नति कैसे हो सकती है, महाकवि माघ'],
-      ['हिन्दी पद्य साहित्य का इतिहास व काव्य खंड', 'आदिकाल, भक्तिकाल, रीतिकाल, कबीर, सूरदास, तुलसीदास, महाकवि भूषण, जयशंकर प्रसाद'],
-      ['कथा साहित्य एवं नाटक/एकांकी', 'बलिदान (प्रेमचन्द), आकाशदीप, प्रायश्चित, समय; प्रमुख एकांकी व खण्डकाव्य'],
+    // ════════════════════ CLASS 11 — UP BOARD (PCM, HINDI & ENGLISH — ALL NCERT CHAPTERS) ════════════════════
+    makeChapterCourse('UP11_PHY', 'Class 11 Physics — भौतिक विज्ञान (UP Board)', 11, ['UP'], [
+      ['Units and Measurements (मात्रक और मापन)', 'SI units, dimensional analysis, significant figures, errors'],
+      ['Motion in a Straight Line (सरल रेखा में गति)', 'Distance, displacement, velocity, acceleration, kinematic equations'],
+      ['Motion in a Plane (समतल में गति)', 'Vectors, projectile motion, uniform circular motion'],
+      ['Laws of Motion (गति के नियम)', 'Newton laws, momentum conservation, friction, centripetal force'],
+      ['Work, Energy and Power (कार्य, ऊर्जा और शक्ति)', 'Work-energy theorem, potential energy, collisions, power'],
+      ['System of Particles and Rotational Motion (कणों के निकाय तथा घूर्णी गति)', 'Centre of mass, torque, moment of inertia, angular momentum'],
+      ['Gravitation (गुरुत्वाकर्षण)', 'Kepler laws, Newton gravitation, g variation, escape & orbital velocity'],
+      ['Mechanical Properties of Solids (ठोसों के यांत्रिक गुण)', 'Stress, strain, Hooke law, Young modulus, elastic energy'],
+      ['Mechanical Properties of Fluids (तरलों के यांत्रिक गुण)', 'Pressure, Pascal law, Bernoulli theorem, viscosity, surface tension'],
+      ['Thermal Properties of Matter (द्रव्य के तापीय गुण)', 'Thermal expansion, specific heat, calorimetry, radiation'],
+      ['Thermodynamics (ऊष्मागतिकी)', 'Zeroth/1st/2nd laws, isothermal/adiabatic processes, Carnot engine'],
+      ['Kinetic Theory (अणुगति सिद्धांत)', 'Ideal gas law, RMS speed, degrees of freedom, mean free path'],
+      ['Oscillations (दोलन)', 'SHM, energy in SHM, simple pendulum, spring-mass system'],
+      ['Waves (तरंगें)', 'Transverse/longitudinal waves, superposition, standing waves, beats, Doppler effect']
+    ]),
+    makeChapterCourse('UP11_CHEM', 'Class 11 Chemistry — रसायन विज्ञान (UP Board)', 11, ['UP'], [
+      ['Some Basic Concepts of Chemistry (रसायन विज्ञान की कुछ मूल अवधारणाएँ)', 'Mole concept, molarity, stoichiometry, limiting reagent, empirical formula'],
+      ['Structure of Atom (परमाणु की संरचना)', 'Bohr model, de Broglie, Heisenberg uncertainty, quantum numbers, Aufbau/Hund'],
+      ['Classification of Elements and Periodicity (तत्वों का वर्गीकरण एवं आवर्तिता)', 'Periodic law, atomic radius, ionization enthalpy, electron gain, electronegativity'],
+      ['Chemical Bonding and Molecular Structure (रासायनिक आबंधन तथा आण्विक संरचना)', 'VSEPR, hybridization, dipole moment, MOT, hydrogen bonding'],
+      ['Thermodynamics (ऊष्मागतिकी)', 'First law, enthalpy, Hess law, entropy, Gibbs free energy'],
+      ['Equilibrium (साम्यावस्था)', 'Kc/Kp, Le Chatelier principle, pH, buffer solution, Ksp'],
+      ['Redox Reactions (अपचयोपचय अभिक्रियाएँ)', 'Oxidation number, oxidizing/reducing agents, balancing redox'],
+      ['Organic Chemistry: Basic Principles (कार्बनिक रसायन: कुछ आधारभूत सिद्धांत)', 'IUPAC naming, isomerism, inductive effect, resonance, carbocation/carbanion'],
+      ['Hydrocarbons (हाइड्रोकार्बन)', 'Alkanes, alkenes, alkynes, Markovnikov rule, ozonolysis, benzene & aromaticity']
+    ]),
+    makeChapterCourse('UP11_MATH', 'Class 11 Mathematics — गणित (UP Board)', 11, ['UP'], [
+      ['Sets (समुच्चय)', 'Subsets, union, intersection, complement, De Morgan laws, Venn diagrams'],
+      ['Relations and Functions (संबंध एवं फलन)', 'Cartesian product, domain, codomain, range, standard functions'],
+      ['Trigonometric Functions (त्रिकोणमितीय फलन)', 'Radian/degree, compound angles, identities, trig equations'],
+      ['Complex Numbers and Quadratic Equations (सम्मिश्र संख्याएँ और द्विघातीय समीकरण)', 'Imaginary unit i, conjugate, modulus, quadratic roots'],
+      ['Linear Inequalities (रैखिक असमिकाएँ)', 'Algebraic & graphical solutions of linear inequalities'],
+      ['Permutations and Combinations (क्रमचय और संचय)', 'Factorial, nPr, nCr, counting principle'],
+      ['Binomial Theorem (द्विपद प्रमेय)', 'Expansion of (a+b)ⁿ, Pascal triangle, general term'],
+      ['Sequences and Series (अनुक्रम तथा श्रेणी)', 'AP, GP, nth term, sum of n terms, AM-GM inequality'],
+      ['Straight Lines (सरल रेखाएँ)', 'Slope, intercept/point-slope forms, distance from point to line'],
+      ['Conic Sections (शंकु परिच्छेद)', 'Circle, parabola, ellipse, hyperbola standard equations & eccentricity'],
+      ['Introduction to 3D Geometry (त्रिविमीय ज्यामिति का परिचय)', 'Octants, distance formula in 3D space'],
+      ['Limits and Derivatives (सीमा और अवकलज)', 'Standard limits, L’Hopital idea, product/quotient rules, derivatives'],
+      ['Statistics (सांख्यिकी)', 'Mean deviation, variance, standard deviation'],
+      ['Probability (प्रायिकता)', 'Sample space, mutually exclusive & exhaustive events, addition theorem']
+    ]),
+    makeChapterCourse('UP11_HIN', 'Class 11 Hindi — सामान्य हिन्दी (UP Board)', 11, ['UP'], [
+      ['हिन्दी गद्य साहित्य का इतिहास', 'भारतेन्दु, द्विवेदी, शुक्ल व शुक्लोत्तर युग'],
+      ['भारतवर्षोन्नति कैसे हो सकती है — भारतेन्दु हरिश्चन्द्र', 'सामाजिक-राष्ट्रीय जागरण निबंध'],
+      ['आचरण की सभ्यता — सरदार पूर्ण सिंह', 'सदाचार, नैतिक मूल्य व भावनात्मक निबंध'],
+      ['महाकवि माघ का प्रभात वर्णन / अन्य गद्य पाठ', 'महावीर प्रसाद द्विवेदी व प्रमुख गद्य रचनाएँ'],
+      ['हिन्दी पद्य साहित्य का इतिहास', 'आदिकाल, भक्तिकाल, रीतिकाल व आधुनिक काल'],
+      ['कबीरदास — साखी / पदावली', 'संत काव्य, निर्गुण भक्ति व समाज सुधार'],
+      ['सूरदास व तुलसीदास', 'भ्रमरगीत/विनय पत्रिका/भरत महिमा'],
+      ['महाकवि भूषण व जयशंकर प्रसाद', 'शिवा शौर्य व छायावाद काव्य'],
+      ['कथा साहित्य: बलिदान, आकाशदीप, प्रायश्चित व समय', 'प्रेमचन्द, प्रसाद, यशपाल व प्रमुख एकांकी'],
       ['संस्कृत दिग्दर्शिका', 'वन्दना, प्रयागः, सदाचारोपदेशः, हिमालयः, गीतामृतम्, लोभः पापस्य कारणम्'],
-      ['व्याकरण: संधि, समास, रस, छन्द व अलंकार', 'स्वर/व्यंजन संधि, समास, शृंगार/वीर/हास्य/करुण रस, दोहा/चौपाई/सोरठा/कुण्डलियाँ, उपमा/रूपक/श्लेष']
-    ),
-    makeCourse('UP11_ENG', 'Class 11 English (UP Board)', 11, ['UP'],
-      ['Hornbill — Prose', 'The Portrait of a Lady, We’re Not Afraid to Die, Discovering Tut, The Adventure, Silk Road'],
-      ['Hornbill — Poetry', 'A Photograph, The Laburnum Top, The Voice of the Rain, Childhood, Father to Son'],
-      ['Snapshots — Supplementary Reader', 'The Summer of the Beautiful White Horse, The Address, Mother’s Day, Birth, The Tale of Melon City'],
-      ['Grammar & Transformation', 'Direct/Indirect narration, Active/Passive voice, Synthesis, Syntax, Degrees of comparison'],
-      ['Vocabulary & Writing Skills', 'Synonyms, antonyms, idioms, homophones, one-word substitution, note-making, essay & letter']
-    ),
+      ['व्याकरण: संधि, समास व शब्द रूप', 'स्वर/व्यंजन संधि, समास विग्रह, विभक्ति'],
+      ['काव्य सौन्दर्य: रस, छन्द व अलंकार', 'शृंगार/वीर/हास्य/करुण रस, दोहा/चौपाई/सोरठा/कुण्डलियाँ, उपमा/रूपक/श्लेष']
+    ]),
+    makeChapterCourse('UP11_ENG', 'Class 11 English (UP Board)', 11, ['UP'], [
+      ['Hornbill Ch 1: The Portrait of a Lady', 'Khushwant Singh, grandmother portrait'],
+      ['Hornbill Ch 2: We’re Not Afraid to Die...', 'Gordon Cook, sea voyage, survival'],
+      ['Hornbill Ch 3: Discovering Tut', 'A.R. Williams, King Tutankhamun, CT scan'],
+      ['Hornbill Ch 4: The Adventure', 'Jayant Narlikar, Professor Gaitonde, parallel history'],
+      ['Hornbill Ch 5: Silk Road', 'Nick Middleton, Mount Kailash journey'],
+      ['Poetry: A Photograph & The Laburnum Top', 'Shirley Toulson, Ted Hughes, imagery'],
+      ['Poetry: The Voice of the Rain, Childhood & Father to Son', 'Walt Whitman, Markus Natten, Elizabeth Jennings'],
+      ['Snapshots Ch 1: Summer of the Beautiful White Horse', 'Aram, Mourad, Garoghlanian tribe'],
+      ['Snapshots Ch 2: The Address', 'Marga Minco, Mrs. Dorling, post-war memory'],
+      ['Snapshots Ch 3: Mother’s Day', 'J.B. Priestley, Mrs. Pearson, Mrs. Fitzgerald'],
+      ['Snapshots Ch 4: Birth', 'A.J. Cronin, Dr. Andrew Manson'],
+      ['Snapshots Ch 5: The Tale of Melon City', 'Vikram Seth, satire on governance'],
+      ['Grammar: Narration & Active/Passive Voice', 'Direct/indirect speech, voice transformation'],
+      ['Grammar: Synthesis, Syntax & Degrees', 'Simple/compound/complex, error correction'],
+      ['Vocabulary: Synonyms, Antonyms & Idioms', 'Homophones, one-word substitution'],
+      ['Writing Skills: Note-Making, Letter & Essay', 'Formal letters, report & article structure']
+    ]),
 
     // ════════════════════ CLASS 12 — CBSE BOARD ════════════════════
     makeCourse('CBSE12_PHY', 'Class 12 Physics (CBSE)', 12, ['CBSE'],

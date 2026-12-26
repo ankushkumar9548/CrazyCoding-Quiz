@@ -558,7 +558,7 @@ function validateDetails() {
     if (dom.unitError) dom.unitError.textContent = '⚠️ Please select a Unit from the dropdown.';
     if (!firstInvalid && dom.studentUnit) firstInvalid = dom.studentUnit;
     valid = false;
-  } else if (selectedCode && getPoolCountForSelection(selectedCode, (selectedUnit === 'all' || selectedUnit === 'cbt100') ? ALL_UNIT_KEYS : [selectedUnit]) === 0) {
+  } else if (selectedCode && getPoolCountForSelection(selectedCode, (selectedUnit === 'all' || selectedUnit === 'cbt100') ? getSubjectUnitKeys(selectedCode) : [selectedUnit]) === 0) {
     if (dom.unitError) dom.unitError.textContent = '⚠️ Questions for this selection are coming soon. Please pick a live subject.';
     if (!firstInvalid && dom.studentUnit) firstInvalid = dom.studentUnit;
     valid = false;
@@ -627,6 +627,28 @@ const QUIZ_QUESTION_LIMIT = 50;
 const ALL_UNIT_KEYS = ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'];
 const UNIT_ROMAN = { unit1: 'Unit I', unit2: 'Unit II', unit3: 'Unit III', unit4: 'Unit IV', unit5: 'Unit V' };
 
+function getSubjectUnitKeys(code) {
+  const subj = code ? getSubjectByCode(code) : null;
+  if (subj && subj.units && typeof subj.units === 'object') {
+    const keys = Object.keys(subj.units);
+    if (keys.length > 0) return keys;
+  }
+  return [...ALL_UNIT_KEYS];
+}
+
+function isChapterBasedSubject(code) {
+  const subj = code ? getSubjectByCode(code) : null;
+  if (!subj) return false;
+  if (subj.unitType === 'chapter') return true;
+  return !!(subj.units && Object.keys(subj.units).some(k => /^ch\d+$/i.test(k)));
+}
+
+function getUnitDisplayLabel(code, uKey) {
+  const m = /^ch(\d+)$/i.exec(String(uKey || ''));
+  if (m) return `Chapter ${m[1]}`;
+  return UNIT_ROMAN[uKey] || String(uKey || '');
+}
+
 function getSubjectCatalogList() {
   if (Array.isArray(window.QU_SUBJECTS) && window.QU_SUBJECTS.length > 0) {
     return window.QU_SUBJECTS;
@@ -663,7 +685,7 @@ function getPoolCountForSelection(code, unitKeys) {
 }
 
 function getSubjectTotalQuestions(code) {
-  return getPoolCountForSelection(code, ALL_UNIT_KEYS);
+  return getPoolCountForSelection(code, getSubjectUnitKeys(code));
 }
 
 function syncTrackOptionsForSemester() {
@@ -764,9 +786,20 @@ function populateUnitDropdown() {
 
   const subj = getSubjectByCode(code);
   const unitsMeta = (subj && subj.units) ? subj.units : {};
+  const subjKeys = getSubjectUnitKeys(code);
+  const isChapterMode = isChapterBasedSubject(code);
   const totalQ = getSubjectTotalQuestions(code);
 
-  dom.studentUnit.innerHTML = '<option value="">— Select Unit —</option>';
+  const unitLabelEl = document.querySelector('label[for="studentUnit"]');
+  if (unitLabelEl) {
+    unitLabelEl.innerHTML = isChapterMode
+      ? '📖 Select Chapter <span class="required">*</span>'
+      : '📖 Select Unit <span class="required">*</span>';
+  }
+
+  dom.studentUnit.innerHTML = isChapterMode
+    ? '<option value="">— Select Chapter —</option>'
+    : '<option value="">— Select Unit —</option>';
 
   const hasCbt100 = (code === 'CS31105' && totalQ >= 100);
   if (hasCbt100) {
@@ -782,12 +815,13 @@ function populateUnitDropdown() {
     dom.studentUnit.appendChild(allOptTop);
   }
 
-  ALL_UNIT_KEYS.forEach(uKey => {
-    const uMeta = unitsMeta[uKey] || { title: UNIT_ROMAN[uKey], topics: '' };
+  subjKeys.forEach(uKey => {
+    const dLabel = getUnitDisplayLabel(code, uKey);
+    const uMeta = unitsMeta[uKey] || { title: dLabel, topics: '' };
     const uCount = _ccqSecure.getUnitCount(code, uKey);
     const opt = document.createElement('option');
     opt.value = uKey;
-    opt.textContent = `${UNIT_ROMAN[uKey]} — ${uMeta.title} (${uCount} MCQs)`;
+    opt.textContent = `${dLabel} — ${uMeta.title} (${uCount} MCQs)`;
     if (uCount === 0) opt.disabled = true;
     dom.studentUnit.appendChild(opt);
   });
@@ -796,16 +830,18 @@ function populateUnitDropdown() {
     const allOpt = document.createElement('option');
     allOpt.value = 'all';
     const drawLimit = Math.min(QUIZ_QUESTION_LIMIT, totalQ);
-    allOpt.textContent = `All Units Combined (Unit I–V — ${totalQ} MCQs, Picks ${drawLimit} Random)`;
+    allOpt.textContent = isChapterMode
+      ? `All Chapters Combined (Ch 1–${subjKeys.length} — ${totalQ} MCQs, Picks ${drawLimit} Random)`
+      : `All Units Combined (Unit I–V — ${totalQ} MCQs, Picks ${drawLimit} Random)`;
     if (totalQ === 0) allOpt.disabled = true;
     dom.studentUnit.appendChild(allOpt);
   }
 
-  if (prevUnit && (prevUnit === 'all' || prevUnit === 'cbt100' || ALL_UNIT_KEYS.includes(prevUnit))) {
+  if (prevUnit && (prevUnit === 'all' || prevUnit === 'cbt100' || subjKeys.includes(prevUnit))) {
     const matchOpt = Array.from(dom.studentUnit.options).find(o => o.value === prevUnit && !o.disabled);
-    dom.studentUnit.value = matchOpt ? prevUnit : (hasCbt100 ? 'cbt100' : '');
+    dom.studentUnit.value = matchOpt ? prevUnit : (hasCbt100 ? 'cbt100' : (isChapterMode && totalQ > 0 ? 'all' : ''));
   } else {
-    dom.studentUnit.value = hasCbt100 ? 'cbt100' : '';
+    dom.studentUnit.value = hasCbt100 ? 'cbt100' : (isChapterMode && totalQ > 0 ? 'all' : '');
   }
 
   if (dom.unitError) dom.unitError.textContent = '';
@@ -825,8 +861,10 @@ function updateUnitPreview() {
     return;
   }
 
+  const subjKeys = getSubjectUnitKeys(code);
+  const isChapterMode = isChapterBasedSubject(code);
   const isAllUnits = uVal === 'all' || uVal === 'cbt100';
-  const unitKeys = isAllUnits ? [...ALL_UNIT_KEYS] : [uVal];
+  const unitKeys = isAllUnits ? [...subjKeys] : [uVal];
   const poolCount = getPoolCountForSelection(code, unitKeys);
   const targetLimit = uVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT;
   const quizCount = Math.min(targetLimit, poolCount);
@@ -841,54 +879,61 @@ function updateUnitPreview() {
   if (!dom.unitSyllabusPreview) return;
 
   if (isAllUnits) {
-    const unitLines = ALL_UNIT_KEYS.map(k => {
-      const m = (subj.units && subj.units[k]) || { title: UNIT_ROMAN[k] };
-      return `${UNIT_ROMAN[k]}: ${m.title}`;
+    const unitLines = subjKeys.map(k => {
+      const dLabel = getUnitDisplayLabel(code, k);
+      const m = (subj.units && subj.units[k]) || { title: dLabel };
+      return `${dLabel}: ${m.title}`;
     }).join(' • ');
     dom.unitSyllabusPreview.innerHTML = `
       <div class="preview-title">
-        <span>📚 ${escapeHtml(subj.code)} — ${escapeHtml(subj.title)} (All Units)</span>
+        <span>📚 ${escapeHtml(subj.code)} — ${escapeHtml(subj.title)} (${isChapterMode ? `All ${subjKeys.length} Chapters` : 'All Units'})</span>
         <span class="preview-count-badge">${quizCount} Random from ${poolCount} MCQs</span>
       </div>
       <div class="preview-topics">${escapeHtml(unitLines)}</div>
     `;
   } else {
-    const m = (subj.units && subj.units[uVal]) || { title: UNIT_ROMAN[uVal], topics: '' };
+    const dLabel = getUnitDisplayLabel(code, uVal);
+    const m = (subj.units && subj.units[uVal]) || { title: dLabel, topics: '' };
     dom.unitSyllabusPreview.innerHTML = `
       <div class="preview-title">
-        <span>📖 ${UNIT_ROMAN[uVal]} — ${escapeHtml(m.title)}</span>
+        <span>📖 ${escapeHtml(dLabel)} — ${escapeHtml(m.title)}</span>
         <span class="preview-count-badge">${poolCount} MCQs Ready</span>
       </div>
-      ${m.topics ? `<div class="preview-topics"><strong>Syllabus Topics:</strong> ${escapeHtml(m.topics)}</div>` : ''}
+      ${m.topics ? `<div class="preview-topics"><strong>${isChapterMode ? 'Chapter Topics:' : 'Syllabus Topics:'}</strong> ${escapeHtml(m.topics)}</div>` : ''}
     `;
   }
   dom.unitSyllabusPreview.style.display = 'block';
 }
 
 function getSelectedUnits() {
+  const code = dom.studentSubject ? dom.studentSubject.value.trim() : '';
+  const subjKeys = getSubjectUnitKeys(code);
   const val = dom.studentUnit ? dom.studentUnit.value.trim() : '';
   if (!val) return [];
-  if (val === 'all' || val === 'cbt100') return [...ALL_UNIT_KEYS];
-  return ALL_UNIT_KEYS.includes(val) ? [val] : [];
+  if (val === 'all' || val === 'cbt100') return [...subjKeys];
+  return subjKeys.includes(val) ? [val] : [];
 }
 
 function getSelectedSubjectLabel() {
   const code = state.selectedSubjectCode || (dom.studentSubject ? dom.studentSubject.value.trim() : '') || 'CS31105';
   const subj = getSubjectByCode(code);
+  const subjKeys = getSubjectUnitKeys(code);
+  const isChapterMode = isChapterBasedSubject(code);
   const title = state.selectedSubjectTitle || (subj ? subj.title : 'Front-End Web Development');
   const prefix = code ? `${code} — ${title}` : title;
   const units = state.selectedUnits || [];
-  if (units.length === ALL_UNIT_KEYS.length) {
-    return `${prefix} (All Units I–V)`;
+  if (units.length === subjKeys.length) {
+    return isChapterMode ? `${prefix} (All Chapters 1–${subjKeys.length})` : `${prefix} (All Units I–V)`;
   }
   if (units.length === 1) {
     const uKey = units[0];
+    const dLabel = getUnitDisplayLabel(code, uKey);
     const uMeta = subj && subj.units && subj.units[uKey];
-    const uTitle = uMeta ? uMeta.title : UNIT_ROMAN[uKey];
-    return `${prefix} • ${UNIT_ROMAN[uKey]}: ${uTitle}`;
+    const uTitle = uMeta ? uMeta.title : dLabel;
+    return `${prefix} • ${dLabel}: ${uTitle}`;
   }
   if (units.length > 0) {
-    return `${prefix} (${units.map(u => UNIT_ROMAN[u] || u).join(', ')})`;
+    return `${prefix} (${units.map(u => getUnitDisplayLabel(code, u)).join(', ')})`;
   }
   return prefix;
 }
@@ -896,14 +941,16 @@ function getSelectedSubjectLabel() {
 function getSelectedSubjectMeta() {
   const code = state.selectedSubjectCode || (dom.studentSubject ? dom.studentSubject.value.trim() : '') || 'CS31105';
   const subj = getSubjectByCode(code);
+  const subjKeys = getSubjectUnitKeys(code);
+  const isChapterMode = isChapterBasedSubject(code);
   const title = state.selectedSubjectTitle || (subj ? subj.title : 'Front-End Web Development');
   const semester = (subj && subj.semester) || state.selectedSemester || (dom.studentSemester ? Number(dom.studentSemester.value) : 1) || 1;
   const units = state.selectedUnits || [];
-  let unitLabel = 'All Units (I–V)';
-  if (units.length === ALL_UNIT_KEYS.length || units.length === 0) {
-    unitLabel = units.length === 0 ? 'General' : 'All Units (I–V)';
+  let unitLabel = isChapterMode ? `All Chapters (1–${subjKeys.length})` : 'All Units (I–V)';
+  if (units.length === subjKeys.length || units.length === 0) {
+    unitLabel = units.length === 0 ? 'General' : (isChapterMode ? `All Chapters (1–${subjKeys.length})` : 'All Units (I–V)');
   } else {
-    unitLabel = units.map(u => UNIT_ROMAN[u] || u).join(', ');
+    unitLabel = units.map(u => getUnitDisplayLabel(code, u)).join(', ');
   }
   const shortLabel = units.length > 0
     ? `${code} — ${title} • ${unitLabel}`
@@ -927,7 +974,7 @@ function buildPool() {
   const selected = (state.selectedUnits && state.selectedUnits.length)
     ? state.selectedUnits
     : getSelectedUnits();
-  const unitKeys = selected.length ? selected : [...ALL_UNIT_KEYS];
+  const unitKeys = selected.length ? selected : getSubjectUnitKeys(code);
 
   const seen = new Map();
   const all = [];
@@ -2213,12 +2260,22 @@ function renderResult(total, practiceReview = null) {
   playQuizSfx('milestone');
 }
 
-function extractUnitKeysFromRecord(row) {
+function extractUnitKeysFromRecord(row, subjCodeOverride = '') {
   const matched = new Set();
   if (!row) return matched;
+  const code = String(subjCodeOverride || row.subjectCode || '').trim().toUpperCase();
   const hay = [row.unitLabel || '', row.subject || '', row.subjectFull || ''].join(' | ');
-  if (/all\s*units|units?\s*\(?\s*i\s*[-–—]\s*v\s*\)?/i.test(hay)) {
-    ALL_UNIT_KEYS.forEach(k => matched.add(k));
+  const subjKeys = code ? getSubjectUnitKeys(code) : [...ALL_UNIT_KEYS];
+  if (/all\s*(units|chapters)|units?\s*\(?\s*i\s*[-–—]\s*v\s*\)?|chapters?\s*\(?\s*1\s*[-–—]\s*\d+\s*\)?/i.test(hay)) {
+    subjKeys.forEach(k => matched.add(k));
+    return matched;
+  }
+  const chMatches = hay.match(/\b(?:chapter|ch)\s*(\d{1,2})\b/gi);
+  if (chMatches && chMatches.length) {
+    chMatches.forEach(tok => {
+      const num = tok.match(/\d{1,2}/);
+      if (num) matched.add('ch' + num[0]);
+    });
     return matched;
   }
   if (/\bIII\b/i.test(hay) || /\bUnit\s*3\b/i.test(hay)) matched.add('unit3');
@@ -2251,7 +2308,7 @@ function computePendingUnitsForStudent(records, focusSubjectCode = null) {
       };
       bySubject.set(code, entry);
     }
-    extractUnitKeysFromRecord(row).forEach(uKey => entry.doneSet.add(uKey));
+    extractUnitKeysFromRecord(row, code).forEach(uKey => entry.doneSet.add(uKey));
   });
 
   if (focusSubjectCode && !bySubject.has(String(focusSubjectCode).trim().toUpperCase())) {
@@ -2270,8 +2327,9 @@ function computePendingUnitsForStudent(records, focusSubjectCode = null) {
   bySubject.forEach(entry => {
     const completedUnits = [];
     const pendingUnits = [];
-    ALL_UNIT_KEYS.forEach(uKey => {
-      const roman = UNIT_ROMAN[uKey] || uKey;
+    const subjKeys = getSubjectUnitKeys(entry.subjectCode);
+    subjKeys.forEach(uKey => {
+      const roman = getUnitDisplayLabel(entry.subjectCode, uKey);
       const uMeta = entry.subjMeta && entry.subjMeta.units && entry.subjMeta.units[uKey];
       const title = uMeta && uMeta.title ? uMeta.title : roman;
       const info = { key: uKey, roman, title };
@@ -2284,7 +2342,7 @@ function computePendingUnitsForStudent(records, focusSubjectCode = null) {
       semester: entry.semester,
       completedUnits,
       pendingUnits,
-      totalUnits: ALL_UNIT_KEYS.length,
+      totalUnits: subjKeys.length,
       isAllDone: pendingUnits.length === 0
     });
   });
@@ -6716,12 +6774,14 @@ function updateLiveSessionTerminal() {
   const unitVal = dom.studentUnit ? dom.studentUnit.value : '';
   let poolStr = 'Pick Unit / All';
   if (subjCode && unitVal && typeof getPoolCountForSelection === 'function') {
+    const subjKeys = getSubjectUnitKeys(subjCode);
+    const isChapterMode = isChapterBasedSubject(subjCode);
     const isAll = unitVal === 'all' || unitVal === 'cbt100';
-    const unitKeys = isAll ? ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'] : [unitVal];
+    const unitKeys = isAll ? subjKeys : [unitVal];
     const cnt = getPoolCountForSelection(subjCode, unitKeys);
     const limit = unitVal === 'cbt100' ? 100 : (typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50);
     const draw = Math.min(limit, cnt);
-    poolStr = `${unitVal === 'cbt100' ? 'All Units CBT' : (unitVal === 'all' ? 'All 5 Units' : unitVal.toUpperCase())} (${draw} / ${cnt} MCQs)`;
+    poolStr = `${unitVal === 'cbt100' ? 'All Units CBT' : (unitVal === 'all' ? (isChapterMode ? `All ${subjKeys.length} Chapters` : 'All 5 Units') : getUnitDisplayLabel(subjCode, unitVal))} (${draw} / ${cnt} MCQs)`;
   }
   const statusStr = subjCode && unitVal ? 'READY_TO_COOK ⚡' : 'CONFIGURING_SESSION...';
 
