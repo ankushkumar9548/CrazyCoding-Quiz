@@ -237,6 +237,7 @@
               <button type="button" class="sem-chip" data-sem="7">S7</button>
               <button type="button" class="sem-chip" data-sem="8">S8</button>
               <button type="button" class="sem-chip" data-sem="10">10th</button>
+              <button type="button" class="sem-chip" data-sem="11">11th</button>
               <button type="button" class="sem-chip" data-sem="12">12th</button>
             </div>
 
@@ -259,7 +260,7 @@
               <div class="form-group">
                 <label for="studentSemester">🎓 Semester / Class <span class="required">*</span></label>
                 <select id="studentSemester">
-                  <option value="ALL">All (B.Tech Sem 1–8 &amp; Class 10/12)</option>
+                  <option value="ALL">All (B.Tech Sem 1–8 &amp; Class 10/11/12)</option>
                   <option value="1">Semester 1</option>
                   <option value="2">Semester 2</option>
                   <option value="3">Semester 3</option>
@@ -269,6 +270,7 @@
                   <option value="7">Semester 7</option>
                   <option value="8">Semester 8</option>
                   <option value="10">Class 10 (CBSE / UP Board)</option>
+                  <option value="11">Class 11 (UP Board — PCM, Hindi &amp; English)</option>
                   <option value="12">Class 12 (CBSE / UP Board)</option>
                 </select>
               </div>
@@ -277,7 +279,7 @@
                 <select id="studentTrack">
                   <option value="ALL">All Tracks &amp; Boards</option>
                   <option value="CBSE">CBSE Board (Class 10 &amp; 12)</option>
-                  <option value="UP">UP Board (Class 10 &amp; 12)</option>
+                  <option value="UP">UP Board (Class 10, 11 &amp; 12)</option>
                   <option value="CSE">CSE Core / General</option>
                   <option value="AIML">AI &amp; Machine Learning</option>
                   <option value="CSDF">Cyber Security &amp; DF</option>
@@ -672,11 +674,13 @@
             <select id="adminClassBoardFilter" class="admin-select" title="Filter records by Class 10, Class 12, Board, or B.Tech">
               <option value="ALL">🎓 All Classes &amp; Semesters</option>
               <option value="10">📘 Class 10 (All Boards)</option>
+              <option value="11">📙 Class 11 (UP Board)</option>
               <option value="12">📗 Class 12 (All Boards)</option>
               <option value="CBSE">🏫 CBSE Board (10 &amp; 12)</option>
-              <option value="UP">🏫 UP Board (10 &amp; 12)</option>
+              <option value="UP">🏫 UP Board (10, 11 &amp; 12)</option>
               <option value="CBSE10">📘 Class 10 • CBSE Board</option>
               <option value="UP10">📘 Class 10 • UP Board</option>
+              <option value="UP11">📙 Class 11 • UP Board</option>
               <option value="CBSE12">📗 Class 12 • CBSE Board</option>
               <option value="UP12">📗 Class 12 • UP Board</option>
               <option value="BTECH">💻 B.Tech CSE (Sem 1–8)</option>
@@ -1444,7 +1448,9 @@
   <script src="bank_sem7.js"></script>
   <script src="bank_sem8.js"></script>
   <script src="bank_board_10.js?v=20261228"></script>
+  <script src="bank_up10_extra.js?v=20261228-up1"></script>
+  <script src="bank_board_11_up.js?v=20261228-up1"></script>
   <script src="bank_board_12.js?v=20261228"></script>
-  <script src="script.js?v=20261228-mft28"></script>
+  <script src="script.js?v=20261228-mft30"></script>
 </body>
 </html>

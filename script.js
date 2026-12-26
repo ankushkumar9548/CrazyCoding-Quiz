@@ -669,18 +669,18 @@ function getSubjectTotalQuestions(code) {
 function syncTrackOptionsForSemester() {
   if (!dom.studentTrack || !dom.studentSemester) return;
   const sv = dom.studentSemester.value;
-  const isBoard = sv === '10' || sv === '12';
+  const isBoard = sv === '10' || sv === '11' || sv === '12';
   const isBtech = sv !== 'ALL' && !isBoard;
   const boardTracks = new Set(['CBSE', 'UP']);
   Array.from(dom.studentTrack.options).forEach(opt => {
     if (opt.value === 'ALL') {
       opt.hidden = false;
       opt.disabled = false;
-      opt.textContent = isBoard ? 'All Boards (CBSE + UP)' : (isBtech ? 'All Tracks (Core + All)' : 'All Tracks & Boards');
+      opt.textContent = sv === '11' ? 'UP Board (Class 11)' : (isBoard ? 'All Boards (CBSE + UP)' : (isBtech ? 'All Tracks (Core + All)' : 'All Tracks & Boards'));
       return;
     }
     const isBoardOpt = boardTracks.has(opt.value);
-    const hide = (isBoard && !isBoardOpt) || (isBtech && isBoardOpt);
+    const hide = (isBoard && !isBoardOpt) || (sv === '11' && opt.value === 'CBSE') || (isBtech && isBoardOpt);
     opt.hidden = hide;
     opt.disabled = hide;
   });
@@ -722,7 +722,7 @@ function populateSubjectDropdown() {
     const totalQ = getSubjectTotalQuestions(subj.code);
     const opt = document.createElement('option');
     opt.value = subj.code;
-    const levelLabel = (subj.semester === 10 || subj.semester === 12) ? `Class ${subj.semester}` : `Sem ${subj.semester}`;
+    const levelLabel = (subj.semester === 10 || subj.semester === 11 || subj.semester === 12) ? `Class ${subj.semester}` : `Sem ${subj.semester}`;
     if (totalQ > 0) {
       liveCount++;
       opt.textContent = `✅ ${levelLabel} • ${subj.code} — ${subj.title} (${totalQ} MCQs)`;
@@ -736,6 +736,9 @@ function populateSubjectDropdown() {
 
   if (prevSelected && filtered.some(s => s.code === prevSelected && getSubjectTotalQuestions(s.code) > 0)) {
     dom.studentSubject.value = prevSelected;
+  } else if ((semVal === '10' || semVal === '11' || semVal === '12') && liveCount > 0) {
+    const firstLive = filtered.find(s => getSubjectTotalQuestions(s.code) > 0);
+    dom.studentSubject.value = firstLive ? firstLive.code : '';
   } else {
     dom.studentSubject.value = '';
   }
@@ -2826,9 +2829,11 @@ function wireEvents() {
       const sv = dom.studentSemester.value;
       if (dom.studentTrack) {
         const tv = dom.studentTrack.value;
-        if ((sv === '10' || sv === '12') && tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP') {
+        if (sv === '11') {
+          dom.studentTrack.value = 'UP';
+        } else if ((sv === '10' || sv === '12') && tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP') {
           dom.studentTrack.value = 'ALL';
-        } else if (sv !== 'ALL' && sv !== '10' && sv !== '12' && (tv === 'CBSE' || tv === 'UP')) {
+        } else if (sv !== 'ALL' && sv !== '10' && sv !== '11' && sv !== '12' && (tv === 'CBSE' || tv === 'UP')) {
           dom.studentTrack.value = 'ALL';
         }
       }
@@ -2842,10 +2847,13 @@ function wireEvents() {
       const tv = dom.studentTrack.value;
       if (dom.studentSemester) {
         const sv = dom.studentSemester.value;
-        if ((tv === 'CBSE' || tv === 'UP') && sv !== 'ALL' && sv !== '10' && sv !== '12') {
+        if ((tv === 'CBSE' || tv === 'UP') && sv !== 'ALL' && sv !== '10' && sv !== '11' && sv !== '12') {
           dom.studentSemester.value = 'ALL';
           syncSemQuickStrip();
-        } else if (tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP' && (sv === '10' || sv === '12')) {
+        } else if (tv === 'CBSE' && sv === '11') {
+          dom.studentSemester.value = 'ALL';
+          syncSemQuickStrip();
+        } else if (tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP' && (sv === '10' || sv === '11' || sv === '12')) {
           dom.studentSemester.value = 'ALL';
           syncSemQuickStrip();
         }
@@ -2878,9 +2886,11 @@ function wireEvents() {
       dom.studentSemester.value = sv;
       if (dom.studentTrack) {
         const tv = dom.studentTrack.value;
-        if ((sv === '10' || sv === '12') && tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP') {
+        if (sv === '11') {
+          dom.studentTrack.value = 'UP';
+        } else if ((sv === '10' || sv === '12') && tv !== 'ALL' && tv !== 'CBSE' && tv !== 'UP') {
           dom.studentTrack.value = 'ALL';
-        } else if (sv !== 'ALL' && sv !== '10' && sv !== '12' && (tv === 'CBSE' || tv === 'UP')) {
+        } else if (sv !== 'ALL' && sv !== '10' && sv !== '11' && sv !== '12' && (tv === 'CBSE' || tv === 'UP')) {
           dom.studentTrack.value = 'ALL';
         }
       }
@@ -4615,19 +4625,23 @@ function matchesAdminClassBoardFilter(item, filterVal) {
   const combined = `${code} ${subj}`;
   const isCbse10 = code.startsWith('CBSE10_') || combined.includes('CBSE10_') || (sem === '10' && combined.includes('CBSE'));
   const isUp10 = code.startsWith('UP10_') || combined.includes('UP10_') || (sem === '10' && combined.includes('UP BOARD'));
+  const isUp11 = code.startsWith('UP11_') || combined.includes('UP11_') || (sem === '11' && combined.includes('UP BOARD'));
   const isCbse12 = code.startsWith('CBSE12_') || combined.includes('CBSE12_') || (sem === '12' && combined.includes('CBSE'));
   const isUp12 = code.startsWith('UP12_') || combined.includes('UP12_') || (sem === '12' && combined.includes('UP BOARD'));
   const is10 = sem === '10' || isCbse10 || isUp10 || combined.includes('CLASS 10');
+  const is11 = sem === '11' || isUp11 || combined.includes('CLASS 11');
   const is12 = sem === '12' || isCbse12 || isUp12 || combined.includes('CLASS 12');
   if (filterVal === '10') return is10;
+  if (filterVal === '11') return is11;
   if (filterVal === '12') return is12;
   if (filterVal === 'CBSE') return isCbse10 || isCbse12;
-  if (filterVal === 'UP') return isUp10 || isUp12;
+  if (filterVal === 'UP') return isUp10 || isUp11 || isUp12;
   if (filterVal === 'CBSE10') return isCbse10;
   if (filterVal === 'UP10') return isUp10;
+  if (filterVal === 'UP11') return isUp11;
   if (filterVal === 'CBSE12') return isCbse12;
   if (filterVal === 'UP12') return isUp12;
-  if (filterVal === 'BTECH') return !is10 && !is12;
+  if (filterVal === 'BTECH') return !is10 && !is11 && !is12;
   return true;
 }
 
@@ -6694,8 +6708,8 @@ function updateLiveSessionTerminal() {
   const secVal  = dom.studentSection && dom.studentSection.value ? `Sec ${dom.studentSection.value}` : 'Any Sec';
   const rawSem = dom.studentSemester ? dom.studentSemester.value : 'ALL';
   const semVal = rawSem === 'ALL'
-    ? 'All (Sem 1-8 & 10/12)'
-    : ((rawSem === '10' || rawSem === '12') ? `Class ${rawSem}` : `Semester ${rawSem}`);
+    ? 'All (Sem 1-8 & 10/11/12)'
+    : ((rawSem === '10' || rawSem === '11' || rawSem === '12') ? `Class ${rawSem}` : `Semester ${rawSem}`);
   const subjCode = dom.studentSubject ? dom.studentSubject.value : '';
   const subjMeta = subjCode && typeof getCatalogEntry === 'function' ? getCatalogEntry(subjCode) : null;
   const subjLabel = subjMeta ? `${subjMeta.code} • ${subjMeta.title.slice(0, 26)}` : 'Select a Subject...';
