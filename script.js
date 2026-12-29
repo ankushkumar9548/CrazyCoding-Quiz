@@ -108,6 +108,7 @@ const state = {
   selectedTrack:        'ALL',
   selectedSubjectCode:  '',
   selectedSubjectTitle: '',
+  selectedUnitKey:      '',
   selectedUnits:        [],
 
   questions:        [],
@@ -558,7 +559,7 @@ function validateDetails() {
     if (dom.unitError) dom.unitError.textContent = '⚠️ Please select a Unit from the dropdown.';
     if (!firstInvalid && dom.studentUnit) firstInvalid = dom.studentUnit;
     valid = false;
-  } else if (selectedCode && getPoolCountForSelection(selectedCode, (selectedUnit === 'all' || selectedUnit === 'cbt100') ? getSubjectUnitKeys(selectedCode) : [selectedUnit]) === 0) {
+  } else if (selectedCode && getPoolCountForSelection(selectedCode, (selectedUnit === 'all' || selectedUnit === 'cbt100' || selectedUnit === MAIN_EXAM_40_KEY) ? getSubjectUnitKeys(selectedCode) : [selectedUnit]) === 0) {
     if (dom.unitError) dom.unitError.textContent = '⚠️ Questions for this selection are coming soon. Please pick a live subject.';
     if (!firstInvalid && dom.studentUnit) firstInvalid = dom.studentUnit;
     valid = false;
@@ -596,6 +597,7 @@ function handleDetailsSubmit(e) {
   state.selectedTrack        = dom.studentTrack ? dom.studentTrack.value.trim() : 'ALL';
   state.selectedSubjectCode  = subjCode || 'CS31105';
   state.selectedSubjectTitle = subjObj ? subjObj.title : 'Front-End Web Development';
+  state.selectedUnitKey      = dom.studentUnit ? dom.studentUnit.value.trim() : '';
 
   // Store selected units for display
   state.selectedUnits = getSelectedUnits();
@@ -624,6 +626,8 @@ function handleDetailsSubmit(e) {
    8.  BUILD QUESTION POOL — 50 RANDOM FROM SELECTED SUBJECT & UNIT
 ════════════════════════════════════════════════════════════ */
 const QUIZ_QUESTION_LIMIT = 50;
+const MAIN_EXAM_40_KEY = 'main40';
+const MAIN_EXAM_40_MARKS = 40;
 const ALL_UNIT_KEYS = ['unit1', 'unit2', 'unit3', 'unit4', 'unit5'];
 const UNIT_ROMAN = { unit1: 'Unit I', unit2: 'Unit II', unit3: 'Unit III', unit4: 'Unit IV', unit5: 'Unit V' };
 
@@ -801,11 +805,18 @@ function populateUnitDropdown() {
     ? '<option value="">— Select Chapter —</option>'
     : '<option value="">— Select Unit —</option>';
 
+  const hasMain40 = (code === 'CS31105' && totalQ >= MAIN_EXAM_40_MARKS);
   const hasCbt100 = (code === 'CS31105' && totalQ >= 100);
+  if (hasMain40) {
+    const main40Opt = document.createElement('option');
+    main40Opt.value = MAIN_EXAM_40_KEY;
+    main40Opt.textContent = `🔒 MAIN EXAM — ${MAIN_EXAM_40_MARKS} Marks (${MAIN_EXAM_40_MARKS} MCQs • Answers Hidden • All Units I–V)`;
+    dom.studentUnit.appendChild(main40Opt);
+  }
   if (hasCbt100) {
     const cbtOpt = document.createElement('option');
     cbtOpt.value = 'cbt100';
-    cbtOpt.textContent = '🔥 MAIN CBT — 100 Special MCQs (Attempt First • All Units I–V)';
+    cbtOpt.textContent = '🔥 MAIN CBT — 100 Special MCQs (Practice • All Units I–V)';
     dom.studentUnit.appendChild(cbtOpt);
 
     const allOptTop = document.createElement('option');
@@ -837,11 +848,12 @@ function populateUnitDropdown() {
     dom.studentUnit.appendChild(allOpt);
   }
 
-  if (prevUnit && (prevUnit === 'all' || prevUnit === 'cbt100' || subjKeys.includes(prevUnit))) {
+  const defaultUnit = hasMain40 ? MAIN_EXAM_40_KEY : (hasCbt100 ? 'cbt100' : (isChapterMode && totalQ > 0 ? 'all' : ''));
+  if (prevUnit && (prevUnit === 'all' || prevUnit === 'cbt100' || prevUnit === MAIN_EXAM_40_KEY || subjKeys.includes(prevUnit))) {
     const matchOpt = Array.from(dom.studentUnit.options).find(o => o.value === prevUnit && !o.disabled);
-    dom.studentUnit.value = matchOpt ? prevUnit : (hasCbt100 ? 'cbt100' : (isChapterMode && totalQ > 0 ? 'all' : ''));
+    dom.studentUnit.value = matchOpt ? prevUnit : defaultUnit;
   } else {
-    dom.studentUnit.value = hasCbt100 ? 'cbt100' : (isChapterMode && totalQ > 0 ? 'all' : '');
+    dom.studentUnit.value = defaultUnit;
   }
 
   if (dom.unitError) dom.unitError.textContent = '';
@@ -863,17 +875,22 @@ function updateUnitPreview() {
 
   const subjKeys = getSubjectUnitKeys(code);
   const isChapterMode = isChapterBasedSubject(code);
-  const isAllUnits = uVal === 'all' || uVal === 'cbt100';
+  const isMainExam40 = (code === 'CS31105' && uVal === MAIN_EXAM_40_KEY);
+  const isAllUnits = uVal === 'all' || uVal === 'cbt100' || isMainExam40;
   const unitKeys = isAllUnits ? [...subjKeys] : [uVal];
   const poolCount = getPoolCountForSelection(code, unitKeys);
-  const targetLimit = uVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT;
+  const targetLimit = isMainExam40 ? MAIN_EXAM_40_MARKS : (uVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT);
   const quizCount = Math.min(targetLimit, poolCount);
 
   if (dom.quizInfoNotice) {
-    const practiceTag = code === 'CS31105'
-      ? ' • ✨ <strong>Instant Right/Wrong Answer:</strong> ON (click karte hi sahi/galat jawab dikhega)'
-      : '';
-    dom.quizInfoNotice.innerHTML = `📋 <strong>Quiz Format:</strong> <strong>${quizCount}</strong> random MCQ(s) from selected pool (${poolCount} total available). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40%</strong>.${practiceTag}`;
+    if (isMainExam40) {
+      dom.quizInfoNotice.innerHTML = `🔒 <strong>Main Exam (${MAIN_EXAM_40_MARKS} Marks):</strong> <strong>${quizCount}</strong> balanced random MCQ(s) from all 5 units (1 mark each • from ${poolCount} total MCQs). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40% (${Math.ceil(quizCount * 0.4)}/${quizCount})</strong>. • <strong>Answers Hidden:</strong> Exam ke dauran ya submit ke baad jawab nahi dikhenge (Faculty/Admin view only).`;
+    } else {
+      const practiceTag = code === 'CS31105'
+        ? ' • ✨ <strong>Instant Right/Wrong Answer:</strong> ON (click karte hi sahi/galat jawab dikhega)'
+        : '';
+      dom.quizInfoNotice.innerHTML = `📋 <strong>Quiz Format:</strong> <strong>${quizCount}</strong> random MCQ(s) from selected pool (${poolCount} total available). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40%</strong>.${practiceTag}`;
+    }
   }
 
   if (!dom.unitSyllabusPreview) return;
@@ -884,10 +901,16 @@ function updateUnitPreview() {
       const m = (subj.units && subj.units[k]) || { title: dLabel };
       return `${dLabel}: ${m.title}`;
     }).join(' • ');
+    const badgeLabel = isMainExam40
+      ? `🔒 ${quizCount} Marks • Answers Hidden`
+      : `${quizCount} Random from ${poolCount} MCQs`;
+    const titleSuffix = isMainExam40
+      ? `Main Exam — ${quizCount} Marks (All Units)`
+      : (isChapterMode ? `All ${subjKeys.length} Chapters` : 'All Units');
     dom.unitSyllabusPreview.innerHTML = `
       <div class="preview-title">
-        <span>📚 ${escapeHtml(subj.code)} — ${escapeHtml(subj.title)} (${isChapterMode ? `All ${subjKeys.length} Chapters` : 'All Units'})</span>
-        <span class="preview-count-badge">${quizCount} Random from ${poolCount} MCQs</span>
+        <span>${isMainExam40 ? '🔒' : '📚'} ${escapeHtml(subj.code)} — ${escapeHtml(subj.title)} (${titleSuffix})</span>
+        <span class="preview-count-badge">${badgeLabel}</span>
       </div>
       <div class="preview-topics">${escapeHtml(unitLines)}</div>
     `;
@@ -910,7 +933,7 @@ function getSelectedUnits() {
   const subjKeys = getSubjectUnitKeys(code);
   const val = dom.studentUnit ? dom.studentUnit.value.trim() : '';
   if (!val) return [];
-  if (val === 'all' || val === 'cbt100') return [...subjKeys];
+  if (val === 'all' || val === 'cbt100' || val === MAIN_EXAM_40_KEY) return [...subjKeys];
   return subjKeys.includes(val) ? [val] : [];
 }
 
@@ -921,6 +944,9 @@ function getSelectedSubjectLabel() {
   const isChapterMode = isChapterBasedSubject(code);
   const title = state.selectedSubjectTitle || (subj ? subj.title : 'Front-End Web Development');
   const prefix = code ? `${code} — ${title}` : title;
+  if (state.selectedUnitKey === MAIN_EXAM_40_KEY && code === 'CS31105') {
+    return `${prefix} (Main Exam — ${MAIN_EXAM_40_MARKS} Marks • All Units I–V)`;
+  }
   const units = state.selectedUnits || [];
   if (units.length === subjKeys.length) {
     return isChapterMode ? `${prefix} (All Chapters 1–${subjKeys.length})` : `${prefix} (All Units I–V)`;
@@ -945,16 +971,19 @@ function getSelectedSubjectMeta() {
   const isChapterMode = isChapterBasedSubject(code);
   const title = state.selectedSubjectTitle || (subj ? subj.title : 'Front-End Web Development');
   const semester = (subj && subj.semester) || state.selectedSemester || (dom.studentSemester ? Number(dom.studentSemester.value) : 1) || 1;
+  const isMainExam40 = (state.selectedUnitKey === MAIN_EXAM_40_KEY && code === 'CS31105');
   const units = state.selectedUnits || [];
   let unitLabel = isChapterMode ? `All Chapters (1–${subjKeys.length})` : 'All Units (I–V)';
-  if (units.length === subjKeys.length || units.length === 0) {
+  if (isMainExam40) {
+    unitLabel = `Main Exam (${MAIN_EXAM_40_MARKS} Marks • All Units I–V)`;
+  } else if (units.length === subjKeys.length || units.length === 0) {
     unitLabel = units.length === 0 ? 'General' : (isChapterMode ? `All Chapters (1–${subjKeys.length})` : 'All Units (I–V)');
   } else {
     unitLabel = units.map(u => getUnitDisplayLabel(code, u)).join(', ');
   }
-  const shortLabel = units.length > 0
-    ? `${code} — ${title} • ${unitLabel}`
-    : `${code} — ${title}`;
+  const shortLabel = isMainExam40
+    ? `${code} — ${title} • Main Exam (${MAIN_EXAM_40_MARKS} Marks)`
+    : (units.length > 0 ? `${code} — ${title} • ${unitLabel}` : `${code} — ${title}`);
   return {
     semester,
     subjectCode: code,
@@ -976,6 +1005,35 @@ function buildPool() {
     : getSelectedUnits();
   const unitKeys = selected.length ? selected : getSubjectUnitKeys(code);
 
+  const unitVal = state.selectedUnitKey || (dom.studentUnit ? dom.studentUnit.value.trim() : '');
+  if (unitVal === MAIN_EXAM_40_KEY && code === 'CS31105') {
+    const target = MAIN_EXAM_40_MARKS;
+    const seen = new Map();
+    const perUnitPools = unitKeys.map(unitKey => {
+      const items = [];
+      _ccqSecure.drawUnit(code, unitKey).forEach(item => {
+        const key = (item.q || '').trim().toLowerCase();
+        if (!key || seen.has(key)) return;
+        seen.set(key, true);
+        items.push(item);
+      });
+      const pPool = shuffle(items.filter(item => item.priority));
+      const rPool = shuffle(items.filter(item => !item.priority));
+      return pPool.concat(rPool);
+    });
+    const picked = [];
+    const baseQuota = unitKeys.length > 0 ? Math.floor(target / unitKeys.length) : target;
+    const leftovers = [];
+    perUnitPools.forEach(uList => {
+      picked.push(...uList.slice(0, baseQuota));
+      leftovers.push(...uList.slice(baseQuota));
+    });
+    if (picked.length < target && leftovers.length > 0) {
+      picked.push(...shuffle(leftovers).slice(0, target - picked.length));
+    }
+    return shuffle(picked.slice(0, target));
+  }
+
   const seen = new Map();
   const all = [];
   unitKeys.forEach(unitKey => {
@@ -993,7 +1051,6 @@ function buildPool() {
   const priorityPool = shuffle(all.filter(item => item.priority));
   const regularPool = shuffle(all.filter(item => !item.priority));
   const combined = priorityPool.concat(regularPool);
-  const unitVal = dom.studentUnit ? dom.studentUnit.value.trim() : '';
   const limit = unitVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT;
   return combined.slice(0, Math.min(limit, combined.length));
 }
@@ -1146,6 +1203,7 @@ function saveActiveQuizSession() {
       selectedTrack: state.selectedTrack,
       selectedSubjectCode: state.selectedSubjectCode,
       selectedSubjectTitle: state.selectedSubjectTitle,
+      selectedUnitKey: state.selectedUnitKey,
       selectedUnits: state.selectedUnits,
       questions: state.questions,
       currentIndex: state.currentIndex,
@@ -1207,6 +1265,7 @@ function resumeActiveQuizSession() {
     state.selectedTrack = s.selectedTrack || 'ALL';
     state.selectedSubjectCode = s.selectedSubjectCode || 'CS31105';
     state.selectedSubjectTitle = s.selectedSubjectTitle || 'Front-End Web Development';
+    state.selectedUnitKey = s.selectedUnitKey || '';
     state.selectedUnits = s.selectedUnits || [];
     state.questions = s.questions || [];
     state.currentIndex = s.currentIndex || 0;
@@ -1246,6 +1305,7 @@ function resumeActiveQuizSession() {
     if (dom.resumeQuizBanner) dom.resumeQuizBanner.style.display = 'none';
 
     enterExamLockFullscreen();
+    syncProgressNodes(state.questions.length);
     buildNavGrid();
     updateVibeHud(false);
     updateGameHud(false);
@@ -1301,6 +1361,27 @@ function printCertificate() {
 /* ════════════════════════════════════════════════════════════
    9.  START QUIZ
 ════════════════════════════════════════════════════════════ */
+function syncProgressNodes(total) {
+  const container = document.getElementById('progressNodes');
+  if (!container) return;
+  const n = Math.max(1, Number(total) || 50);
+  if (n <= 40) {
+    const step = Math.max(1, Math.round(n / 4));
+    const marks = [step, step * 2, step * 3].filter(v => v < n);
+    container.innerHTML = marks.map(v => {
+      const pct = Math.round((v / n) * 100);
+      return `<span class="progress-node" data-pct="${pct}" style="left:${pct}%;">${v}</span>`;
+    }).join('') + `<span class="progress-node" data-pct="100" style="left:100%;">👑</span>`;
+  } else {
+    const step = Math.max(1, Math.round(n / 5));
+    const marks = [step, step * 2, step * 3, step * 4].filter(v => v < n);
+    container.innerHTML = marks.map(v => {
+      const pct = Math.round((v / n) * 100);
+      return `<span class="progress-node" data-pct="${pct}" style="left:${pct}%;">${v}</span>`;
+    }).join('') + `<span class="progress-node" data-pct="100" style="left:100%;">👑</span>`;
+  }
+}
+
 function startQuiz() {
   unlockQuizAudio();
   clearTimeout(_autoNextTimer);
@@ -1333,6 +1414,7 @@ function startQuiz() {
   }
 
   saveActiveQuizSession();
+  syncProgressNodes(state.questions.length);
   buildNavGrid();
   updateVibeHud(false);
   updateGameHud(false);
@@ -1548,7 +1630,7 @@ function spawnMilestoneSparks(originXPct = 50, originYPct = 25, count = 14, maxS
 }
 
 function isInstantFeedbackMode() {
-  return state.selectedSubjectCode === 'CS31105';
+  return state.selectedSubjectCode === 'CS31105' && state.selectedUnitKey !== MAIN_EXAM_40_KEY;
 }
 
 function renderInstantFeedback(idx) {
@@ -1886,11 +1968,13 @@ function selectOption(i, clickEvt = null) {
         spawnMilestoneSparks(50, 24, 18, 60);
         playQuizSfx('milestone');
         triggerHaptic([24, 35, 30]);
+        const totalQs = state.questions.length;
+        const leftQs = Math.max(0, totalQs - answeredCount);
         const waveLabels = {
           10: '⚔️ WAVE 10 CLEAR — WARMED UP!',
           20: '🔥 20 LOCKED IN — DOUBLE STREAK!',
-          30: '💎 30 DOWN — BOSS LEVEL PACE!',
-          40: '🚨 FINAL WAVE — 10 LEFT!',
+          30: leftQs === 10 ? '🚨 FINAL WAVE — 10 LEFT!' : '💎 30 DOWN — BOSS LEVEL PACE!',
+          40: leftQs === 0 ? '👑 ALL 40 LOCKED — READY TO SUBMIT!' : `🚨 FINAL WAVE — ${leftQs} LEFT!`,
           50: '👑 ALL 50 LOCKED — READY TO SUBMIT!',
         };
         showWaveBanner(waveLabels[answeredCount] || `🔥 ${answeredCount} QUESTIONS CLEARED!`);
@@ -2255,7 +2339,14 @@ function renderResult(total, practiceReview = null) {
   }
 
   if (dom.reviewList) dom.reviewList.innerHTML = '';
-  renderResultPendingUnitsBox();
+  if (state.selectedUnitKey === MAIN_EXAM_40_KEY && state.selectedSubjectCode === 'CS31105') {
+    if (dom.resultPendingUnitsBox) {
+      dom.resultPendingUnitsBox.style.display = 'none';
+      dom.resultPendingUnitsBox.innerHTML = '';
+    }
+  } else {
+    renderResultPendingUnitsBox();
+  }
   renderResultAnswerReview(practiceReview, 'ALL');
   playQuizSfx('milestone');
 }
@@ -6776,12 +6867,15 @@ function updateLiveSessionTerminal() {
   if (subjCode && unitVal && typeof getPoolCountForSelection === 'function') {
     const subjKeys = getSubjectUnitKeys(subjCode);
     const isChapterMode = isChapterBasedSubject(subjCode);
-    const isAll = unitVal === 'all' || unitVal === 'cbt100';
+    const isMain40 = (subjCode === 'CS31105' && unitVal === MAIN_EXAM_40_KEY);
+    const isAll = unitVal === 'all' || unitVal === 'cbt100' || isMain40;
     const unitKeys = isAll ? subjKeys : [unitVal];
     const cnt = getPoolCountForSelection(subjCode, unitKeys);
-    const limit = unitVal === 'cbt100' ? 100 : (typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50);
+    const limit = isMain40 ? MAIN_EXAM_40_MARKS : (unitVal === 'cbt100' ? 100 : (typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50));
     const draw = Math.min(limit, cnt);
-    poolStr = `${unitVal === 'cbt100' ? 'All Units CBT' : (unitVal === 'all' ? (isChapterMode ? `All ${subjKeys.length} Chapters` : 'All 5 Units') : getUnitDisplayLabel(subjCode, unitVal))} (${draw} / ${cnt} MCQs)`;
+    poolStr = isMain40
+      ? `Main Exam (${draw} Marks • Answers Hidden)`
+      : `${unitVal === 'cbt100' ? 'All Units CBT' : (unitVal === 'all' ? (isChapterMode ? `All ${subjKeys.length} Chapters` : 'All 5 Units') : getUnitDisplayLabel(subjCode, unitVal))} (${draw} / ${cnt} MCQs)`;
   }
   const statusStr = subjCode && unitVal ? 'READY_TO_COOK ⚡' : 'CONFIGURING_SESSION...';
 
