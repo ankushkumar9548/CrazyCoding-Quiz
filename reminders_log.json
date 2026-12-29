@@ -315,6 +315,13 @@
   },
   "history": [
     {
+      "at": "29/12/2026, 10:17:38 pm",
+      "name": "Riya kashyap [MAIN-40]",
+      "phone": "917456946562",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
       "at": "29/12/2026, 10:16:52 pm",
       "name": "Riya kashyap [MAIN-40]",
       "phone": "917456946562",
@@ -1028,14 +1035,6 @@
       "at": "26/12/2026, 10:28:41 pm",
       "name": "Preksha sharma",
       "phone": "919762393293",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:40 pm",
-      "name": "Divyanshi Giri",
-      "phone": "918077699889",
       "via": "whatsapp",
       "status": "failed",
       "error": "WA: WhatsApp bridge not connected (scan QR first)."
