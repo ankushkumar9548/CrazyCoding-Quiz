@@ -805,7 +805,8 @@ function populateUnitDropdown() {
     ? '<option value="">— Select Chapter —</option>'
     : '<option value="">— Select Unit —</option>';
 
-  const hasMain40 = (code === 'CS31105' && totalQ >= MAIN_EXAM_40_MARKS);
+  const main40BankCount = code === 'CS31105' ? _ccqSecure.getUnitCount(code, MAIN_EXAM_40_KEY) : 0;
+  const hasMain40 = (code === 'CS31105' && (main40BankCount >= MAIN_EXAM_40_MARKS || totalQ >= MAIN_EXAM_40_MARKS));
   const hasCbt100 = (code === 'CS31105' && totalQ >= 100);
   if (hasMain40) {
     const main40Opt = document.createElement('option');
@@ -878,13 +879,16 @@ function updateUnitPreview() {
   const isMainExam40 = (code === 'CS31105' && uVal === MAIN_EXAM_40_KEY);
   const isAllUnits = uVal === 'all' || uVal === 'cbt100' || isMainExam40;
   const unitKeys = isAllUnits ? [...subjKeys] : [uVal];
-  const poolCount = getPoolCountForSelection(code, unitKeys);
+  const dedicatedMain40Count = isMainExam40 ? _ccqSecure.getUnitCount(code, MAIN_EXAM_40_KEY) : 0;
+  const poolCount = dedicatedMain40Count > 0 ? dedicatedMain40Count : getPoolCountForSelection(code, unitKeys);
   const targetLimit = isMainExam40 ? MAIN_EXAM_40_MARKS : (uVal === 'cbt100' ? 100 : QUIZ_QUESTION_LIMIT);
   const quizCount = Math.min(targetLimit, poolCount);
 
   if (dom.quizInfoNotice) {
     if (isMainExam40) {
-      dom.quizInfoNotice.innerHTML = `🔒 <strong>Main Exam (${MAIN_EXAM_40_MARKS} Marks):</strong> <strong>${quizCount}</strong> balanced random MCQ(s) from all 5 units (1 mark each • from ${poolCount} total MCQs). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40% (${Math.ceil(quizCount * 0.4)}/${quizCount})</strong>. • <strong>Answers Hidden:</strong> Exam ke dauran ya submit ke baad jawab nahi dikhenge (Faculty/Admin view only).`;
+      dom.quizInfoNotice.innerHTML = dedicatedMain40Count >= MAIN_EXAM_40_MARKS
+        ? `🔒 <strong>Main Exam (${MAIN_EXAM_40_MARKS} Marks):</strong> <strong>${quizCount}</strong> official MCQs covering Units I–V (1 mark each). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40% (${Math.ceil(quizCount * 0.4)}/${quizCount})</strong>. • <strong>Answers Hidden:</strong> Exam ke dauran ya submit ke baad jawab nahi dikhenge (Faculty/Admin view only).`
+        : `🔒 <strong>Main Exam (${MAIN_EXAM_40_MARKS} Marks):</strong> <strong>${quizCount}</strong> balanced random MCQ(s) from all 5 units (1 mark each • from ${poolCount} total MCQs). Time limit: <strong>${quizCount} minutes</strong>. Passing marks: <strong>40% (${Math.ceil(quizCount * 0.4)}/${quizCount})</strong>. • <strong>Answers Hidden:</strong> Exam ke dauran ya submit ke baad jawab nahi dikhenge (Faculty/Admin view only).`;
     } else {
       const practiceTag = code === 'CS31105'
         ? ' • ✨ <strong>Instant Right/Wrong Answer:</strong> ON (click karte hi sahi/galat jawab dikhega)'
@@ -1007,6 +1011,10 @@ function buildPool() {
 
   const unitVal = state.selectedUnitKey || (dom.studentUnit ? dom.studentUnit.value.trim() : '');
   if (unitVal === MAIN_EXAM_40_KEY && code === 'CS31105') {
+    const dedicatedMain40 = _ccqSecure.drawUnit(code, MAIN_EXAM_40_KEY);
+    if (Array.isArray(dedicatedMain40) && dedicatedMain40.length >= MAIN_EXAM_40_MARKS) {
+      return dedicatedMain40.slice(0, MAIN_EXAM_40_MARKS);
+    }
     const target = MAIN_EXAM_40_MARKS;
     const seen = new Map();
     const perUnitPools = unitKeys.map(unitKey => {
@@ -6870,7 +6878,8 @@ function updateLiveSessionTerminal() {
     const isMain40 = (subjCode === 'CS31105' && unitVal === MAIN_EXAM_40_KEY);
     const isAll = unitVal === 'all' || unitVal === 'cbt100' || isMain40;
     const unitKeys = isAll ? subjKeys : [unitVal];
-    const cnt = getPoolCountForSelection(subjCode, unitKeys);
+    const main40Cnt = isMain40 ? _ccqSecure.getUnitCount(subjCode, MAIN_EXAM_40_KEY) : 0;
+    const cnt = main40Cnt > 0 ? main40Cnt : getPoolCountForSelection(subjCode, unitKeys);
     const limit = isMain40 ? MAIN_EXAM_40_MARKS : (unitVal === 'cbt100' ? 100 : (typeof QUIZ_QUESTION_LIMIT !== 'undefined' ? QUIZ_QUESTION_LIMIT : 50));
     const draw = Math.min(limit, cnt);
     poolStr = isMain40
