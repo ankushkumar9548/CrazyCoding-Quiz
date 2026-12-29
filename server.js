@@ -1028,6 +1028,7 @@ let reminderRunStartedAt = 0;
 let reminderCancelRequested = false;
 let reminderProgress = { running: false, total: 0, done: 0, sent: 0, failed: 0, currentName: '' };
 let tabLockSendInProgress = false;
+let mainExamSendInProgress = false;
 let topTenSendInProgress = false;
 let lowScoreSendInProgress = false;
 const tabLockAlertCooldown = new Map();
@@ -1632,6 +1633,181 @@ function formatTabLockReexamMessage(student, portalUrl, scope = 'locked') {
   ].join('\n');
 }
 
+function getMainExam40AttemptKeys() {
+  const donePhones = new Set();
+  const doneQuids = new Set();
+  const isMain40Row = row => {
+    if (!row || typeof row !== 'object') return false;
+    const subjHay = [row.subject || '', row.subjectFull || '', row.unitLabel || '', row.subjectCode || ''].join(' ');
+    const isFrontEnd = /cs31105|front[\s-]*end/i.test(subjHay);
+    const isMain40 = /main\s*exam|40\s*marks/i.test(subjHay) || Number(row.total) === 40;
+    return isFrontEnd && isMain40;
+  };
+  const delStore = loadDeletedStore();
+  const inspectList = arr => {
+    (Array.isArray(arr) ? arr : []).forEach(raw => {
+      if (!raw || isDeletedOnServer(raw, delStore) || !isMain40Row(raw)) return;
+      const ph = normalizeIndiaPhoneDigits(raw.phone || '');
+      if (ph) donePhones.add(ph);
+      const qid = String(raw.quid || '').trim().toLowerCase();
+      if (qid && qid !== 'n/a') doneQuids.add(qid);
+    });
+  };
+  try {
+    if (fs.existsSync(DATA_FILE)) inspectList(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8') || '[]'));
+  } catch (e) {}
+  try {
+    const snapPath = path.join(__dirname, 'google_sheet_snapshot.json');
+    if (fs.existsSync(snapPath)) inspectList(JSON.parse(fs.readFileSync(snapPath, 'utf8') || '[]'));
+  } catch (e) {}
+  return { donePhones, doneQuids };
+}
+
+function getMainExam40StudentStats() {
+  const students = getUniqueStudentsForReminders().filter(s => s && s.phoneDigits);
+  const { donePhones, doneQuids } = getMainExam40AttemptKeys();
+  const done = [];
+  const pending = [];
+  students.forEach(st => {
+    const qid = String(st.quid || '').trim().toLowerCase();
+    const attempted = donePhones.has(st.phoneDigits) || (qid && qid !== 'n/a' && doneQuids.has(qid));
+    if (attempted) done.push(st);
+    else pending.push(st);
+  });
+  return { all: students, pending, done };
+}
+
+function formatMainExam40ReminderMessage(student, portalUrl) {
+  const name = (student && student.name) ? student.name : 'Student';
+  const sec = (student && student.section) ? ` (Sec ${student.section})` : '';
+  return [
+    `🔥 *MAIN EXAM REMINDER — Front-End Web Development (40 Marks)*`,
+    ``,
+    `Namaste *${name}*${sec},`,
+    ``,
+    `Aapka *CS31105 — Front-End Web Development* ka *MAIN EXAM* ab live hai. Kripya samay par attempt karein:`,
+    ``,
+    `📋 *Exam Details:*`,
+    `• Total Marks: *40 Marks* (40 Official MCQs, 1 mark each)`,
+    `• Syllabus: *All Units (I–V)*`,
+    `• Time Limit: *40 Minutes*`,
+    `• Passing Marks: *40% (16/40)*`,
+    ``,
+    `🔒 *Important Rules:*`,
+    `• Exam ke dauran answers hidden rahenge (Result faculty dwara announce hoga).`,
+    `• Tab switch / app switch allowed nahi hai (3 warnings = Auto-Submit).`,
+    `• Sahi Name, QUID, Section aur 10-digit Mobile No. daal kar *CS31105 → MAIN EXAM — 40 Marks* select karein.`,
+    ``,
+    `🌐 *Portal Link:* ${portalUrl}`,
+    ``,
+    `Best of luck!`,
+    `— *Prof. Ankush* (Asst. Prof., CSE)`
+  ].join('\n');
+}
+
+async function sendMainExam40Reminders(options = {}) {
+  const scope = options.scope === 'pending' ? 'pending' : 'all';
+  const isManualBulk = !options.dryRun && !options.testPhone;
+  if (isManualBulk && mainExamSendInProgress) {
+    return { status: 'busy', message: 'Main Exam reminder job already running.' };
+  }
+  if (isManualBulk) mainExamSendInProgress = true;
+  try {
+    const cfg = loadReminderConfig();
+    const logData = loadReminderLog();
+    const portalUrl = process.env.PUBLIC_PORTAL_URL || PUBLIC_PORTAL_URL;
+    const testPhoneDigits = options.testPhone ? normalizeIndiaPhoneDigits(options.testPhone) : '';
+    const stats = getMainExam40StudentStats();
+    const allTargets = scope === 'pending' ? stats.pending : stats.all;
+
+    let targets = [];
+    if (testPhoneDigits) {
+      const matched = stats.all.find(s => s.phoneDigits === testPhoneDigits);
+      targets = [matched || {
+        quid: 'TEST-MAIN40',
+        name: 'Sample Student',
+        section: 'I',
+        phoneDigits: testPhoneDigits
+      }];
+    } else {
+      targets = allTargets;
+    }
+
+    if (options.dryRun) {
+      return {
+        status: 'dry_run',
+        scope,
+        targeted: targets.length,
+        totalStudents: stats.all.length,
+        pendingStudents: stats.pending.length,
+        doneStudents: stats.done.length,
+        sampleMessage: formatMainExam40ReminderMessage(targets[0] || { name: 'Student', section: 'I' }, portalUrl)
+      };
+    }
+
+    let sent = 0;
+    let failed = 0;
+    const details = [];
+    for (const student of targets) {
+      const msg = formatMainExam40ReminderMessage(student, portalUrl);
+      const sentVia = [];
+      const errors = [];
+      if (cfg.channel === 'whatsapp' || cfg.channel === 'both') {
+        try {
+          await sendReminderWhatsApp(student.phoneDigits, msg);
+          sentVia.push('whatsapp');
+        } catch (e) {
+          errors.push('WA: ' + e.message);
+        }
+      }
+      if (cfg.channel === 'sms' || cfg.channel === 'both') {
+        try {
+          const prov = await sendReminderSms(student.phoneDigits, msg, cfg);
+          sentVia.push(prov);
+        } catch (e) {
+          errors.push('SMS: ' + e.message);
+        }
+      }
+      if (sentVia.length > 0) {
+        sent++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: `${student.name} [MAIN-40]`,
+          phone: student.phoneDigits,
+          via: sentVia.join('+'),
+          status: 'sent'
+        });
+        details.push({ phone: student.phoneDigits, name: student.name, status: 'sent', via: sentVia });
+        console.log(`[MAIN40-REM] SENT -> ${student.name} (+${student.phoneDigits}) via ${sentVia.join('+')}`);
+      } else {
+        failed++;
+        logData.history.unshift({
+          at: new Date().toLocaleString('en-IN'),
+          name: `${student.name} [MAIN-40]`,
+          phone: student.phoneDigits,
+          via: cfg.channel,
+          status: 'failed',
+          error: errors.join(' | ')
+        });
+        details.push({ phone: student.phoneDigits, name: student.name, status: 'failed', error: errors.join(' | ') });
+        console.warn(`[MAIN40-REM] FAIL -> ${student.name} (+${student.phoneDigits}): ${errors.join(' | ')}`);
+      }
+    }
+    logData.history = logData.history.slice(0, 200);
+    saveReminderLog(logData);
+    return {
+      status: 'ok',
+      scope,
+      targeted: targets.length,
+      sent,
+      failed,
+      details
+    };
+  } finally {
+    if (isManualBulk) mainExamSendInProgress = false;
+  }
+}
+
 async function sendTabLockReexamAlerts(options = {}) {
   const scope = options.scope === 'any' ? 'any' : 'locked';
   const isManualBulk = !options.dryRun && !options.testPhone && !options.targetStudent;
@@ -1901,9 +2077,13 @@ function getReminderStatusSnapshot(subjectCode = 'ALL') {
   const topTenStudents = getTopTenStudents(selSubj);
   const lowScoreFailed = getLowScoreStudents('failed', selSubj);
   const lowScoreBottom10 = getLowScoreStudents('bottom10', selSubj);
+  const mainExamStats = getMainExam40StudentStats();
   return {
     selectedSubject: selSubj,
     availableSubjects,
+    mainExamTotalCount: mainExamStats.all.length,
+    mainExamPendingCount: mainExamStats.pending.length,
+    mainExamDoneCount: mainExamStats.done.length,
     config: {
       enabled: !!cfg.enabled,
       frequency: cfg.frequency,
@@ -2582,6 +2762,28 @@ function updateRosterPhone(quid, name, section, phone) {
         const result = await sendTabLockReexamAlerts({
           testPhone: payload.testPhone || '',
           scope: payload.scope === 'any' ? 'any' : 'locked',
+          dryRun: !!payload.dryRun
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(Object.assign({}, result, { snapshot: getReminderStatusSnapshot() })));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API 12B-2: POST /api/main-exam-reminder/send — Send Main Exam (40 Marks) reminder to all or pending students
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/main-exam-reminder/send') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const result = await sendMainExam40Reminders({
+          testPhone: payload.testPhone || '',
+          scope: payload.scope === 'pending' ? 'pending' : 'all',
           dryRun: !!payload.dryRun
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });

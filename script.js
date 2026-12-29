@@ -3152,6 +3152,11 @@ function wireEvents() {
   if (dom.btnAdminGoStudent) dom.btnAdminGoStudent.addEventListener('click', () => showScreen('details'));
   if (dom.btnAdminRefreshServer) dom.btnAdminRefreshServer.addEventListener('click', () => syncSubmissionsFromServer(true));
   if (dom.btnAdminWaConnect) dom.btnAdminWaConnect.addEventListener('click', openAdminWaQrModal);
+  const btnMainExamRem = document.getElementById('btnAdminMainExamReminder');
+  if (btnMainExamRem) btnMainExamRem.addEventListener('click', () => {
+    openAdminReminderModal();
+    setTimeout(() => { if (typeof window.filterReminderHubTab === 'function') window.filterReminderHubTab('main40'); }, 60);
+  });
   const btnOpenReminders = document.getElementById('btnAdminOpenReminders');
   if (btnOpenReminders) btnOpenReminders.addEventListener('click', () => {
     openAdminReminderModal();
@@ -5900,6 +5905,12 @@ function renderReminderSnapshot(snap) {
       `<div class="hub-kpi-card ${snap.waReady ? 'is-ready' : ''}"><span class="hub-kpi-label">📱 WA Bridge</span><span class="hub-kpi-val">${snap.waReady ? '🟢 Ready' : '⚪ Offline'}</span><span class="hub-kpi-sub">${snap.waReady ? 'Auto-PDF & SMS Live' : 'Scan QR to connect'}</span></div>` +
       `<div class="hub-kpi-card"><span class="hub-kpi-label">⚠️ Tab-Switch</span><span class="hub-kpi-val">${snap.tabSwitchAnyCount || 0} <span style="font-size:0.74rem; color:#dc2626;">(${snap.tabLockLockedCount || 0} locked)</span></span><span class="hub-kpi-sub">1+ switched (3+ locked)</span></div>`;
   }
+  const mainTotalBadge = document.getElementById('mainExamTotalBadge');
+  const mainPendingBadge = document.getElementById('mainExamPendingBadge');
+  const mainDoneBadge = document.getElementById('mainExamDoneBadge');
+  if (mainTotalBadge) mainTotalBadge.textContent = `${snap.mainExamTotalCount || 0} Total`;
+  if (mainPendingBadge) mainPendingBadge.textContent = `${snap.mainExamPendingCount || 0} Pending`;
+  if (mainDoneBadge) mainDoneBadge.textContent = `${snap.mainExamDoneCount || 0} Done`;
   const lockBadge = document.getElementById('tabLockCountBadge');
   const anyBadge = document.getElementById('tabSwitchAnyCountBadge');
   const lockListEl = document.getElementById('tabLockPreviewList');
@@ -6033,6 +6044,69 @@ async function openAdminReminderModal() {
     setReminderActionStatus('Server unreachable: Start node server.js (start_server.bat) to manage reminders.', true);
   }
 }
+
+window.sendMainExam40RemindersUi = async function(isTest, scope = 'all') {
+  const mode = scope === 'pending' ? 'pending' : 'all';
+  const statusEl = document.getElementById('mainExamActionStatus');
+  const btnAll = document.getElementById('btnMainExamSendAll');
+  const btnPend = document.getElementById('btnMainExamSendPending');
+  const btnTest = document.getElementById('btnMainExamSendTest');
+  const setSt = (msg, isErr) => {
+    if (!statusEl) return;
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.style.background = isErr ? '#fee2e2' : '#dcfce7';
+    statusEl.style.color = isErr ? '#991b1b' : '#166534';
+    statusEl.style.border = `1px solid ${isErr ? '#fca5a5' : '#6ee7b7'}`;
+  };
+  try {
+    const testPhone = isTest ? (document.getElementById('remTestPhone')?.value.trim() || '') : '';
+    if (isTest && testPhone.replace(/\D/g, '').length < 10) {
+      setSt('Pehle upar Test box mein valid 10-digit mobile number daalein.', true);
+      return;
+    }
+    if (!isTest) {
+      const badgeId = mode === 'pending' ? 'mainExamPendingBadge' : 'mainExamTotalBadge';
+      const badgeTxt = (document.getElementById(badgeId)?.textContent || '').trim();
+      if (/^0\b/.test(badgeTxt)) {
+        setSt(mode === 'pending' ? '✅ Sabhi students ne Main Exam (40 Marks) attempt kar liya hai!' : 'ℹ️ Abhi koi student phone number available nahi hai.', false);
+        return;
+      }
+      const confirmMsg = mode === 'pending'
+        ? `Kya aap sabhi PENDING students (${badgeTxt}) ko Front-End 40 Marks MAIN EXAM ka WhatsApp/SMS reminder abhi bhejna chahte hain?`
+        : `Kya aap SABHI students (${badgeTxt}) ko Front-End 40 Marks MAIN EXAM ka WhatsApp/SMS reminder abhi bhejna chahte hain?`;
+      if (!confirm(confirmMsg)) return;
+    }
+    if (btnAll) btnAll.disabled = true;
+    if (btnPend) btnPend.disabled = true;
+    if (btnTest) btnTest.disabled = true;
+    setSt(
+      isTest
+        ? '⏳ Sample Main Quiz (40 Marks) reminder bheja ja raha hai...'
+        : (mode === 'pending' ? '⏳ Pending students ko Main Quiz reminder bheja ja raha hai...' : '⏳ ALL students ko Main Quiz (40 Marks) reminder bheja ja raha hai...'),
+      false
+    );
+    const res = await fetchWaBridge('/api/main-exam-reminder/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testPhone, scope: mode })
+    });
+    const data = await res.json();
+    if (data && data.snapshot) renderReminderSnapshot(data.snapshot);
+    if (data && data.status === 'ok') {
+      const errDetail = (data.details && data.details[0] && data.details[0].error) ? ` (${data.details[0].error})` : '';
+      setSt(`Done! Sent: ${data.sent}, Failed: ${data.failed} (Targeted: ${data.targeted})${data.failed ? errDetail : ''}`, data.sent === 0 && data.failed > 0);
+    } else {
+      setSt(data?.message || 'Send failed.', true);
+    }
+  } catch (e) {
+    setSt('Error: ' + e.message, true);
+  } finally {
+    if (btnAll) btnAll.disabled = false;
+    if (btnPend) btnPend.disabled = false;
+    if (btnTest) btnTest.disabled = false;
+  }
+};
 
 window.sendTabLockReexamAlertsUi = async function(isTest, scope = 'locked') {
   const mode = scope === 'any' ? 'any' : 'locked';

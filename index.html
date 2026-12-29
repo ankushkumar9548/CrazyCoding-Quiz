@@ -521,6 +521,13 @@
             <div class="admin-sidebar-group-label super-admin-only">WhatsApp &amp; Results</div>
             <button id="btnAdminOpenSectionSender" class="btn btn-primary btn-wa-section-sender super-admin-only" title="Section-wise unique students list se WhatsApp PDF bhejein (bina name repeat ke)">📲 Send Results (Section-wise)</button>
             <button id="btnAdminWaConnect" class="btn btn-outline btn-wa-connect-pill super-admin-only" title="Connect WhatsApp once via QR so clicking Send delivers PDF directly">📱 Connect WhatsApp</button>
+            <button id="btnAdminMainExamReminder" class="btn admin-hub-btn hub-rose super-admin-only" style="background:linear-gradient(135deg,#ea580c,#dc2626); border:none;" title="Sabhi students ko Front-End 40 Marks MAIN EXAM ka WhatsApp / SMS reminder bhejein">
+              <span class="hub-ico">🔥</span>
+              <span class="hub-txt">
+                <span class="hub-title">Main Quiz Reminder</span>
+                <span class="hub-sub">40 Marks • Send ALL / Pending</span>
+              </span>
+            </button>
             <button id="btnAdminOpenReminders" class="btn admin-hub-btn hub-emerald super-admin-only" title="Send MCQ Practice Reminder to All Students via WhatsApp / SMS">
               <span class="hub-ico">📣</span>
               <span class="hub-txt">
@@ -959,6 +966,7 @@
 
         <div class="hub-tabs-bar" id="hubTabsBar">
           <button type="button" class="hub-tab-pill active" data-hub-tab="all" onclick="filterReminderHubTab('all')">✨ All Tools</button>
+          <button type="button" class="hub-tab-pill" data-hub-tab="main40" onclick="filterReminderHubTab('main40')">🔥 Main Quiz (40M)</button>
           <button type="button" class="hub-tab-pill" data-hub-tab="top10" onclick="filterReminderHubTab('top10')">🏆 Top 10</button>
           <button type="button" class="hub-tab-pill" data-hub-tab="guidance" onclick="filterReminderHubTab('guidance')">📈 Guidance</button>
           <button type="button" class="hub-tab-pill" data-hub-tab="tablock" onclick="filterReminderHubTab('tablock')">🔒 Tab-Switch</button>
@@ -984,6 +992,29 @@
           <select id="perfSubjectFilter" class="admin-search-input" style="flex:1; min-width:210px; font-size:0.8rem; padding:0.4rem 0.6rem; border-radius:9px;">
             <option value="ALL">All Subjects (Overall)</option>
           </select>
+        </div>
+
+        <div id="mainExamReminderBox" class="hub-card hub-card-rose" data-hub-section="main40">
+          <div class="hub-card-head">
+            <div>
+              <div class="hub-card-title">🔥 Main Quiz Reminder — Front-End (40 Marks)</div>
+              <div class="hub-card-sub">CS31105 Main Exam (40 Official MCQs • 40 Min • Answers Hidden) ka WhatsApp / SMS reminder</div>
+            </div>
+            <div class="hub-badges">
+              <span id="mainExamTotalBadge" class="hub-badge amber">0 Total</span>
+              <span id="mainExamPendingBadge" class="hub-badge red">0 Pending</span>
+              <span id="mainExamDoneBadge" class="hub-badge" style="background:#dcfce7; color:#166534;">0 Done</span>
+            </div>
+          </div>
+          <div style="font-size:0.78rem; color:var(--clr-text-muted); background:rgba(234,88,12,0.06); border:1px solid rgba(234,88,12,0.22); border-radius:9px; padding:0.55rem 0.75rem; margin-bottom:0.65rem; line-height:1.45;">
+            📩 Message includes: <strong>CS31105 — Front-End Web Development</strong>, <strong>40 Marks (40 MCQs • 40 Min • Passing 16/40)</strong>, <strong>Answers Hidden &amp; No Tab-Switch</strong> rules, aur direct <strong>Portal Link</strong>.
+          </div>
+          <div class="hub-actions">
+            <button type="button" id="btnMainExamSendTest" class="btn btn-sm btn-outline" style="border-color:#ea580c; color:#c2410c; background:#fff;" onclick="sendMainExam40RemindersUi(true, 'all')">🧪 Send Sample</button>
+            <button type="button" id="btnMainExamSendPending" class="btn btn-sm btn-outline" style="border-color:#dc2626; color:#b91c1c; background:#fff; font-weight:700;" onclick="sendMainExam40RemindersUi(false, 'pending')">⏳ Send Pending Only</button>
+            <button type="button" id="btnMainExamSendAll" class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#ea580c,#dc2626); border:none; font-weight:700;" onclick="sendMainExam40RemindersUi(false, 'all')">🔥 Send ALL Students (Main Quiz)</button>
+          </div>
+          <div id="mainExamActionStatus" class="hub-status-msg"></div>
         </div>
 
         <div id="topTenReportBox" class="hub-card hub-card-gold" data-hub-section="top10">
@@ -1452,6 +1483,6 @@
   <script src="bank_board_11_up.js?v=20261228-ch20"></script>
   <script src="bank_board_12.js?v=20261228"></script>
   <script src="bank_up12_extra.js?v=20261229-u22"></script>
-  <script src="script.js?v=20261229-main40c"></script>
+  <script src="script.js?v=20261229-main40d"></script>
 </body>
 </html>
