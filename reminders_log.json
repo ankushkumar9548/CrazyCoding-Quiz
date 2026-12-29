@@ -315,6 +315,612 @@
   },
   "history": [
     {
+      "at": "29/12/2026, 10:16:52 pm",
+      "name": "Riya kashyap [MAIN-40]",
+      "phone": "917456946562",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: WA sendMessage timeout (18s)"
+    },
+    {
+      "at": "29/12/2026, 10:16:29 pm",
+      "name": "Lakshay . [MAIN-40]",
+      "phone": "917015092153",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:16:24 pm",
+      "name": "Vikrant Kumar Dubey [MAIN-40]",
+      "phone": "919256847755",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:16:22 pm",
+      "name": "Kunal Ranjan [MAIN-40]",
+      "phone": "917764975989",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:16:20 pm",
+      "name": "Ankit Kumar Thakur [MAIN-40]",
+      "phone": "918092530652",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:16:18 pm",
+      "name": "Alankrita Mishra [MAIN-40]",
+      "phone": "919508774571",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:16:16 pm",
+      "name": "Yuvraj Kumar Sharma [MAIN-40]",
+      "phone": "919204049400",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:16:13 pm",
+      "name": "Navneet Kumar [MAIN-40]",
+      "phone": "919396006436",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +919396006436 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Riya kashyap [MAIN-40]",
+      "phone": "917456946562",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +917456946562 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Lakshay . [MAIN-40]",
+      "phone": "917015092153",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +917015092153 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Vikrant Kumar Dubey [MAIN-40]",
+      "phone": "919256847755",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +919256847755 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Kunal Ranjan [MAIN-40]",
+      "phone": "917764975989",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +917764975989 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Ankit Kumar Thakur [MAIN-40]",
+      "phone": "918092530652",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +918092530652 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Alankrita Mishra [MAIN-40]",
+      "phone": "919508774571",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +919508774571 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:15:01 pm",
+      "name": "Yuvraj Kumar Sharma [MAIN-40]",
+      "phone": "919204049400",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Cannot read properties of undefined (reading 'getChat')"
+    },
+    {
+      "at": "29/12/2026, 10:14:59 pm",
+      "name": "Samaksh Thakur [MAIN-40]",
+      "phone": "919682312858",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:56 pm",
+      "name": "Nurani . [MAIN-40]",
+      "phone": "919045819727",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:56 pm",
+      "name": "Naman [MAIN-40]",
+      "phone": "918607860599",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:55 pm",
+      "name": "Mohd Zaki [MAIN-40]",
+      "phone": "919568707186",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:55 pm",
+      "name": "Madhur Kaushal Singh [MAIN-40]",
+      "phone": "917352109588",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:54 pm",
+      "name": "Jiya Tomar [MAIN-40]",
+      "phone": "919762398182",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:54 pm",
+      "name": "Bhumika Singh [MAIN-40]",
+      "phone": "917667654681",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:53 pm",
+      "name": "Aryan Bisht [MAIN-40]",
+      "phone": "919557389356",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:53 pm",
+      "name": "Animesh Gogoi [MAIN-40]",
+      "phone": "919394396017",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:52 pm",
+      "name": "Amrit Raj [MAIN-40]",
+      "phone": "919241261747",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:51 pm",
+      "name": "Aditya Tiwari [MAIN-40]",
+      "phone": "918603033592",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:51 pm",
+      "name": "Abhinav [MAIN-40]",
+      "phone": "916398856721",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:50 pm",
+      "name": "Aayush Kumar Mahato [MAIN-40]",
+      "phone": "919142309561",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:47 pm",
+      "name": "Aanchal Rajput [MAIN-40]",
+      "phone": "919835219804",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:46 pm",
+      "name": "Neha Tiwari [MAIN-40]",
+      "phone": "919762264208",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:46 pm",
+      "name": "Palak Tiwari [MAIN-40]",
+      "phone": "918302259506",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:46 pm",
+      "name": "Hariom Kumar [MAIN-40]",
+      "phone": "917906672898",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:46 pm",
+      "name": "nikhil kumar singh [MAIN-40]",
+      "phone": "918709743854",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:45 pm",
+      "name": "Rakhi Kumari [MAIN-40]",
+      "phone": "917070822833",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:45 pm",
+      "name": "Khushi Kumari Sharma [MAIN-40]",
+      "phone": "919263940254",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:44 pm",
+      "name": "Nitin kumar [MAIN-40]",
+      "phone": "918077183264",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:44 pm",
+      "name": "Rajat Saroha [MAIN-40]",
+      "phone": "919548356092",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:44 pm",
+      "name": "Krish Malik [MAIN-40]",
+      "phone": "919389905250",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:43 pm",
+      "name": "Saurabh Yadav [MAIN-40]",
+      "phone": "918881423247",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:43 pm",
+      "name": "Ritika [MAIN-40]",
+      "phone": "918396991121",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:43 pm",
+      "name": "Vivekanand yadav [MAIN-40]",
+      "phone": "918709028264",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:42 pm",
+      "name": "Vaishnavi [MAIN-40]",
+      "phone": "918679211167",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:41 pm",
+      "name": "Preksha sharma [MAIN-40]",
+      "phone": "919762393293",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:41 pm",
+      "name": "Divyanshi Giri [MAIN-40]",
+      "phone": "918077699889",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:41 pm",
+      "name": "Aryan Katariya [MAIN-40]",
+      "phone": "919548003892",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:40 pm",
+      "name": "rishu kumar [MAIN-40]",
+      "phone": "917366972321",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:40 pm",
+      "name": "Ashish Ranjan tiwari [MAIN-40]",
+      "phone": "919507001902",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:39 pm",
+      "name": "Anvi Saini [MAIN-40]",
+      "phone": "917888309207",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:39 pm",
+      "name": "Chandan Kumar [MAIN-40]",
+      "phone": "918369884638",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:38 pm",
+      "name": "Naman Singh [MAIN-40]",
+      "phone": "919762589572",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:38 pm",
+      "name": "Navneet Kumar [MAIN-40]",
+      "phone": "919396006436",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: Number +919396006436 WhatsApp par registered nahi mila."
+    },
+    {
+      "at": "29/12/2026, 10:14:38 pm",
+      "name": "satyam kumar [MAIN-40]",
+      "phone": "919548981154",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:37 pm",
+      "name": "Khushi chauhan [MAIN-40]",
+      "phone": "916397098790",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:37 pm",
+      "name": "Saloni Sharma [MAIN-40]",
+      "phone": "917533942160",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:36 pm",
+      "name": "Arnav Kumar [MAIN-40]",
+      "phone": "919264193356",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:36 pm",
+      "name": "MANI TYAGI [MAIN-40]",
+      "phone": "918630064045",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:36 pm",
+      "name": "Arti [MAIN-40]",
+      "phone": "919762342780",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:35 pm",
+      "name": "Pawan Kumar [MAIN-40]",
+      "phone": "918394879653",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:34 pm",
+      "name": "Avantika Sharma [MAIN-40]",
+      "phone": "919027137434",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:31 pm",
+      "name": "Sameer Ahmad [MAIN-40]",
+      "phone": "918077521657",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:31 pm",
+      "name": "Himanshu kumar [MAIN-40]",
+      "phone": "919525181746",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:30 pm",
+      "name": "Deepak Chandra [MAIN-40]",
+      "phone": "917302892447",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:30 pm",
+      "name": "Nitin saini [MAIN-40]",
+      "phone": "919058855058",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:30 pm",
+      "name": "PRABHAKAR SRIVASTAVA [MAIN-40]",
+      "phone": "916387699047",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:29 pm",
+      "name": "Bhoomi [MAIN-40]",
+      "phone": "919354838469",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:29 pm",
+      "name": "Janvi [MAIN-40]",
+      "phone": "919996929148",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:29 pm",
+      "name": "K.priyancy [MAIN-40]",
+      "phone": "917670955439",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:28 pm",
+      "name": "Adarsh Kumar [MAIN-40]",
+      "phone": "918127547433",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:27 pm",
+      "name": "Mohd Amman [MAIN-40]",
+      "phone": "916396763224",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:27 pm",
+      "name": "Alzaki [MAIN-40]",
+      "phone": "919368310986",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:25 pm",
+      "name": "sudhanshu chauhan [MAIN-40]",
+      "phone": "916397310667",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:23 pm",
+      "name": "Shipra Kumari [MAIN-40]",
+      "phone": "919572972377",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:23 pm",
+      "name": "Aditya Mirdha [MAIN-40]",
+      "phone": "919529818559",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:22 pm",
+      "name": "Krishna Kumar Pandey [MAIN-40]",
+      "phone": "919455450681",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:22 pm",
+      "name": "Anshika Jain [MAIN-40]",
+      "phone": "918755430616",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:21 pm",
+      "name": "Rishikesh Kumar gope [MAIN-40]",
+      "phone": "919507654576",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:20 pm",
+      "name": "Arush Bajpai [MAIN-40]",
+      "phone": "919236372347",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:20 pm",
+      "name": "Abdul Aahad [MAIN-40]",
+      "phone": "916398158491",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:19 pm",
+      "name": "Aryata Chaudhary [MAIN-40]",
+      "phone": "918958146470",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:19 pm",
+      "name": "Hariom sharan [MAIN-40]",
+      "phone": "919234089884",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:19 pm",
+      "name": "Ashif Alam [MAIN-40]",
+      "phone": "917310233735",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:14:18 pm",
+      "name": "Demo Student [MAIN-40]",
+      "phone": "919568326772",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:13:06 pm",
+      "name": "Demo Student",
+      "phone": "919568326772",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
+      "at": "29/12/2026, 10:11:57 pm",
+      "name": "Demo Student",
+      "phone": "919568326772",
+      "via": "whatsapp",
+      "status": "failed",
+      "error": "WA: WA sendMessage timeout (18s)"
+    },
+    {
+      "at": "29/12/2026, 10:11:19 pm",
+      "name": "Demo Student",
+      "phone": "919568326772",
+      "via": "whatsapp",
+      "status": "sent"
+    },
+    {
       "at": "26/12/2026, 10:28:49 pm",
       "name": "Neha Tiwari",
       "phone": "919762264208",
@@ -433,643 +1039,6 @@
       "via": "whatsapp",
       "status": "failed",
       "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:40 pm",
-      "name": "Aryan Katariya",
-      "phone": "919548003892",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:39 pm",
-      "name": "rishu kumar",
-      "phone": "917366972321",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:39 pm",
-      "name": "Ashish Ranjan tiwari",
-      "phone": "919507001902",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:38 pm",
-      "name": "Anvi Saini",
-      "phone": "917888309207",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:37 pm",
-      "name": "Chandan Kumar",
-      "phone": "918369884638",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:37 pm",
-      "name": "Naman Singh",
-      "phone": "919762589572",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:36 pm",
-      "name": "Navneet Kumar",
-      "phone": "919396006436",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:35 pm",
-      "name": "satyam kumar",
-      "phone": "919548981154",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:35 pm",
-      "name": "Khushi chauhan",
-      "phone": "916397098790",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:34 pm",
-      "name": "Saloni Sharma",
-      "phone": "917533942160",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:34 pm",
-      "name": "Arnav Kumar",
-      "phone": "919264193356",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:33 pm",
-      "name": "MANI TYAGI",
-      "phone": "918630064045",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:32 pm",
-      "name": "Arti",
-      "phone": "919762342780",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:32 pm",
-      "name": "Pawan Kumar",
-      "phone": "918394879653",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:31 pm",
-      "name": "Avantika Sharma",
-      "phone": "919027137434",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:31 pm",
-      "name": "Sameer Ahmad",
-      "phone": "918077521657",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:30 pm",
-      "name": "Himanshu kumar",
-      "phone": "919525181746",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:29 pm",
-      "name": "Deepak Chandra",
-      "phone": "917302892447",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:29 pm",
-      "name": "Nitin saini",
-      "phone": "919058855058",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:28 pm",
-      "name": "PRABHAKAR SRIVASTAVA",
-      "phone": "916387699047",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:27 pm",
-      "name": "Bhoomi",
-      "phone": "919354838469",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:27 pm",
-      "name": "Janvi",
-      "phone": "919996929148",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:26 pm",
-      "name": "K.priyancy",
-      "phone": "917670955439",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:26 pm",
-      "name": "Adarsh Kumar",
-      "phone": "918127547433",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:25 pm",
-      "name": "Mohd Amman",
-      "phone": "916396763224",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:24 pm",
-      "name": "Alzaki",
-      "phone": "919368310986",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:24 pm",
-      "name": "sudhanshu chauhan",
-      "phone": "916397310667",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:23 pm",
-      "name": "Shipra Kumari",
-      "phone": "919572972377",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:23 pm",
-      "name": "Aditya Mirdha",
-      "phone": "919529818559",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:22 pm",
-      "name": "Krishna Kumar Pandey",
-      "phone": "919455450681",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:21 pm",
-      "name": "Anshika Jain",
-      "phone": "918755430616",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:21 pm",
-      "name": "Rishikesh Kumar gope",
-      "phone": "919507654576",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:20 pm",
-      "name": "Arush Bajpai",
-      "phone": "919236372347",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:20 pm",
-      "name": "Abdul Aahad",
-      "phone": "916398158491",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:19 pm",
-      "name": "Aryata Chaudhary",
-      "phone": "918958146470",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:18 pm",
-      "name": "Hariom sharan",
-      "phone": "919234089884",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:18 pm",
-      "name": "Ashif Alam",
-      "phone": "917310233735",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "26/12/2026, 10:28:17 pm",
-      "name": "Demo Student",
-      "phone": "919568326772",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WhatsApp bridge not connected (scan QR first)."
-    },
-    {
-      "at": "21/12/2026, 8:36:27 am",
-      "name": "nikhil kumar singh",
-      "phone": "919568326772",
-      "via": "whatsapp [guidance]",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:36:20 am",
-      "name": "#1 MANI TYAGI",
-      "phone": "919568326772",
-      "via": "whatsapp [top-10]",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:30:59 am",
-      "name": "nikhil kumar singh",
-      "phone": "919568326772",
-      "via": "whatsapp [guidance]",
-      "status": "failed",
-      "error": "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded.\nwindow.WWebJS.mediaInfoToFile (pptr:evaluate;Binding.%3Canonymous%3E%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A324%3A44):1106:35)\nwindow.WWebJS.processMediaData (pptr:evaluate;Binding.%3Canonymous%3E%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A324%3A44):701:36)\nwindow.WWebJS.sendMessage (pptr:evaluate;Binding.%3Canonymous%3E%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A324%3A44):156:43)\npptr:evaluate;Client.sendMessage%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A1595%3A44):12:49"
-    },
-    {
-      "at": "21/12/2026, 8:30:55 am",
-      "name": "#1 MANI TYAGI",
-      "phone": "919568326772",
-      "via": "whatsapp [top-10]",
-      "status": "failed",
-      "error": "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded.\nwindow.WWebJS.mediaInfoToFile (pptr:evaluate;Binding.%3Canonymous%3E%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A324%3A44):1106:35)\nwindow.WWebJS.processMediaData (pptr:evaluate;Binding.%3Canonymous%3E%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A324%3A44):701:36)\nwindow.WWebJS.sendMessage (pptr:evaluate;Binding.%3Canonymous%3E%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A324%3A44):156:43)\npptr:evaluate;Client.sendMessage%20(C%3A%5CUsers%5Cankus%5CMusic%5Cproject%20ak%5CCrazyCoding-Quiz-main%5CCrazyCoding-Quiz-main%5Cnode_modules%5Cwhatsapp-web.js%5Csrc%5CClient.js%3A1595%3A44):12:49"
-    },
-    {
-      "at": "21/12/2026, 8:18:18 am",
-      "name": "#1 MANI TYAGI",
-      "phone": "919548457683",
-      "via": "whatsapp [top-10]",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:14:45 am",
-      "name": "nikhil kumar singh",
-      "phone": "919568326772",
-      "via": "whatsapp [guidance]",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:11:54 am",
-      "name": "#1 MANI TYAGI",
-      "phone": "919568326772",
-      "via": "whatsapp [top-10]",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:39 am",
-      "name": "Neha Tiwari",
-      "phone": "919762264208",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:35 am",
-      "name": "Palak Tiwari",
-      "phone": "918302259506",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:30 am",
-      "name": "Hariom Kumar",
-      "phone": "917906672898",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:23 am",
-      "name": "nikhil kumar singh",
-      "phone": "918709743854",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:20 am",
-      "name": "Rakhi Kumari",
-      "phone": "917070822833",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:18 am",
-      "name": "Khushi Kumari Sharma",
-      "phone": "919263940254",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:15 am",
-      "name": "Nitin kumar",
-      "phone": "918077183264",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:11 am",
-      "name": "Rajat Saroha",
-      "phone": "919548356092",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:09 am",
-      "name": "Krish Malik",
-      "phone": "919389905250",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:07 am",
-      "name": "Saurabh Yadav",
-      "phone": "918881423247",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:05 am",
-      "name": "Ritika",
-      "phone": "918396991121",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:06:03 am",
-      "name": "Vivekanand yadav",
-      "phone": "918709028264",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: WA sendMessage timeout (18s)"
-    },
-    {
-      "at": "21/12/2026, 8:05:42 am",
-      "name": "Vaishnavi",
-      "phone": "918679211167",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:05:34 am",
-      "name": "Preksha sharma",
-      "phone": "919762393293",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:05:26 am",
-      "name": "Divyanshi Giri",
-      "phone": "918077699889",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:05:17 am",
-      "name": "Aryan Katariya",
-      "phone": "919548003892",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:05:11 am",
-      "name": "rishu kumar",
-      "phone": "917366972321",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:05:07 am",
-      "name": "Ashish Ranjan tiwari",
-      "phone": "919507001902",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:05:04 am",
-      "name": "Anvi Saini",
-      "phone": "917888309207",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:59 am",
-      "name": "Chandan Kumar",
-      "phone": "918369884638",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:51 am",
-      "name": "Naman Singh",
-      "phone": "919762589572",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:50 am",
-      "name": "Navneet Kumar",
-      "phone": "919396006436",
-      "via": "whatsapp",
-      "status": "failed",
-      "error": "WA: Number +919396006436 WhatsApp par registered nahi mila."
-    },
-    {
-      "at": "21/12/2026, 8:04:48 am",
-      "name": "satyam kumar",
-      "phone": "919548981154",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:45 am",
-      "name": "Khushi chauhan",
-      "phone": "916397098790",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:43 am",
-      "name": "Saloni Sharma",
-      "phone": "917533942160",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:40 am",
-      "name": "Arnav Kumar",
-      "phone": "919264193356",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:35 am",
-      "name": "MANI TYAGI",
-      "phone": "918630064045",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:23 am",
-      "name": "Arti",
-      "phone": "919762342780",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:16 am",
-      "name": "Pawan Kumar",
-      "phone": "918394879653",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:14 am",
-      "name": "Avantika Sharma",
-      "phone": "919027137434",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:11 am",
-      "name": "Sameer Ahmad",
-      "phone": "918077521657",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:09 am",
-      "name": "Himanshu kumar",
-      "phone": "919525181746",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:06 am",
-      "name": "Deepak Chandra",
-      "phone": "917302892447",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:04 am",
-      "name": "Nitin saini",
-      "phone": "919058855058",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:04:01 am",
-      "name": "PRABHAKAR SRIVASTAVA",
-      "phone": "916387699047",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:03:59 am",
-      "name": "Bhoomi",
-      "phone": "919354838469",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:03:50 am",
-      "name": "Janvi",
-      "phone": "919996929148",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:03:48 am",
-      "name": "K.priyancy",
-      "phone": "917670955439",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:03:46 am",
-      "name": "Adarsh Kumar",
-      "phone": "918127547433",
-      "via": "whatsapp",
-      "status": "sent"
-    },
-    {
-      "at": "21/12/2026, 8:03:44 am",
-      "name": "Mohd Amman",
-      "phone": "916396763224",
-      "via": "whatsapp",
-      "status": "sent"
     }
   ]
 }
